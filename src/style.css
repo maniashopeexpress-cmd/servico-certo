@@ -466,3 +466,134 @@ footer small {
     grid-template-columns: 1fr;
   }
 }
+
+/* CADASTRO E LOGIN */
+
+.auth-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  margin-top: 24px;
+}
+
+.auth-panel {
+  width: 100%;
+  max-width: 480px;
+  margin: 30px auto 0;
+  padding: 30px;
+  background: #ffffff;
+  border: 1px solid #e2ebe5;
+  border-radius: 18px;
+  box-shadow: 0 10px 35px rgba(24, 51, 41, 0.08);
+  text-align: left;
+}
+
+.auth-panel h3 {
+  color: #183329;
+  font-size: 24px;
+  margin-bottom: 8px;
+}
+
+.auth-panel > p {
+  color: #64746b;
+  margin-bottom: 24px;
+  line-height: 1.5;
+}
+
+.auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 17px;
+}
+
+.auth-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  color: #183329;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.auth-form input {
+  width: 100%;
+  min-height: 48px;
+  padding: 12px 14px;
+  border: 1px solid #d8e2dc;
+  border-radius: 9px;
+  background: #ffffff;
+  color: #183329;
+  outline: none;
+  font-size: 15px;
+}
+
+.auth-form input:focus {
+  border-color: #23865c;
+  box-shadow: 0 0 0 3px rgba(35, 134, 92, 0.12);
+}
+
+.auth-submit {
+  width: 100%;
+  margin-top: 8px;
+}
+
+.auth-submit:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.auth-toggle,
+.auth-footer button,
+.auth-cancel {
+  border: none;
+  background: transparent;
+  color: #23865c;
+  font-weight: 600;
+  cursor: pointer;
+  font-size: 14px;
+}
+
+.auth-footer {
+  margin-top: 22px;
+  text-align: center;
+  color: #64746b;
+  font-size: 14px;
+}
+
+.auth-cancel {
+  display: block;
+  margin: 18px auto 0;
+  color: #64746b;
+}
+
+.auth-message {
+  margin-top: 20px;
+  padding: 14px;
+  border-radius: 10px;
+  font-size: 14px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.auth-message.success {
+  background: #e8f6ee;
+  color: #17643e;
+  border: 1px solid #bce5cc;
+}
+
+.auth-message.error {
+  background: #fff0f0;
+  color: #a52c2c;
+  border: 1px solid #f0caca;
+}
+
+@media (max-width: 480px) {
+  .auth-panel {
+    padding: 22px 18px;
+  }
+
+  .auth-panel h3 {
+    font-size: 21px;
+  }
+}
