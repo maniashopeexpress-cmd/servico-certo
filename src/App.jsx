@@ -11,6 +11,23 @@ const services = [
   { icon: '🔑', name: 'Chaveiro', desc: 'Chaves e fechaduras', active: false },
 ]
 
+function formatPhone(value) {
+  const digits = value.replace(/\D/g, '').slice(0, 11)
+
+  if (digits.length === 0) return ''
+  if (digits.length <= 2) return `(${digits}`
+
+  if (digits.length <= 6) {
+    return `(${digits.slice(0, 2)}) ${digits.slice(2)}`
+  }
+
+  if (digits.length <= 10) {
+    return `(${digits.slice(0, 2)}) ${digits.slice(2, 6)}.${digits.slice(6)}`
+  }
+
+  return `(${digits.slice(0, 2)}) ${digits.slice(2, 7)}.${digits.slice(7)}`
+}
+
 export default function App() {
   const [search, setSearch] = useState('')
   const [selected, setSelected] = useState('')
@@ -34,6 +51,7 @@ export default function App() {
     setAuthMode(mode)
     setMessage('')
     setMessageType('')
+
     document.getElementById('cadastro')?.scrollIntoView({
       behavior: 'smooth'
     })
@@ -46,6 +64,14 @@ export default function App() {
 
     if (!fullName.trim()) {
       setMessage('Informe seu nome completo.')
+      setMessageType('error')
+      return
+    }
+
+    const phoneDigits = phone.replace(/\D/g, '')
+
+    if (phoneDigits.length !== 11) {
+      setMessage('Informe um telefone celular válido com DDD.')
       setMessageType('error')
       return
     }
@@ -85,7 +111,9 @@ export default function App() {
         )
         setMessageType('success')
       } else {
-        setMessage('Conta criada com sucesso! Você já pode acessar o Serviço Certo.')
+        setMessage(
+          'Conta criada com sucesso! Você já pode acessar o Serviço Certo.'
+        )
         setMessageType('success')
       }
 
@@ -132,13 +160,6 @@ export default function App() {
     }
   }
 
-  async function handleLogout() {
-    await supabase.auth.signOut()
-    setAuthMode(null)
-    setMessage('Você saiu da sua conta.')
-    setMessageType('success')
-  }
-
   return (
     <div className="app">
       <header className="header">
@@ -146,6 +167,7 @@ export default function App() {
           <span className="logo-icon">✓</span>
           <span>Serviço <b>Certo</b></span>
         </a>
+
         <button className="login" onClick={() => openAuth('login')}>
           Entrar
         </button>
@@ -155,10 +177,12 @@ export default function App() {
         <section className="hero">
           <div className="hero-content">
             <span className="tag">SEU SERVIÇO, RESOLVIDO!</span>
+
             <h1>
               Precisou de um serviço?<br />
               <span>A gente conecta você!</span>
             </h1>
+
             <p>
               Encontre profissionais para sua casa com praticidade,
               segurança e confiança.
@@ -166,11 +190,13 @@ export default function App() {
 
             <div className="search-box">
               <span>🔎</span>
+
               <input
                 value={search}
                 onChange={e => setSearch(e.target.value)}
                 placeholder="Qual serviço você precisa?"
               />
+
               <button
                 onClick={() =>
                   document.getElementById('servicos')?.scrollIntoView({
@@ -191,6 +217,7 @@ export default function App() {
             <div className="art-circle">
               <span>🧰</span>
             </div>
+
             <div className="floating-card">
               ⭐ Profissionais de confiança
             </div>
@@ -218,6 +245,7 @@ export default function App() {
                 <span className="service-icon">{service.icon}</span>
                 <strong>{service.name}</strong>
                 <small>{service.desc}</small>
+
                 <span className="service-status">
                   {service.active ? 'Disponível em breve' : 'Em breve'}
                 </span>
@@ -230,6 +258,7 @@ export default function App() {
           {selected && (
             <div className="selection">
               Você selecionou: <b>{selected}</b>
+
               <button onClick={() => openAuth('signup')}>
                 Continuar
               </button>
@@ -240,17 +269,20 @@ export default function App() {
         <section className="how">
           <span className="tag">SIMPLES ASSIM</span>
           <h2>Como funciona?</h2>
+
           <div className="steps">
             <div>
               <span>1</span>
               <h3>Escolha o serviço</h3>
               <p>Informe o que você precisa.</p>
             </div>
+
             <div>
               <span>2</span>
               <h3>Receba propostas</h3>
               <p>Converse com profissionais.</p>
             </div>
+
             <div>
               <span>3</span>
               <h3>Contrate com confiança</h3>
@@ -290,6 +322,7 @@ export default function App() {
               >
                 Criar minha conta
               </button>
+
               <button
                 className="auth-toggle"
                 onClick={() => openAuth('login')}
@@ -302,7 +335,9 @@ export default function App() {
           {authMode && (
             <div className="auth-panel">
               <h3>
-                {authMode === 'signup' ? 'Criar minha conta' : 'Entrar na minha conta'}
+                {authMode === 'signup'
+                  ? 'Criar minha conta'
+                  : 'Entrar na minha conta'}
               </h3>
 
               <p>
@@ -315,7 +350,9 @@ export default function App() {
 
               <form
                 className="auth-form"
-                onSubmit={authMode === 'signup' ? handleSignup : handleLogin}
+                onSubmit={
+                  authMode === 'signup' ? handleSignup : handleLogin
+                }
               >
                 {authMode === 'signup' && (
                   <>
@@ -336,9 +373,11 @@ export default function App() {
                       <input
                         type="tel"
                         value={phone}
-                        onChange={e => setPhone(e.target.value)}
-                        placeholder="(11) 99999-9999"
+                        onChange={e => setPhone(formatPhone(e.target.value))}
+                        placeholder="(11) 97126.1618"
                         autoComplete="tel"
+                        maxLength={15}
+                        inputMode="numeric"
                         required
                       />
                     </label>
@@ -365,7 +404,9 @@ export default function App() {
                     onChange={e => setPassword(e.target.value)}
                     placeholder="Mínimo de 6 caracteres"
                     autoComplete={
-                      authMode === 'signup' ? 'new-password' : 'current-password'
+                      authMode === 'signup'
+                        ? 'new-password'
+                        : 'current-password'
                     }
                     minLength={6}
                     required
@@ -447,7 +488,9 @@ export default function App() {
         <a href="#" className="logo">
           <span className="logo-icon">✓</span> Serviço <b>Certo</b>
         </a>
+
         <p>Conectando quem precisa a quem sabe fazer.</p>
+
         <small>© 2026 Serviço Certo. Todos os direitos reservados.</small>
       </footer>
     </div>
