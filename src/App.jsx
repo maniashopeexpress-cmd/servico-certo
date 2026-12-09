@@ -1,4 +1,6 @@
+
 import { useState } from 'react'
+import { supabase } from './supabase'
 
 const services = [
   { icon: '⚡', name: 'Eletricista', desc: 'Instalações e reparos elétricos', active: true },
@@ -14,9 +16,128 @@ export default function App() {
   const [selected, setSelected] = useState('')
   const [account, setAccount] = useState('client')
 
+  const [authMode, setAuthMode] = useState(null)
+  const [fullName, setFullName] = useState('')
+  const [phone, setPhone] = useState('')
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [confirmPassword, setConfirmPassword] = useState('')
+  const [loading, setLoading] = useState(false)
+  const [message, setMessage] = useState('')
+  const [messageType, setMessageType] = useState('')
+
   const filtered = services.filter(service =>
     service.name.toLowerCase().includes(search.toLowerCase())
   )
+
+  function openAuth(mode) {
+    setAuthMode(mode)
+    setMessage('')
+    setMessageType('')
+    document.getElementById('cadastro')?.scrollIntoView({
+      behavior: 'smooth'
+    })
+  }
+
+  async function handleSignup(e) {
+    e.preventDefault()
+    setMessage('')
+    setMessageType('')
+
+    if (!fullName.trim()) {
+      setMessage('Informe seu nome completo.')
+      setMessageType('error')
+      return
+    }
+
+    if (password.length < 6) {
+      setMessage('A senha precisa ter pelo menos 6 caracteres.')
+      setMessageType('error')
+      return
+    }
+
+    if (password !== confirmPassword) {
+      setMessage('As senhas não são iguais.')
+      setMessageType('error')
+      return
+    }
+
+    setLoading(true)
+
+    try {
+      const { data, error } = await supabase.auth.signUp({
+        email: email.trim(),
+        password,
+        options: {
+          data: {
+            full_name: fullName.trim(),
+            phone: phone.trim(),
+            account_type: account
+          }
+        }
+      })
+
+      if (error) throw error
+
+      if (data.user && !data.session) {
+        setMessage(
+          'Cadastro realizado! Enviamos um link de confirmação para seu e-mail. Abra a mensagem e confirme seu endereço para ativar o acesso.'
+        )
+        setMessageType('success')
+      } else {
+        setMessage('Conta criada com sucesso! Você já pode acessar o Serviço Certo.')
+        setMessageType('success')
+      }
+
+      setPassword('')
+      setConfirmPassword('')
+    } catch (error) {
+      setMessage(
+        error.message === 'User already registered'
+          ? 'Este e-mail já possui cadastro. Tente entrar na sua conta.'
+          : `Não foi possível criar sua conta: ${error.message}`
+      )
+      setMessageType('error')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  async function handleLogin(e) {
+    e.preventDefault()
+    setMessage('')
+    setMessageType('')
+    setLoading(true)
+
+    try {
+      const { error } = await supabase.auth.signInWithPassword({
+        email: email.trim(),
+        password
+      })
+
+      if (error) throw error
+
+      setMessage('Login realizado com sucesso!')
+      setMessageType('success')
+      setPassword('')
+    } catch (error) {
+      setMessage(
+        error.message === 'Invalid login credentials'
+          ? 'E-mail ou senha incorretos. Se você acabou de se cadastrar, confirme primeiro seu e-mail.'
+          : `Não foi possível entrar: ${error.message}`
+      )
+      setMessageType('error')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  async function handleLogout() {
+    await supabase.auth.signOut()
+    setAuthMode(null)
+    setMessage('Você saiu da sua conta.')
+    setMessageType('success')
+  }
 
   return (
     <div className="app">
@@ -25,7 +146,7 @@ export default function App() {
           <span className="logo-icon">✓</span>
           <span>Serviço <b>Certo</b></span>
         </a>
-        <button className="login" onClick={() => document.getElementById('cadastro').scrollIntoView({ behavior: 'smooth' })}>
+        <button className="login" onClick={() => openAuth('login')}>
           Entrar
         </button>
       </header>
@@ -34,10 +155,14 @@ export default function App() {
         <section className="hero">
           <div className="hero-content">
             <span className="tag">SEU SERVIÇO, RESOLVIDO!</span>
-            <h1>Precisou de um serviço?<br />
+            <h1>
+              Precisou de um serviço?<br />
               <span>A gente conecta você!</span>
             </h1>
-            <p>Encontre profissionais para sua casa com praticidade, segurança e confiança.</p>
+            <p>
+              Encontre profissionais para sua casa com praticidade,
+              segurança e confiança.
+            </p>
 
             <div className="search-box">
               <span>🔎</span>
@@ -46,7 +171,13 @@ export default function App() {
                 onChange={e => setSearch(e.target.value)}
                 placeholder="Qual serviço você precisa?"
               />
-              <button onClick={() => document.getElementById('servicos').scrollIntoView({ behavior: 'smooth' })}>
+              <button
+                onClick={() =>
+                  document.getElementById('servicos')?.scrollIntoView({
+                    behavior: 'smooth'
+                  })
+                }
+              >
                 Buscar
               </button>
             </div>
@@ -55,11 +186,14 @@ export default function App() {
               ✓ Clientes grátis &nbsp; ✓ Profissionais avaliados
             </div>
           </div>
+
           <div className="hero-art">
             <div className="art-circle">
               <span>🧰</span>
             </div>
-            <div className="floating-card">⭐ Profissionais de confiança</div>
+            <div className="floating-card">
+              ⭐ Profissionais de confiança
+            </div>
           </div>
         </section>
 
@@ -75,7 +209,9 @@ export default function App() {
           <div className="service-grid">
             {filtered.map(service => (
               <button
-                className={`service-card ${selected === service.name ? 'selected' : ''}`}
+                className={`service-card ${
+                  selected === service.name ? 'selected' : ''
+                }`}
                 key={service.name}
                 onClick={() => setSelected(service.name)}
               >
@@ -94,7 +230,7 @@ export default function App() {
           {selected && (
             <div className="selection">
               Você selecionou: <b>{selected}</b>
-              <button onClick={() => document.getElementById('cadastro').scrollIntoView({ behavior: 'smooth' })}>
+              <button onClick={() => openAuth('signup')}>
                 Continuar
               </button>
             </div>
@@ -105,9 +241,21 @@ export default function App() {
           <span className="tag">SIMPLES ASSIM</span>
           <h2>Como funciona?</h2>
           <div className="steps">
-            <div><span>1</span><h3>Escolha o serviço</h3><p>Informe o que você precisa.</p></div>
-            <div><span>2</span><h3>Receba propostas</h3><p>Converse com profissionais.</p></div>
-            <div><span>3</span><h3>Contrate com confiança</h3><p>Acompanhe seu serviço.</p></div>
+            <div>
+              <span>1</span>
+              <h3>Escolha o serviço</h3>
+              <p>Informe o que você precisa.</p>
+            </div>
+            <div>
+              <span>2</span>
+              <h3>Receba propostas</h3>
+              <p>Converse com profissionais.</p>
+            </div>
+            <div>
+              <span>3</span>
+              <h3>Contrate com confiança</h3>
+              <p>Acompanhe seu serviço.</p>
+            </div>
           </div>
         </section>
 
@@ -117,24 +265,188 @@ export default function App() {
           <p>Escolha como deseja utilizar o Serviço Certo.</p>
 
           <div className="account-options">
-            <button className={account === 'client' ? 'account active' : 'account'} onClick={() => setAccount('client')}>
+            <button
+              className={account === 'client' ? 'account active' : 'account'}
+              onClick={() => setAccount('client')}
+            >
               🏠 <b>Sou cliente</b>
               <small>Quero encontrar profissionais</small>
             </button>
-            <button className={account === 'professional' ? 'account active' : 'account'} onClick={() => setAccount('professional')}>
+
+            <button
+              className={account === 'professional' ? 'account active' : 'account'}
+              onClick={() => setAccount('professional')}
+            >
               🧑‍🔧 <b>Sou profissional</b>
               <small>Quero oferecer meus serviços</small>
             </button>
           </div>
 
-          <button className="register-button" onClick={() => alert('Cadastro será ativado na próxima etapa!')}>
-            Criar minha conta
-          </button>
+          {!authMode && (
+            <div className="auth-actions">
+              <button
+                className="register-button"
+                onClick={() => openAuth('signup')}
+              >
+                Criar minha conta
+              </button>
+              <button
+                className="auth-toggle"
+                onClick={() => openAuth('login')}
+              >
+                Já tenho uma conta. Entrar
+              </button>
+            </div>
+          )}
+
+          {authMode && (
+            <div className="auth-panel">
+              <h3>
+                {authMode === 'signup' ? 'Criar minha conta' : 'Entrar na minha conta'}
+              </h3>
+
+              <p>
+                {authMode === 'signup'
+                  ? account === 'client'
+                    ? 'Cadastre-se para encontrar profissionais.'
+                    : 'Cadastre-se para oferecer seus serviços.'
+                  : 'Acesse sua conta no Serviço Certo.'}
+              </p>
+
+              <form
+                className="auth-form"
+                onSubmit={authMode === 'signup' ? handleSignup : handleLogin}
+              >
+                {authMode === 'signup' && (
+                  <>
+                    <label>
+                      Nome completo
+                      <input
+                        type="text"
+                        value={fullName}
+                        onChange={e => setFullName(e.target.value)}
+                        placeholder="Digite seu nome completo"
+                        autoComplete="name"
+                        required
+                      />
+                    </label>
+
+                    <label>
+                      Telefone / WhatsApp
+                      <input
+                        type="tel"
+                        value={phone}
+                        onChange={e => setPhone(e.target.value)}
+                        placeholder="(11) 99999-9999"
+                        autoComplete="tel"
+                        required
+                      />
+                    </label>
+                  </>
+                )}
+
+                <label>
+                  E-mail
+                  <input
+                    type="email"
+                    value={email}
+                    onChange={e => setEmail(e.target.value)}
+                    placeholder="seuemail@exemplo.com"
+                    autoComplete="email"
+                    required
+                  />
+                </label>
+
+                <label>
+                  Senha
+                  <input
+                    type="password"
+                    value={password}
+                    onChange={e => setPassword(e.target.value)}
+                    placeholder="Mínimo de 6 caracteres"
+                    autoComplete={
+                      authMode === 'signup' ? 'new-password' : 'current-password'
+                    }
+                    minLength={6}
+                    required
+                  />
+                </label>
+
+                {authMode === 'signup' && (
+                  <label>
+                    Confirmar senha
+                    <input
+                      type="password"
+                      value={confirmPassword}
+                      onChange={e => setConfirmPassword(e.target.value)}
+                      placeholder="Digite a senha novamente"
+                      autoComplete="new-password"
+                      minLength={6}
+                      required
+                    />
+                  </label>
+                )}
+
+                <button
+                  className="register-button auth-submit"
+                  type="submit"
+                  disabled={loading}
+                >
+                  {loading
+                    ? 'Aguarde...'
+                    : authMode === 'signup'
+                      ? 'Finalizar cadastro'
+                      : 'Entrar'}
+                </button>
+              </form>
+
+              {message && (
+                <div className={`auth-message ${messageType}`}>
+                  {message}
+                </div>
+              )}
+
+              <div className="auth-footer">
+                {authMode === 'signup' ? (
+                  <>
+                    Já possui cadastro?{' '}
+                    <button onClick={() => openAuth('login')}>
+                      Faça login
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    Ainda não tem conta?{' '}
+                    <button onClick={() => openAuth('signup')}>
+                      Cadastre-se
+                    </button>
+                  </>
+                )}
+              </div>
+
+              <button
+                className="auth-cancel"
+                onClick={() => {
+                  setAuthMode(null)
+                  setMessage('')
+                  setMessageType('')
+                }}
+              >
+                Voltar
+              </button>
+            </div>
+          )}
+
+          {messageType === 'success' && !authMode && (
+            <div className="auth-message success">{message}</div>
+          )}
         </section>
       </main>
 
       <footer>
-        <a href="#" className="logo"><span className="logo-icon">✓</span> Serviço <b>Certo</b></a>
+        <a href="#" className="logo">
+          <span className="logo-icon">✓</span> Serviço <b>Certo</b>
+        </a>
         <p>Conectando quem precisa a quem sabe fazer.</p>
         <small>© 2026 Serviço Certo. Todos os direitos reservados.</small>
       </footer>
