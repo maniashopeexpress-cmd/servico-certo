@@ -479,3 +479,63 @@ button,input,select{font:inherit}button{cursor:pointer}button:disabled{cursor:no
   .footer-main p,.back-top,.footer-bottom{font-size:12px}
   .mobile-nav a,.mobile-nav button{font-size:12px}
 }
+
+
+/* Alternativa visual clara e clean para avaliação */
+:root{color-scheme:light}
+html,body,.app-shell{background:#fff;color:#252a2b;color-scheme:light}
+.site-header{background:#fff}
+.how-section{background:#fafaf8}
+.trust-strip{background:#fff;border-color:#eceee9}
+.categories-section,.professional-cta,.professional-page{background:#fff}
+.access-section{background:#fafaf8}
+.site-footer{
+  background:#f5f6f2;
+  color:#252a2b;
+  border-top:1px solid #e7e9e3;
+}
+.footer-main{border-bottom-color:#dfe3dc}
+.footer-brand{color:#252a2b}
+.footer-main p{color:#626b66;font-size:14px}
+.back-top{color:#a94722;font-size:15px;font-weight:800}
+.footer-bottom{color:#68716b;font-size:12px}
+.professional-invite{
+  padding:30px 7.2%;
+  color:#303633;
+  font-size:16px;
+  font-weight:700;
+}
+.professional-invite button{
+  min-height:48px;
+  padding:12px 18px;
+  background:#fff4ed;
+  border:1px solid #e8b69e;
+  color:#a94722;
+  font-size:16px;
+  font-weight:800;
+  text-decoration:none;
+}
+.footer-pro-link{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  min-height:48px;
+  padding:12px 20px;
+  border:0;
+  border-radius:4px;
+  background:#e96b32;
+  color:#fff;
+  font-size:16px !important;
+  font-weight:800;
+  line-height:1.3;
+}
+.footer-pro-link:hover{background:#cf5723;color:#fff}
+@media(max-width:700px){
+  .site-footer{padding:30px 6% 88px}
+  .footer-main{display:flex;flex-direction:column;align-items:flex-start;gap:16px}
+  .footer-main p{font-size:14px}
+  .footer-pro-link{margin:0;min-height:52px;width:100%;font-size:16px !important}
+  .professional-invite{padding:24px 6%;gap:14px}
+  .professional-invite button{font-size:15px;min-height:48px;padding:12px 14px}
+  .footer-bottom{font-size:12px}
+}
