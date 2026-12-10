@@ -22,7 +22,6 @@ function Icon({ name, size = 22, strokeWidth = 1.7 }) {
     hammer: <><path d="m14 7 3-3 4 4-3 3M13 8 5 16a2 2 0 0 0 3 3l8-8M3 21l3-3" /></>,
     key: <><circle cx="8" cy="15" r="5"/><path d="m11.5 11.5 8-8 2 2-2 2 2 2-3 3-2-2-2 2" /></>,
     glass: <><path d="M4 3h16v18H4zM4 9h16M10 3v18" /></>,
-    search: <><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4" /></>,
     arrow: <><path d="M5 12h14M13 6l6 6-6 6" /></>,
     check: <><path d="m5 12 4 4L19 6" /></>,
     shield: <><path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Z"/><path d="m9 12 2 2 4-4"/></>,
@@ -43,7 +42,6 @@ function formatPhone(value) {
 }
 
 export default function App() {
-  const [search, setSearch] = useState('')
   const [selectedCategory, setSelectedCategory] = useState(null)
   const [account, setAccount] = useState('client')
   const [authMode, setAuthMode] = useState(null)
@@ -56,7 +54,6 @@ export default function App() {
   const [message, setMessage] = useState('')
   const [messageType, setMessageType] = useState('')
 
-  const filtered = services.filter(service => service.name.toLowerCase().includes(search.toLowerCase()))
 
   function showMessage(text, type = 'error') {
     setMessage(text)
@@ -160,10 +157,13 @@ export default function App() {
             <div className="eyebrow"><span className="eyebrow-line"></span> CUIDADO COM A SUA CASA, DO JEITO CERTO</div>
             <h1>O profissional certo.<br/><em>Sem complicação.</em></h1>
             <p className="hero-description">Encontre profissionais para cuidar da sua casa. Compare, converse e combine tudo em um só lugar.</p>
-            <div className="hero-search">
-              <Icon name="search" size={20}/>
-              <input value={search} onChange={e => setSearch(e.target.value)} onKeyDown={e => e.key === 'Enter' && document.getElementById('categorias')?.scrollIntoView({ behavior: 'smooth' })} placeholder="Qual serviço você precisa?" aria-label="Buscar serviço"/>
-              <button onClick={() => document.getElementById('categorias')?.scrollIntoView({ behavior: 'smooth' })}>Buscar <Icon name="arrow" size={17}/></button>
+            <div className="hero-category-options" aria-label="Serviços disponíveis">
+              <span>Serviços disponíveis</span>
+              {services.filter(service => service.active).map(service => (
+                <button key={service.id} onClick={() => chooseCategory(service)}>
+                  <Icon name={service.symbol} size={17}/>{service.name}<Icon name="arrow" size={15}/>
+                </button>
+              ))}
             </div>
             <div className="hero-trust">
               <span><Icon name="shield" size={16}/> Conversas pela plataforma</span>
@@ -172,12 +172,7 @@ export default function App() {
           </div>
           <div className="hero-image-wrap">
             <img className="hero-image" src="https://images.unsplash.com/photo-1621905251189-08b45d6a269e?auto=format&fit=crop&w=1200&q=85" alt="Profissional realizando serviço elétrico em ambiente residencial"/>
-            <div className="image-shade"></div>
-            <div className="hero-image-caption">
-              <span className="caption-kicker">SERVIÇO CERTO</span>
-              <strong>Mais tranquilidade<br/>para o seu dia a dia.</strong>
-            </div>
-            <div className="floating-proof"><span className="proof-icon"><Icon name="check" size={18}/></span><span><b>Do começo ao fim</b><small>Negociação no mesmo lugar</small></span></div>
+
           </div>
           <div className="hero-bottom-rule"><span>01</span><span className="rule"></span><span>ENCONTRE · CONVERSE · RESOLVA</span></div>
         </section>
@@ -192,10 +187,10 @@ export default function App() {
           <div className="section-topline"><span className="section-kicker">ENCONTRE UM ESPECIALISTA</span><span className="section-index">01 / CATEGORIAS</span></div>
           <div className="section-title-row">
             <div><h2>O que sua casa <em>precisa hoje?</em></h2><p>Escolha uma especialidade e encontre quem entende do assunto.</p></div>
-            <div className="category-search"><Icon name="search" size={17}/><input value={search} onChange={e => setSearch(e.target.value)} placeholder="Filtrar categorias" aria-label="Filtrar categorias"/></div>
+            
           </div>
           <div className="category-grid">
-            {filtered.map(service => (
+            {services.filter(service => service.active).map(service => (
               <button key={service.id} className={`category-card ${service.active ? 'is-active' : 'is-coming'}`} onClick={() => chooseCategory(service)} disabled={!service.active}>
                 <span className="category-symbol"><Icon name={service.symbol} size={25}/></span>
                 <span className="category-copy"><strong>{service.name}</strong><small>{service.description}</small></span>
@@ -204,14 +199,13 @@ export default function App() {
               </button>
             ))}
           </div>
-          {filtered.length === 0 && <p className="no-results">Não encontramos essa categoria. Tente outra busca.</p>}
-          <div className="categories-foot"><span>Novas especialidades serão adicionadas em breve.</span><span>Começamos com elétrica e ar-condicionado Split.</span></div>
+          <div className="categories-foot"><span>Estas são as especialidades disponíveis no lançamento.</span><span>Novas categorias serão incluídas quando estiverem prontas.</span></div>
         </section>
 
         <section className="how-section" id="como-funciona">
           <div className="how-intro"><span className="section-kicker">UMA EXPERIÊNCIA MAIS SIMPLES</span><h2>Resolver ficou <em>mais fácil.</em></h2><p>Da primeira mensagem até a avaliação, tudo organizado para você ter mais clareza em cada etapa.</p></div>
           <div className="how-steps">
-            <article><span className="how-number">01</span><div className="how-icon"><Icon name="search" size={23}/></div><h3>Encontre</h3><p>Escolha o serviço e encontre profissionais da especialidade.</p></article>
+            <article><span className="how-number">01</span><div className="how-icon"><Icon name="bolt" size={23}/></div><h3>Encontre</h3><p>Escolha o serviço e encontre profissionais da especialidade.</p></article>
             <article><span className="how-number">02</span><div className="how-icon"><Icon name="chat" size={23}/></div><h3>Converse</h3><p>Explique o que precisa, receba propostas e combine pelo chat.</p></article>
             <article><span className="how-number">03</span><div className="how-icon"><Icon name="star" size={23}/></div><h3>Avalie</h3><p>Depois do serviço concluído, registre sua experiência.</p></article>
           </div>
@@ -252,7 +246,7 @@ export default function App() {
 
       <footer className="site-footer"><div className="footer-main"><a className="brand footer-brand" href="#inicio"><span className="brand-mark"><Icon name="check" size={19}/></span><span>serviço<span className="brand-accent">certo</span></span></a><p>Conectando quem precisa a quem sabe fazer.</p><a href="#inicio" className="back-top">Voltar ao início ↑</a></div><div className="footer-bottom"><span>© 2026 Serviço Certo. Todos os direitos reservados.</span><span>Feito para facilitar a vida.</span></div></footer>
 
-      <nav className="mobile-nav" aria-label="Navegação inferior"><a href="#inicio" className="mobile-nav-active"><span>⌂</span>Início</a><a href="#categorias"><Icon name="search" size={19}/>Serviços</a><button onClick={() => openAuth('login')}><Icon name="chat" size={19}/>Conversas</button><button onClick={() => openAuth('login')}><Icon name="user" size={19}/>Perfil</button></nav>
+      <nav className="mobile-nav" aria-label="Navegação inferior"><a href="#inicio" className="mobile-nav-active"><span>⌂</span>Início</a><a href="#categorias"><Icon name="bolt" size={19}/>Serviços</a><button onClick={() => openAuth('login')}><Icon name="chat" size={19}/>Conversas</button><button onClick={() => openAuth('login')}><Icon name="user" size={19}/>Perfil</button></nav>
     </div>
   )
 }
