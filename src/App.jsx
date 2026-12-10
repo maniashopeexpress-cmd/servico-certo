@@ -2060,7 +2060,7 @@ export default function App() {
   function handleProfessionalNeighborhoodChange(value) {
     setNeighborhood(value)
     setProfessionalNeighborhoodId(null)
-    const normalize = text => text.normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLocaleLowerCase('pt-BR').trim()
+    const normalize = text => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('pt-BR').trim()
     const query = normalize(value)
     setProfessionalNeighborhoodSuggestions(query.length < 2 ? [] : neighborhoods.filter(item => normalize(item.name).includes(query)).slice(0, 8))
   }
