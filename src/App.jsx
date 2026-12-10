@@ -1914,6 +1914,48 @@ function formatPhone(value) {
   return `(${digits.slice(0, 2)}) ${digits.slice(2, 7)}-${digits.slice(7)}`
 }
 
+function openRequestPhotoDb() {
+  return new Promise((resolve, reject) => {
+    const request = window.indexedDB.open('servico-certo-local', 1)
+    request.onupgradeneeded = () => request.result.createObjectStore('request-photos')
+    request.onsuccess = () => resolve(request.result)
+    request.onerror = () => reject(request.error)
+  })
+}
+
+async function savePendingRequestPhotos(key, files) {
+  const db = await openRequestPhotoDb()
+  await new Promise((resolve, reject) => {
+    const tx = db.transaction('request-photos', 'readwrite')
+    tx.objectStore('request-photos').put(files, key)
+    tx.oncomplete = resolve
+    tx.onerror = () => reject(tx.error)
+  })
+  db.close()
+}
+
+async function loadPendingRequestPhotos(key) {
+  const db = await openRequestPhotoDb()
+  const files = await new Promise((resolve, reject) => {
+    const request = db.transaction('request-photos', 'readonly').objectStore('request-photos').get(key)
+    request.onsuccess = () => resolve(request.result || [])
+    request.onerror = () => reject(request.error)
+  })
+  db.close()
+  return files
+}
+
+async function deletePendingRequestPhotos(key) {
+  const db = await openRequestPhotoDb()
+  await new Promise((resolve, reject) => {
+    const tx = db.transaction('request-photos', 'readwrite')
+    tx.objectStore('request-photos').delete(key)
+    tx.oncomplete = resolve
+    tx.onerror = () => reject(tx.error)
+  })
+  db.close()
+}
+
 export default function App() {
   useEffect(() => {
     const viewport = window.visualViewport
@@ -1987,18 +2029,35 @@ export default function App() {
     if (!user?.id || !draft?.submissionKey || !draft?.categoryId || !draft?.neighborhood_id) {
       throw new Error('Os dados do pedido estão incompletos. Mantenha esta tela aberta e tente novamente.')
     }
+    const pendingPhotos = await loadPendingRequestPhotos(draft.submissionKey)
+    if (pendingPhotos.length > 5) throw new Error('O limite é de 5 fotos por solicitação.')
+    const photoPaths = []
+    for (let index = 0; index < pendingPhotos.length; index += 1) {
+      const file = pendingPhotos[index]
+      if (!file.type?.startsWith('image/') || file.size > 5 * 1024 * 1024) throw new Error('Cada foto deve ser uma imagem de até 5 MB.')
+      const safeName = file.name.normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').replace(/[^a-zA-Z0-9._-]/g, '-').slice(-80)
+      const path = user.id + '/' + draft.submissionKey + '/' + index + '-' + safeName
+      const { error: uploadError } = await supabase.storage.from('service-request-photos').upload(path, file, { upsert: true, contentType: file.type })
+      if (uploadError) throw new Error('Não foi possível anexar a foto ' + file.name + ': ' + uploadError.message)
+      photoPaths.push(path)
+    }
     const { data: requestId, error } = await supabase.rpc('create_service_request', {
       p_submission_key: draft.submissionKey,
       p_category_id: Number(draft.categoryId),
       p_neighborhood_id: Number(draft.neighborhood_id),
       p_title: draft.category + ' — ' + draft.location,
       p_description: draft.description,
+      p_client_name: draft.name,
+      p_client_phone: draft.phone,
+      p_photo_paths: photoPaths,
     })
     if (error) throw error
     if (!requestId) throw new Error('O banco não confirmou a gravação do pedido.')
     const completedDraft = { ...draft, requestId, status: 'pending_review' }
     setClientRequest(completedDraft)
     localStorage.removeItem('servico-certo-pending-request')
+    await deletePendingRequestPhotos(draft.submissionKey)
+    setRequestPhotos([])
     setRequestStep('complete')
     setRequestNotice('')
     setRequestOpen(true)
@@ -2053,7 +2112,14 @@ export default function App() {
     try {
       const { data, error } = await supabase.rpc('admin_list_service_requests')
       if (error) throw error
-      setAdminRequests(data || [])
+      const requestsWithPhotos = await Promise.all((data || []).map(async request => {
+        const signedPhotos = await Promise.all((request.photo_paths || []).map(async path => {
+          const { data: signed, error: signedError } = await supabase.storage.from('service-request-photos').createSignedUrl(path, 3600)
+          return signedError ? null : signed?.signedUrl
+        }))
+        return { ...request, photo_urls: signedPhotos.filter(Boolean) }
+      }))
+      setAdminRequests(requestsWithPhotos)
     } catch (error) {
       setAdminError(`Não foi possível carregar os pedidos: ${error.message}`)
     } finally {
@@ -2160,7 +2226,7 @@ export default function App() {
       return
     }
     if (!requestName.trim()) {
-      setRequestNotice('Informe seu nome completo para continuar.')
+      setRequestNotice('Informe seu nome para continuar.')
       return
     }
     if (!requestEmail.trim()) {
@@ -2189,10 +2255,11 @@ export default function App() {
       phone: requestPhone.trim(),
       location: requestAddress.trim(),
       neighborhood_id: requestNeighborhoodId,
-      photoNames: requestWantsPhotos === 'yes' ? requestPhotos.map(file => file.name) : [],
+      photoNames: requestPhotos.map(file => file.name),
       createdAt: new Date().toISOString(),
     }
     try {
+      await savePendingRequestPhotos(draft.submissionKey, requestPhotos)
       localStorage.setItem('servico-certo-pending-request', JSON.stringify(draft))
       const { error } = await supabase.auth.signInWithOtp({
         email: draft.email,
@@ -2358,9 +2425,11 @@ export default function App() {
               </div>
               <p style={{margin:'12px 0',whiteSpace:'pre-wrap'}}>{request.description}</p>
               <div style={{fontSize:13,color:'#64748b',display:'grid',gap:5}}>
-                <span>Cliente: {request.client_name||'Não informado'} · {request.client_phone||'Sem telefone'}</span>
+                <span>Cliente: {request.client_name||'Não informado'}</span>
+                <span>Telefone: {request.client_phone||'Não informado'} · E-mail: {request.client_email||'Não informado'}</span>
                 <span>Região: {request.neighborhood_name||'Não informada'} · Recebido: {new Date(request.created_at).toLocaleString('pt-BR')}</span>
               </div>
+              {request.photo_urls?.length > 0 && <div style={{display:'flex',gap:10,flexWrap:'wrap',marginTop:14}}>{request.photo_urls.map((url,index)=><a key={url} href={url} target="_blank" rel="noreferrer"><img src={url} alt={'Foto do pedido '+request.id+' '+(index+1)} style={{width:112,height:88,objectFit:'cover',borderRadius:10,border:'1px solid #e2e8f0'}}/></a>)}</div>}
               {['pending_review','needs_changes','open'].includes(request.status)&&<div style={{display:'flex',gap:8,flexWrap:'wrap',marginTop:18}}>
                 <button className="access-primary" onClick={()=>moderateRequest(request.id,'publish')}>Aprovar e publicar</button>
                 <button className="nav-link" onClick={()=>moderateRequest(request.id,'reserve')}>Reservar</button>
@@ -2404,10 +2473,20 @@ export default function App() {
                   <textarea value={requestDescription} onChange={e => setRequestDescription(e.target.value)} placeholder="Ex.: preciso instalar um chuveiro ou verificar uma tomada..." rows="4" maxLength="1200" required/>
                 </label>
                 <div className="request-upload">
-                  <div><b>Fotos do serviço</b><small>O envio de imagens será liberado na próxima etapa. Por enquanto, descreva o serviço no campo acima.</small></div>
+                  <label htmlFor="request-photos"><b>Fotos do serviço</b><small>Anexe até 5 imagens (JPG, PNG, WebP ou HEIC), com até 5 MB cada. As fotos ficam privadas e visíveis à equipe de análise.</small></label>
+                  <input id="request-photos" type="file" accept="image/jpeg,image/png,image/webp,image/heic" multiple onChange={event => {
+                    const files = Array.from(event.target.files || [])
+                    if (files.length > 5) { setRequestNotice('Você pode anexar no máximo 5 fotos.'); event.target.value = ''; return }
+                    const invalid = files.find(file => !file.type.startsWith('image/') || file.size > 5 * 1024 * 1024)
+                    if (invalid) { setRequestNotice('Cada foto deve ser uma imagem de até 5 MB.'); event.target.value = ''; return }
+                    setRequestPhotos(files)
+                    setRequestWantsPhotos(files.length ? 'yes' : '')
+                    setRequestNotice('')
+                  }}/>
+                  {requestPhotos.length > 0 && <small>{requestPhotos.length} foto(s) selecionada(s): {requestPhotos.map(file => file.name).join(', ')}</small>}
                 </div>
                 <div className="request-two-cols">
-                  <label>Seu nome completo<input type="text" name="request-person-label" value={requestName} onChange={e => setRequestName(e.target.value)} placeholder="Digite seu nome completo" autoComplete="off" required/></label>
+                  <label>Nome<input type="text" name="request-person-label" value={requestName} onChange={e => setRequestName(e.target.value)} placeholder="Digite seu nome" autoComplete="off" required/></label>
                   <label>Celular (opcional)<input type="text" inputMode="text" name="request-phone-entry" value={requestPhone} onChange={e => setRequestPhone(formatPhone(e.target.value))} placeholder="Digite seu celular" autoComplete="tel" autoCapitalize="off" spellCheck={false}/></label>
                 </div>
                 <div className="request-location-field">
