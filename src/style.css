@@ -652,3 +652,35 @@ html,body,.app-shell{background:#fff;color:#252a2b;color-scheme:light}
 .request-location-suggestions button{width:100%;min-height:44px;padding:10px 14px;border:0;border-bottom:1px solid #eef0eb;background:#fff;color:#303a34;text-align:left;font-size:16px}
 .request-location-suggestions button:hover,.request-location-suggestions button:focus{background:#fff4ed;color:#a94722}
 @media(max-width:700px){.request-location-field>input{font-size:16px;min-height:52px}.request-location-suggestions button{font-size:16px;min-height:46px}}
+
+
+/* Solicitação do cliente em janela flutuante */
+.request-modal-backdrop{position:fixed;inset:0;z-index:300;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(22,27,24,.66);backdrop-filter:blur(3px)}
+.request-modal-client{position:relative;width:min(100%,760px);max-height:90vh;overflow-y:auto;overscroll-behavior:contain;padding:30px 34px;background:#fff;border:1px solid #e7e9e3;box-shadow:0 25px 90px #0004}
+.request-modal-client .request-close{position:sticky;top:0;float:right;z-index:4;margin:-14px -18px 6px 12px;width:38px;height:38px;border:1px solid #e5e7e1;border-radius:50%;background:#fff;color:#505852;font-size:27px;line-height:1}
+.request-modal-client .request-close:hover{background:#fff4ed;border-color:#e6b69f;color:#a94722}
+.request-modal-client h2{clear:both;font-family:Manrope,sans-serif;font-size:clamp(27px,4vw,34px);line-height:1.15;letter-spacing:-1.4px;color:var(--ink);margin:13px 0 9px}
+.request-modal-client .request-intro{font-size:16px;line-height:1.7}
+.request-modal-client .request-form{gap:19px}
+.request-modal-client .request-form label,.request-modal-client .request-field-title{font-size:16px;line-height:1.5;color:#303a34;font-weight:750}
+.request-modal-client .request-form label>span,.request-modal-client .request-field-title>span{font-size:14px;color:#737c75;font-weight:500}
+.request-modal-client .request-form input,.request-modal-client .request-form select,.request-modal-client .request-form textarea{font-size:16px;min-height:50px}
+.request-modal-client .request-form textarea{min-height:120px}
+.request-modal-client .request-category-scroll{max-height:220px;overflow-y:auto;overscroll-behavior:contain}
+.request-modal-client .request-category-option{min-height:64px}
+.request-modal-client .request-category-option>span{font-size:16px}
+.request-modal-client .request-category-option small{font-size:14px}
+.request-modal-client .request-upload b{font-size:16px}
+.request-modal-client .request-upload small{font-size:14px;line-height:1.55}
+.request-modal-client .request-submit{font-size:16px;min-height:58px}
+.request-modal-client .request-notice{font-size:14px}
+.request-modal-client .request-location-field>label{font-size:16px}
+@media(max-width:700px){
+ .request-modal-backdrop{padding:0;align-items:flex-end}
+ .request-modal-client{width:100%;max-height:94dvh;padding:25px 18px calc(24px + env(safe-area-inset-bottom));border-radius:14px 14px 0 0}
+ .request-modal-client .request-close{margin:-10px -5px 5px 10px;width:40px;height:40px}
+ .request-modal-client .request-intro{font-size:15px}
+ .request-modal-client .request-form{gap:15px}
+ .request-modal-client .request-category-scroll{max-height:180px}
+ .request-modal-client .request-submit{font-size:15px}
+}
