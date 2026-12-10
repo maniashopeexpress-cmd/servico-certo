@@ -156,6 +156,10 @@ export default function App() {
       setRequestNotice('Descreva brevemente o serviço que você precisa.')
       return
     }
+    if (!requestName.trim()) {
+      setRequestNotice('Informe seu nome completo para continuar.')
+      return
+    }
     if (!requestEmail.trim()) {
       setRequestNotice('Informe seu e-mail para receber o código de acesso.')
       return
@@ -176,7 +180,14 @@ export default function App() {
       sessionStorage.setItem('servico-certo-pending-request', JSON.stringify(draft))
       const { error } = await supabase.auth.signInWithOtp({
         email: draft.email,
-        options: { shouldCreateUser: true },
+        options: {
+          shouldCreateUser: true,
+          data: {
+            full_name: draft.name,
+            phone: draft.phone.replace(/\\D/g, ''),
+            account_type: 'client',
+          },
+        },
       })
       if (error) throw error
       setRequestStep('verify')
@@ -351,7 +362,7 @@ export default function App() {
                   </>}
                 </div>
                 <div className="request-two-cols">
-                  <label>Seu nome<input value={requestName} onChange={e => setRequestName(e.target.value)} placeholder="Como podemos chamar você?"/></label>
+                  <label>Seu nome completo<input value={requestName} onChange={e => setRequestName(e.target.value)} placeholder="Digite seu nome completo" autoComplete="name" required/></label>
                   <label>Celular (opcional)<input type="tel" value={requestPhone} onChange={e => setRequestPhone(formatPhone(e.target.value))} placeholder="(11) 99999-9999" inputMode="numeric"/></label>
                 </div>
                 <div className="request-location-field">
