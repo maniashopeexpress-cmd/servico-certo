@@ -2181,6 +2181,7 @@ export default function App() {
     if (phoneDigits.length !== 11) return showMessage('Informe um celular válido com DDD.')
     if (account !== 'client' && (!age || Number(age) < 18 || Number(age) > 100)) return showMessage('Informe uma idade válida (18 a 100 anos).')
     if (account !== 'client' && !neighborhood.trim()) return showMessage('Informe seu bairro.')
+    if (account !== 'client' && !professionalNeighborhoodId) return showMessage('Selecione seu bairro na lista de sugestões.')
     if (account !== 'client' && !yearsExperience) return showMessage('Informe seu tempo de experiência.')
     if (!email.trim()) return showMessage('Informe seu e-mail.')
     if (password.length < 6) return showMessage('A senha precisa ter pelo menos 6 caracteres.')
