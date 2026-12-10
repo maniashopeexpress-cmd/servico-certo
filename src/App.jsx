@@ -2230,7 +2230,7 @@ export default function App() {
       })
       if (error) throw error
       if (data.user && !data.session) {
-        showMessage('Cadastro realizado. Enviamos um link para seu e-mail. Confirme o endereço para ativar o acesso. Depois, entre para concluir o envio das fotos e certificados.', 'success')
+        showMessage('Cadastro realizado. Enviamos um link para seu e-mail. Confirme o endereço para ativar o acesso e depois entre para acompanhar seu perfil.', 'success')
       } else {
         showMessage(account !== 'client' ? 'Conta criada! Seu perfil profissional foi enviado e ficará sujeito à ativação pela plataforma.' : 'Conta criada com sucesso. Você já pode acessar o Serviço Certo.', 'success')
       }
