@@ -1,6 +1,7 @@
 
 import { useState } from 'react'
 import { supabase } from './supabase'
+import NotificationCenter from './NotificationCenter'
 
 const services = [
   { icon: '⚡', name: 'Eletricista', desc: 'Instalações e reparos elétricos', active: true },
@@ -168,6 +169,7 @@ export default function App() {
           <span>Serviço <b>Certo</b></span>
         </a>
 
+        <NotificationCenter />
         <button className="login" onClick={() => openAuth('login')}>
           Entrar
         </button>
