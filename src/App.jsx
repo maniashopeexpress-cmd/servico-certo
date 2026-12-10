@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { supabase } from './supabase'
 
 const saoPauloNeighborhoods = [
@@ -82,6 +82,32 @@ export default function App() {
   const [requestNotice, setRequestNotice] = useState('')
   const [clientRequest, setClientRequest] = useState(null)
 
+  useEffect(() => {
+    let active = true
+    async function finishMagicLinkRequest() {
+      try {
+        const { data: { session } } = await supabase.auth.getSession()
+        if (!active || !session?.user) return
+        const savedDraft = sessionStorage.getItem('servico-certo-pending-request')
+        if (!savedDraft) return
+        const draft = JSON.parse(savedDraft)
+        const { error } = await supabase.auth.updateUser({
+          data: { last_service_request: draft },
+        })
+        if (error) throw error
+        if (!active) return
+        setClientRequest(draft)
+        setRequestStep('complete')
+        setRequestOpen(true)
+        sessionStorage.removeItem('servico-certo-pending-request')
+        window.history.replaceState({}, document.title, window.location.pathname + window.location.search)
+      } catch (error) {
+        console.error('Não foi possível concluir a solicitação pelo link de acesso:', error)
+      }
+    }
+    finishMagicLinkRequest()
+    return () => { active = false }
+  }, [])
 
   function showMessage(text, type = 'error') {
     setMessage(text)
@@ -182,6 +208,7 @@ export default function App() {
         email: draft.email,
         options: {
           shouldCreateUser: true,
+          emailRedirectTo: 'https://servico-certo-black.vercel.app/',
           data: {
             full_name: draft.name,
             phone: draft.phone.replace(/\\D/g, ''),
@@ -367,7 +394,7 @@ export default function App() {
                 </div>
                 <div className="request-location-field">
                   <label htmlFor="request-location">Onde será realizado o serviço? <span>Informe o CEP ou comece a digitar o bairro</span></label>
-                  <input id="request-location" value={requestAddress} onChange={e => handleRequestLocationChange(e.target.value)} onBlur={lookupRequestCep} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); lookupRequestCep() } }} placeholder="00000-000 ou digite o bairro" autoComplete="postal-code" inputMode="text" aria-describedby="request-location-help"/>
+                  <input id="request-location" value={requestAddress} onChange={e => handleRequestLocationChange(e.target.value)} onBlur={lookupRequestCep} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); lookupRequestCep() } }} placeholder="00000-000 ou digite o bairro" autoComplete="postal-code" inputMode={/^[\\d\\s-]*$/.test(requestAddress) ? "numeric" : "text"} aria-describedby="request-location-help"/>
                   {requestLocationLoading && <small>Buscando endereço pelo CEP...</small>}
                   {requestLocationSuggestions.length > 0 && <div className="request-location-suggestions" role="listbox" aria-label="Sugestões de bairros">
                     {requestLocationSuggestions.map(item => <button type="button" role="option" key={item} onMouseDown={e => e.preventDefault()} onClick={() => {setRequestAddress(item + ', São Paulo - SP');setRequestLocationSuggestions([])}}>{item}</button>)}
@@ -452,7 +479,7 @@ export default function App() {
               <div className="auth-panel-heading"><span className="section-kicker">{authMode === 'signup' ? 'NOVO CADASTRO' : 'BEM-VINDO DE VOLTA'}</span><h3>{authMode === 'signup' ? 'Crie seu acesso.' : 'Entre na sua conta.'}</h3><p>{authMode === 'signup' ? 'Seus dados ficam protegidos e sua conta é única.' : 'Acesse sua área do Serviço Certo.'}</p></div>
               <form className="auth-form" onSubmit={authMode === 'signup' ? handleSignup : handleLogin}>
                 {authMode === 'signup' && <>
-                  <label>Nome completo<input value={fullName} onChange={e => setFullName(e.target.value)} placeholder="Seu nome" autoComplete="name" required/></label>
+                  <label>Nome completo<input value={fullName} onChange={e => setFullName(e.target.value)} placeholder="Seu nome" autoComplete="name" autoCapitalize="words" required/></label>
                   <label>Celular / WhatsApp<input type="tel" value={phone} onChange={e => setPhone(formatPhone(e.target.value))} placeholder="(11) 99999-9999" autoComplete="tel" inputMode="numeric" maxLength={15} required/></label>
                   {(account === 'professional' || account === 'both') && <>
                     <div className="form-subtitle">Seu perfil profissional</div>
