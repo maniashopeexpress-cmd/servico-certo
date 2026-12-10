@@ -101,6 +101,10 @@ export default function App() {
 
   async function submitServiceRequest(event) {
     event.preventDefault()
+    if (!requestCategory) {
+      setRequestNotice('Escolha o serviço que você precisa.');
+      return
+    }
     if (!requestDescription.trim()) {
       setRequestNotice('Descreva brevemente o serviço que você precisa.')
       return
@@ -168,6 +172,7 @@ export default function App() {
   function chooseCategory(service) {
     if (!service.active) return
     openServiceRequest(service.name)
+    window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
   async function handleSignup(event) {
