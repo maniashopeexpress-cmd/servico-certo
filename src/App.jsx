@@ -2294,10 +2294,20 @@ export default function App() {
     setLoading(true)
     setMessage('')
     try {
-      const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password })
+      const { data: loginData, error } = await supabase.auth.signInWithPassword({ email: email.trim(), password })
       if (error) throw error
-      showMessage('Login realizado com sucesso.', 'success')
       setPassword('')
+      const { data: adminAccess, error: adminCheckError } = await supabase.rpc('is_current_user_admin')
+      const hasAdminAccess = !adminCheckError && adminAccess === true
+      setIsAdmin(hasAdminAccess)
+      setAuthMode(null)
+      setMessage('')
+      setMessageType('')
+      if (hasAdminAccess) {
+        setCurrentPage('admin')
+        await loadAdminRequests()
+        window.scrollTo(0, 0)
+      }
     } catch (error) {
       showMessage(error.message === 'Invalid login credentials'
         ? 'E-mail ou senha incorretos. Se acabou de se cadastrar, confirme primeiro seu e-mail.'
