@@ -43,6 +43,7 @@ function formatPhone(value) {
 
 export default function App() {
   const [selectedCategory, setSelectedCategory] = useState(null)
+  const [currentPage, setCurrentPage] = useState('home')
   const [account, setAccount] = useState('client')
   const [authMode, setAuthMode] = useState(null)
   const [fullName, setFullName] = useState('')
@@ -149,24 +150,23 @@ export default function App() {
   }
 
   return (
-    <div className="app-shell" id="inicio">
+    <div className={`app-shell ${currentPage === 'professional' ? 'professional-mode' : ''}`} id="inicio">
       <header className="site-header">
         <a className="brand" href="#inicio" aria-label="Serviço Certo, início">
           <span className="brand-mark"><Icon name="check" size={19} strokeWidth={2.5}/></span>
           <span>serviço<span className="brand-accent">certo</span></span>
         </a>
         <nav className="desktop-nav" aria-label="Navegação principal">
-          <a className="nav-link active" href="#inicio">Início</a>
-          <a className="nav-link" href="#categorias">Serviços</a>
-          <a className="nav-link" href="#como-funciona">Como funciona</a>
+          {currentPage === 'home' ? <><a className="nav-link active" href="#inicio">Início</a><a className="nav-link" href="#categorias">Serviços</a><a className="nav-link" href="#como-funciona">Como funciona</a></> : <button className="nav-link" onClick={() => {setCurrentPage('home');window.scrollTo(0,0)}}>Voltar para clientes</button>}
         </nav>
         <div className="header-actions">
-          <button className="text-login" onClick={() => openAuth('login')}>Entrar</button>
-          <button className="header-cta" onClick={() => openAuth('signup', 'client', null)}>Criar conta <Icon name="arrow" size={16}/></button>
+          <button className="text-login" onClick={() => {setCurrentPage(currentPage === 'home' ? 'professional' : 'home');window.scrollTo(0,0)}}>{currentPage === 'home' ? 'Sou profissional' : 'Página inicial'}</button>
+          <button className="header-cta" onClick={() => openAuth('login')}>Entrar <Icon name="arrow" size={16}/></button>
         </div>
       </header>
 
       <main>
+        {currentPage === 'home' ? <>
         <section className="hero-section">
           <div className="hero-copy">
             <div className="eyebrow"><span className="eyebrow-line"></span> CUIDADO COM A SUA CASA, DO JEITO CERTO</div>
@@ -174,7 +174,6 @@ export default function App() {
             <p className="hero-description">Encontre profissionais para cuidar da sua casa. Compare, converse e combine tudo em um só lugar.</p>
             <div className="hero-intent-actions">
               <button onClick={() => openAuth('signup', 'client', null)}>Quero contratar <Icon name="arrow" size={16}/></button>
-              <button onClick={() => openAuth('signup', 'professional', null)}>Quero trabalhar <Icon name="arrow" size={16}/></button>
             </div>
             <div className="hero-category-options" aria-label="Serviços disponíveis">
               <span>Serviços disponíveis</span>
@@ -188,10 +187,6 @@ export default function App() {
               <span><Icon name="shield" size={16}/> Conversas pela plataforma</span>
               <span><Icon name="check" size={16}/> Cadastro gratuito</span>
             </div>
-          </div>
-          <div className="hero-image-wrap">
-            <img className="hero-image" src="https://images.unsplash.com/photo-1621905251189-08b45d6a269e?auto=format&fit=crop&w=1200&q=85" alt="Profissional realizando serviço elétrico em ambiente residencial"/>
-
           </div>
           <div className="hero-bottom-rule"><span>01</span><span className="rule"></span><span>ENCONTRE · CONVERSE · RESOLVA</span></div>
         </section>
@@ -230,13 +225,10 @@ export default function App() {
           <div className="categories-foot"><span>Estas são as especialidades disponíveis no lançamento.</span><span>Novas categorias serão incluídas quando estiverem prontas.</span></div>
         </section>
 
-        <section className="professional-cta">
-          <div className="pro-cta-copy"><span className="section-kicker">VOCÊ É PROFISSIONAL?</span><h2>Seu trabalho merece<br/><em>ser encontrado.</em></h2><p>Crie seu perfil, apresente seus serviços e converse com clientes que precisam da sua especialidade.</p><button onClick={() => openAuth('signup', 'professional', null)}>Quero oferecer meus serviços <Icon name="arrow" size={18}/></button></div>
-          <div className="pro-cta-visual"><div className="pro-visual-circle"></div><div className="pro-visual-label"><span>SC</span><b>Seu próximo<br/>cliente começa aqui.</b></div><div className="pro-visual-lines"></div></div>
-        </section>
+        <section className="professional-invite"><span>É profissional?</span><button onClick={() => {setCurrentPage('professional');window.scrollTo(0,0)}}>Conheça a área para profissionais <Icon name="arrow" size={17}/></button></section>
 
-        <section className="access-section" id="acesso">
-          <div className="access-heading"><span className="section-kicker">FAÇA PARTE</span><h2>Uma conta para <em>tudo.</em></h2><p>Com o mesmo acesso, você pode contratar serviços, oferecer seu trabalho ou fazer os dois.</p></div>
+        <section className={`access-section ${authMode ? 'modal-host' : 'modal-hidden'}`} id="acesso">
+          <div className="access-heading"><span className="section-kicker">ACESSO</span><h2>Entre na sua conta.</h2></div>
           <div className="access-layout">
             <div className="account-choice">
               <button className={account === 'client' ? 'choice-card selected' : 'choice-card'} onClick={() => {setAccount('client');setSelectedCategory(null)}}><span className="choice-number">01</span><span><b>Quero contratar</b><small>Estou procurando um profissional.</small></span><span className="choice-check"><Icon name="check" size={16}/></span></button>
@@ -280,11 +272,16 @@ export default function App() {
             </div></div></div>}
           </div>
         </section>
+        </> : <section className="professional-page">
+          <div className="pro-page-hero"><span className="section-kicker">PARA QUEM FAZ ACONTECER</span><h1>Mais clientes.<br/><em>Mais oportunidades.</em></h1><p>Seu trabalho merece ser encontrado. Cadastre-se no Serviço Certo, apresente sua experiência e receba oportunidades de clientes que procuram profissionais em São Paulo.</p><button onClick={() => openAuth('signup','professional',null)}>Quero me cadastrar <Icon name="arrow" size={18}/></button><small>Cadastro gratuito nesta fase de lançamento.</small></div>
+          <div className="pro-benefits"><article><span>01</span><h3>Encontre novos clientes</h3><p>Seja encontrado por pessoas que já estão procurando serviços como o seu.</p></article><article><span>02</span><h3>Apresente seu trabalho</h3><p>Mostre sua experiência, especialidades, fotos de serviços e cursos.</p></article><article><span>03</span><h3>Converse em um só lugar</h3><p>Receba pedidos e negocie diretamente pela plataforma, com histórico organizado.</p></article></div>
+          <div className="pro-page-bottom"><h2>Valorize seu trabalho.<br/><em>Aumente suas oportunidades.</em></h2><button onClick={() => openAuth('signup','professional',null)}>Sou profissional — fazer cadastro <Icon name="arrow" size={18}/></button></div>
+        </section>}
       </main>
 
-      <footer className="site-footer"><div className="footer-main"><a className="brand footer-brand" href="#inicio"><span className="brand-mark"><Icon name="check" size={19}/></span><span>serviço<span className="brand-accent">certo</span></span></a><p>Conectando quem precisa a quem sabe fazer.</p><a href="#inicio" className="back-top">Voltar ao início ↑</a></div><div className="footer-bottom"><span>© 2026 Serviço Certo. Todos os direitos reservados.</span><span>Feito para facilitar a vida.</span></div></footer>
+      <footer className="site-footer"><div className="footer-main"><a className="brand footer-brand" href="#inicio"><span className="brand-mark"><Icon name="check" size={19}/></span><span>serviço<span className="brand-accent">certo</span></span></a><p>Conectando quem precisa a quem sabe fazer.</p><button type="button" className="back-top footer-pro-link" onClick={() => {setCurrentPage('professional');window.scrollTo(0,0)}}>Sou profissional →</button></div><div className="footer-bottom"><span>© 2026 Serviço Certo. Todos os direitos reservados.</span><span>Feito para facilitar a vida.</span></div></footer>
 
-      <nav className="mobile-nav" aria-label="Navegação inferior"><a href="#inicio" className="mobile-nav-active"><span>⌂</span>Início</a><a href="#categorias"><Icon name="bolt" size={19}/>Serviços</a><button onClick={() => openAuth('login')}><Icon name="chat" size={19}/>Conversas</button><button onClick={() => openAuth('login')}><Icon name="user" size={19}/>Perfil</button></nav>
+      <nav className="mobile-nav" aria-label="Navegação inferior"><button onClick={() => {setCurrentPage('home');window.scrollTo(0,0)}}><span>⌂</span>Início</button><button onClick={() => currentPage === 'home' ? document.getElementById('categorias')?.scrollIntoView({behavior:'smooth'}) : openAuth('signup','professional',null)}><Icon name="bolt" size={19}/>{currentPage === 'home' ? 'Serviços' : 'Cadastro'}</button><button onClick={() => {setCurrentPage(currentPage === 'home' ? 'professional' : 'home');window.scrollTo(0,0)}}><Icon name="user" size={19}/>{currentPage === 'home' ? 'Sou profissional' : 'Clientes'}</button></nav>
     </div>
   )
 }
