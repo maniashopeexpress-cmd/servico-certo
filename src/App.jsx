@@ -2034,6 +2034,7 @@ export default function App() {
   const [requestNeighborhoodId, setRequestNeighborhoodId] = useState(null)
   const [neighborhoods, setNeighborhoods] = useState([])
   const [validAreaCodes, setValidAreaCodes] = useState([])
+  const [requestPhoneError, setRequestPhoneError] = useState('')
   const [requestLocationSuggestions, setRequestLocationSuggestions] = useState([])
   const [requestPhotos, setRequestPhotos] = useState([])
   const [requestWantsPhotos, setRequestWantsPhotos] = useState('')
@@ -2243,6 +2244,15 @@ export default function App() {
     setProfessionalNeighborhoodSuggestions(query.length < 2 ? [] : neighborhoods.filter(item => normalize(item.name).includes(query)).slice(0, 8))
   }
 
+  function handleRequestPhoneChange(value) {
+    const digits = getPhoneDigits(value)
+    const ddd = digits.slice(0, 2)
+    setRequestPhone(formatPhone(value))
+    setRequestPhoneError(digits.length >= 2 && !validAreaCodes.includes(ddd)
+      ? 'DDD inválido. Por favor, informe somente DDDs válidos do Brasil.'
+      : '')
+  }
+
   function handleRequestLocationChange(value) {
     setRequestAddress(value)
     setRequestNeighborhoodId(null)
@@ -2282,10 +2292,21 @@ export default function App() {
       return
     }
     const phoneDigits = getPhoneDigits(requestPhone)
-    if (phoneDigits && (phoneDigits.length !== 11 || !validAreaCodes.includes(phoneDigits.slice(0, 2)) || phoneDigits[2] !== '9')) {
-      setRequestNotice('Informe um celular válido com DDD brasileiro (2 dígitos + 9 dígitos), ou deixe o campo vazio.')
+    if (phoneDigits && validAreaCodes.length !== 67) {
+      setRequestNotice('Não foi possível validar os DDDs agora. Aguarde um instante e tente novamente.')
       return
     }
+    if (phoneDigits && !validAreaCodes.includes(phoneDigits.slice(0, 2))) {
+      setRequestPhoneError('DDD inválido. Por favor, informe somente DDDs válidos do Brasil.')
+      setRequestNotice('Corrija o DDD do telefone ou deixe o campo vazio.')
+      return
+    }
+    if (phoneDigits && (phoneDigits.length !== 11 || phoneDigits[2] !== '9')) {
+      setRequestPhoneError('')
+      setRequestNotice('Número de celular inválido. Informe o DDD e os 9 dígitos do celular, ou deixe o campo vazio.')
+      return
+    }
+    setRequestPhoneError('')
     setRequestBusy(true)
     setRequestNotice('')
     const selectedService = services.find(item => item.name === requestCategory)
@@ -2542,7 +2563,7 @@ export default function App() {
                 </div>
                 <div className="request-two-cols">
                   <label>Nome<input type="text" name="request-person-label" value={requestName} onChange={e => setRequestName(e.target.value)} placeholder="Digite seu nome" autoComplete="off" required/></label>
-                  <label>Celular (opcional)<input type="tel" inputMode="tel" name="request-phone-local" value={requestPhone} onChange={e => setRequestPhone(formatPhone(e.target.value))} placeholder="(11) 99999-9999" maxLength="20" autoComplete="off" autoCapitalize="off" spellCheck={false}/></label>
+                  <label>Celular (opcional)<input type="tel" inputMode="tel" name="request-phone-local" value={requestPhone} onChange={e => handleRequestPhoneChange(e.target.value)} placeholder="(11) 99999-9999" maxLength="20" autoComplete="off" autoCapitalize="off" spellCheck={false} aria-invalid={Boolean(requestPhoneError)} aria-describedby="request-phone-help"/></label>{requestPhoneError && <small id="request-phone-help" role="alert" style={{color:'var(--danger, #c62828)'}}>{requestPhoneError}</small>}{!requestPhoneError && <small id="request-phone-help">Informe apenas DDD e celular. O código do país (+55) não precisa ser digitado.</small>}
                 </div>
                 <div className="request-location-field">
                   <label htmlFor="request-location">Bairro onde será realizado o serviço <span>Digite o bairro e escolha uma sugestão</span></label>
