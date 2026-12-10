@@ -2040,6 +2040,8 @@ export default function App() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
+  const [pendingVerification, setPendingVerification] = useState(false)
+  const [otp, setOtp] = useState('')
   const [age, setAge] = useState('')
   const [neighborhood, setNeighborhood] = useState('')
   const [professionalNeighborhoodId, setProfessionalNeighborhoodId] = useState(null)
@@ -2472,7 +2474,9 @@ export default function App() {
       })
       if (error) throw error
       if (data.user && !data.session) {
-        showMessage('Cadastro realizado. Enviamos um link para seu e-mail. Confirme o endereço para ativar o acesso e depois entre para acompanhar seu perfil.', 'success')
+        setPendingVerification(true)
+        setOtp('')
+        showMessage(`Cadastro iniciado! Enviamos um código de confirmação para ${email.trim()}. Digite os 6 números para ativar sua conta.`, 'success')
       } else {
         showMessage(account !== 'client' ? 'Conta criada! Seu perfil profissional foi enviado e ficará sujeito à ativação pela plataforma.' : 'Conta criada com sucesso. Você já pode acessar o Serviço Certo.', 'success')
       }
@@ -2482,6 +2486,47 @@ export default function App() {
       showMessage(error.message === 'User already registered'
         ? 'Este e-mail já possui cadastro. Entre na sua conta para continuar.'
         : `Não foi possível criar sua conta: ${error.message}`)
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  async function handleVerifyOtp(event) {
+    event.preventDefault()
+    const token = otp.replace(/\\D/g, '')
+    if (token.length !== 6) return showMessage('Digite os 6 números do código recebido.')
+    setLoading(true)
+    setMessage('')
+    try {
+      const { error } = await supabase.auth.verifyOtp({
+        email: email.trim(),
+        token,
+        type: 'signup',
+      })
+      if (error) throw error
+      setPendingVerification(false)
+      setOtp('')
+      setAuthMode(null)
+      showMessage('E-mail confirmado! Sua conta do Serviço Certo está ativada.', 'success')
+    } catch (error) {
+      showMessage(`Não foi possível confirmar o código: ${error.message}`)
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  async function handleResendOtp() {
+    setLoading(true)
+    setMessage('')
+    try {
+      const { error } = await supabase.auth.resend({
+        type: 'signup',
+        email: email.trim(),
+      })
+      if (error) throw error
+      showMessage('Se o cadastro estiver aguardando confirmação, um novo código foi enviado.', 'success')
+    } catch (error) {
+      showMessage(`Não foi possível reenviar o código: ${error.message}`)
     } finally {
       setLoading(false)
     }
@@ -2692,7 +2737,13 @@ export default function App() {
               <button className="auth-modal-close" aria-label="Fechar" onClick={() => {setAuthMode(null);setMessage('');setMessageType('')}}>×</button>
               <div className="auth-panel">
               <div className="auth-panel-heading"><span className="section-kicker">{authMode === 'signup' ? 'NOVO CADASTRO' : 'BEM-VINDO DE VOLTA'}</span><h3>{authMode === 'signup' ? 'Crie seu acesso.' : 'Entre na sua conta.'}</h3><p>{authMode === 'signup' ? 'Seus dados ficam protegidos e sua conta é única.' : 'Acesse sua área do Serviço Certo.'}</p></div>
-              <form className="auth-form" onSubmit={authMode === 'signup' ? handleSignup : handleLogin}>
+              {pendingVerification ? <form className="auth-form" onSubmit={handleVerifyOtp}>
+                <div className="form-subtitle">CONFIRME SEU E-MAIL</div>
+                <p className="form-help">Enviamos um código de 6 dígitos para <b>{email}</b>. Confira também a caixa de spam.</p>
+                <label>Código de confirmação<input type="text" value={otp} onChange={e => setOtp(e.target.value.replace(/\\D/g, '').slice(0, 6))} placeholder="000000" inputMode="numeric" autoComplete="one-time-code" maxLength={6} required/></label>
+                <button className="access-primary" type="submit" disabled={loading}>{loading ? 'Verificando...' : 'Confirmar e-mail'} <Icon name="arrow" size={18}/></button>
+                <button type="button" className="auth-cancel" onClick={handleResendOtp} disabled={loading}>{loading ? 'Aguarde...' : 'Reenviar código'}</button>
+              </form> : <form className="auth-form" onSubmit={authMode === 'signup' ? handleSignup : handleLogin}>
                 {authMode === 'signup' && <>
                   <label>Nome<input value={fullName} onChange={e => setFullName(e.target.value)} placeholder="Seu nome" autoComplete="name" autoCapitalize="words" required/></label>
                   <label>Celular / WhatsApp<input type="tel" name="phone" value={phone} onChange={e => handleSignupPhoneChange(e.target.value)} placeholder="(11) 99999-9999" autoComplete="tel" inputMode="tel" maxLength={15} required aria-invalid={Boolean(phoneError)} aria-describedby="signup-phone-help"/></label>{phoneError && <small id="signup-phone-help" role="alert" style={{color:"var(--danger, #c62828)"}}>{phoneError}</small>}{!phoneError && <small id="signup-phone-help">Informe um celular com DDD, com 9 dígitos começando por 9.</small>}
@@ -2712,7 +2763,7 @@ export default function App() {
                 <label>Senha<input type="password" value={password} onChange={e => setPassword(e.target.value)} placeholder="Mínimo de 6 caracteres" autoComplete={authMode === 'signup' ? 'new-password' : 'current-password'} minLength={6} required/></label>
                 {authMode === 'signup' && <label>Confirmar senha<input type="password" value={confirmPassword} onChange={e => setConfirmPassword(e.target.value)} placeholder="Digite novamente" autoComplete="new-password" minLength={6} required/></label>}
                 <button className="access-primary" type="submit" disabled={loading}>{loading ? 'Aguarde...' : authMode === 'signup' ? 'Finalizar cadastro' : 'Entrar'} <Icon name="arrow" size={18}/></button>
-              </form>
+              </form>}
               {message && <div className={`auth-message ${messageType}`} role="status">{message}</div>}
               <div className="auth-footer">{authMode === 'signup' ? <>Já tem cadastro? <button onClick={() => openAuth('login')}>Entrar</button></> : <>Ainda não tem conta? <button onClick={() => openAuth('signup')}>Cadastre-se</button></>}</div>
               <button className="auth-cancel" onClick={() => {setAuthMode(null);setMessage('');setMessageType('')}}>Fechar</button>
