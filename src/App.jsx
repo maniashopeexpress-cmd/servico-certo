@@ -160,7 +160,6 @@ export default function App() {
           {currentPage === 'home' ? <><a className="nav-link active" href="#inicio">Início</a><a className="nav-link" href="#categorias">Serviços</a><a className="nav-link" href="#como-funciona">Como funciona</a></> : <button className="nav-link" onClick={() => {setCurrentPage('home');window.scrollTo(0,0)}}>Voltar para clientes</button>}
         </nav>
         <div className="header-actions">
-          <button className="text-login" onClick={() => {setCurrentPage(currentPage === 'home' ? 'professional' : 'home');window.scrollTo(0,0)}}>{currentPage === 'home' ? 'Sou profissional' : 'Página inicial'}</button>
           <button className="header-cta" onClick={() => openAuth('login')}>Entrar <Icon name="arrow" size={16}/></button>
         </div>
       </header>
