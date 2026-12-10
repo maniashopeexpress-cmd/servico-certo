@@ -2313,16 +2313,7 @@ export default function App() {
                   <textarea value={requestDescription} onChange={e => setRequestDescription(e.target.value)} placeholder="Ex.: preciso instalar um chuveiro ou verificar uma tomada..." rows="4" maxLength="1200" required/>
                 </label>
                 <div className="request-upload">
-                  <div><b>Deseja anexar fotos do serviço?</b><small>As fotos são opcionais e ajudam o profissional a entender melhor o que precisa ser feito.</small></div>
-                  <div className="request-photo-choice" role="radiogroup" aria-label="Deseja anexar fotos?">
-                    <button type="button" role="radio" aria-checked={requestWantsPhotos === 'yes'} className={requestWantsPhotos === 'yes' ? 'selected' : ''} onClick={() => setRequestWantsPhotos('yes')}>Sim</button>
-                    <button type="button" role="radio" aria-checked={requestWantsPhotos === 'no'} className={requestWantsPhotos === 'no' ? 'selected' : ''} onClick={() => {setRequestWantsPhotos('no');setRequestPhotos([])}}>Não</button>
-                  </div>
-                  {requestWantsPhotos === 'yes' && <>
-                    <label className="upload-button"><Icon name="check" size={17}/> Adicionar fotos<input type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={e => setRequestPhotos(Array.from(e.target.files || []).filter(file => file.size <= 5 * 1024 * 1024).slice(0,5))}/></label>
-                    {requestPhotos.length > 0 && <div className="request-files">{requestPhotos.map((file,i) => <span key={i}>{file.name}<button type="button" onClick={() => setRequestPhotos(files => files.filter((_,index) => index !== i))}>×</button></span>)}</div>}
-                    <small>Até 5 imagens de 5 MB cada.</small>
-                  </>}
+                  <div><b>Fotos do serviço</b><small>O envio de imagens será liberado na próxima etapa. Por enquanto, descreva o serviço no campo acima.</small></div>
                 </div>
                 <div className="request-two-cols">
                   <label>Seu nome completo<input type="text" name="request-person-label" value={requestName} onChange={e => setRequestName(e.target.value)} placeholder="Digite seu nome completo" autoComplete="off" required/></label>
