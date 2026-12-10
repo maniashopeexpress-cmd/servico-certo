@@ -216,7 +216,6 @@ export default function App() {
   function chooseCategory(service) {
     if (!service.active) return
     openServiceRequest(service.name)
-    window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
   async function handleSignup(event) {
@@ -315,9 +314,9 @@ export default function App() {
           </div>
         </section>
 
-        {requestOpen && <section className="request-inline" id="solicitar-servico" aria-label="Solicitar um serviço">
-          <div className="request-inline-inner">
-            <button type="button" className="request-close-inline" onClick={() => setRequestOpen(false)} aria-label="Fechar solicitação">Fechar ×</button>
+        {requestOpen && <div className="request-modal-backdrop" onClick={() => setRequestOpen(false)}>
+          <section className="request-modal-client" id="solicitar-servico" aria-label="Solicitar um serviço" role="dialog" aria-modal="true" onClick={e => e.stopPropagation()}>
+            <button type="button" className="request-close" onClick={() => setRequestOpen(false)} aria-label="Fechar solicitação">×</button>
             {requestStep === 'details' && <>
               <span className="section-kicker">QUERO CONTRATAR</span>
               <h2>Conte o que você precisa.</h2>
@@ -382,8 +381,8 @@ export default function App() {
               {clientRequest && <div className="request-summary"><b>{clientRequest.category}</b><p>{clientRequest.description}</p><small>{clientRequest.email}</small></div>}
               <button className="request-submit" onClick={() => setRequestOpen(false)}>Voltar ao Serviço Certo</button>
             </div>}
-          </div>
-        </section>}
+          </section>
+        </div>}
 
         <section className="how-section" id="como-funciona">
           <div className="how-intro"><h2>Resolver ficou <em>mais fácil.</em></h2><p>Da primeira mensagem até a avaliação, tudo organizado para você ter mais clareza em cada etapa.</p></div>
