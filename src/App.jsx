@@ -1914,7 +1914,7 @@ function formatPhone(value) {
   if (digits.length <= 2) return digits ? `(${digits}` : ''
   const local = digits.slice(2)
   if (!local) return `(${digits.slice(0, 2)})`
-  if (local[0] === '9') {
+  if (/^[7-9]$/.test(local[0])) {
     if (local.length <= 5) return `(${digits.slice(0, 2)}) ${local}`
     return `(${digits.slice(0, 2)}) ${local.slice(0, 5)}-${local.slice(5)}`
   }
@@ -2307,11 +2307,11 @@ export default function App() {
       return
     }
     const localPhone = phoneDigits.slice(2)
-    const isMobile = localPhone.length === 9 && localPhone[0] === '9'
+    const isMobile = localPhone.length === 9 && /^[7-9]$/.test(localPhone[0])
     const isLandline = localPhone.length === 8 && /^[2-6]/.test(localPhone)
     if (phoneDigits && !isMobile && !isLandline) {
       setRequestPhoneError('')
-      setRequestNotice('Telefone inválido. Informe um celular com 9 dígitos começando por 9 ou um telefone fixo com 8 dígitos começando de 2 a 5, além do DDD.')
+      setRequestNotice('Telefone inválido. Informe um celular com 9 dígitos começando por 7, 8 ou 9 ou um telefone fixo com 8 dígitos começando de 2 a 5, além do DDD.')
       return
     }
     setRequestPhoneError('')
