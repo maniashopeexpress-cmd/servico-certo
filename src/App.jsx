@@ -74,7 +74,6 @@ export default function App() {
   const [requestPhone, setRequestPhone] = useState('')
   const [requestAddress, setRequestAddress] = useState('')
   const [requestLocationSuggestions, setRequestLocationSuggestions] = useState([])
-  const [requestLocationLoading, setRequestLocationLoading] = useState(false)
   const [requestPhotos, setRequestPhotos] = useState([])
   const [requestWantsPhotos, setRequestWantsPhotos] = useState('')
   const [requestCode, setRequestCode] = useState('')
@@ -132,44 +131,11 @@ export default function App() {
   }
 
   function handleRequestLocationChange(value) {
-    const digits = value.replace(/\D/g, '')
-    const isCepInput = /^[\d\s-]*$/.test(value)
-    if (isCepInput && digits.length > 0) {
-      const formatted = digits.slice(0, 8).replace(/^(\d{5})(\d)/, '$1-$2')
-      setRequestAddress(formatted)
-      setRequestLocationSuggestions([])
-      setRequestNotice('')
-      return
-    }
     setRequestAddress(value)
     const query = value.trim().toLocaleLowerCase('pt-BR')
     setRequestLocationSuggestions(query.length >= 2
       ? saoPauloNeighborhoods.filter(item => item.toLocaleLowerCase('pt-BR').includes(query)).slice(0, 7)
       : [])
-  }
-
-  async function lookupRequestCep() {
-    const cep = requestAddress.replace(/\D/g, '')
-    if (cep.length !== 8) return
-    setRequestLocationLoading(true)
-    setRequestLocationSuggestions([])
-    setRequestNotice('')
-    try {
-      const response = await fetch('https://viacep.com.br/ws/' + cep + '/json/')
-      if (!response.ok) throw new Error('Falha ao consultar CEP')
-      const data = await response.json()
-      if (data.erro) {
-        setRequestNotice('Não encontramos esse CEP. Confira os números ou informe o bairro manualmente.')
-        return
-      }
-      const parts = [data.bairro, data.localidade, data.uf].filter(Boolean)
-      setRequestAddress(parts.join(', ') + ' — CEP ' + cep.replace(/^(\d{5})(\d{3})$/, '$1-$2'))
-      setRequestNotice('Localização encontrada pelo CEP. Você poderá completar o endereço depois.')
-    } catch {
-      setRequestNotice('Não foi possível consultar o CEP agora. Você pode informar o bairro.')
-    } finally {
-      setRequestLocationLoading(false)
-    }
   }
 
   async function submitServiceRequest(event) {
@@ -362,7 +328,7 @@ export default function App() {
               <span className="section-kicker">QUERO CONTRATAR</span>
               <h2>Conte o que você precisa.</h2>
               <p className="request-intro">Comece sua solicitação sem criar uma senha. Depois, confirme seu e-mail para continuar.</p>
-              <form className="request-form" onSubmit={submitServiceRequest}>
+              <form className="request-form" autoComplete="off" onSubmit={submitServiceRequest}>
                 <div className="request-category-field">
                   <div className="request-field-title">Qual serviço você precisa? <span>Escolha uma opção</span></div>
                   <div className="request-category-scroll" role="radiogroup" aria-label="Categorias de serviço">
@@ -389,19 +355,18 @@ export default function App() {
                   </>}
                 </div>
                 <div className="request-two-cols">
-                  <label>Seu nome completo<input value={requestName} onChange={e => setRequestName(e.target.value)} placeholder="Digite seu nome completo" autoComplete="name" required/></label>
-                  <label>Celular (opcional)<input type="tel" name="request-contact-phone" value={requestPhone} onChange={e => setRequestPhone(formatPhone(e.target.value))} placeholder="(11) 99999-9999" autoComplete="off"/></label>
+                  <label>Seu nome completo<input type="text" name="request-person-label" value={requestName} onChange={e => setRequestName(e.target.value)} placeholder="Digite seu nome completo" autoComplete="off" required/></label>
+                  <label>Celular (opcional)<input type="text" inputMode="tel" name="request-contact-phone" value={requestPhone} onChange={e => setRequestPhone(formatPhone(e.target.value))} placeholder="(11) 99999-9999" autoComplete="off"/></label>
                 </div>
                 <div className="request-location-field">
-                  <label htmlFor="request-location">Onde será realizado o serviço? <span>Informe o CEP ou comece a digitar o bairro</span></label>
-                  <input id="request-location" value={requestAddress} onChange={e => handleRequestLocationChange(e.target.value)} onBlur={lookupRequestCep} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); lookupRequestCep() } }} placeholder="00000-000 ou digite o bairro" name="service-location" autoComplete="off" inputMode={requestAddress.length === 0 || /[^\d\s-]/.test(requestAddress) ? "text" : "numeric"} autoCapitalize="off" spellCheck={false} aria-describedby="request-location-help"/>
-                  {requestLocationLoading && <small>Buscando endereço pelo CEP...</small>}
+                  <label htmlFor="request-location">Bairro onde será realizado o serviço <span>Digite o bairro e escolha uma sugestão</span></label>
+                  <input id="request-location" type="text" name="service-neighborhood" value={requestAddress} onChange={e => handleRequestLocationChange(e.target.value)} placeholder="Comece a digitar o bairro" autoComplete="off" autoCapitalize="words" spellCheck={false} aria-describedby="request-location-help"/>
                   {requestLocationSuggestions.length > 0 && <div className="request-location-suggestions" role="listbox" aria-label="Sugestões de bairros">
                     {requestLocationSuggestions.map(item => <button type="button" role="option" key={item} onMouseDown={e => e.preventDefault()} onClick={() => {setRequestAddress(item + ', São Paulo - SP');setRequestLocationSuggestions([])}}>{item}</button>)}
                   </div>}
-                  <small id="request-location-help">Digite o CEP no formato 00000-000 e pressione Enter para buscar. Se preferir, comece a digitar o bairro e escolha uma sugestão. O endereço completo poderá ser informado depois.</small>
+                  <small id="request-location-help">Digite as primeiras letras do bairro e selecione uma das sugestões. Você poderá informar o endereço completo depois.</small>
                 </div>
-                <label>Seu e-mail <span>Para acompanhar a solicitação</span><input type="email" name="request-contact" value={requestEmail} onChange={e => setRequestEmail(e.target.value)} placeholder="seuemail@exemplo.com" autoComplete="off" required/></label>
+                <label>Seu e-mail <span>Para acompanhar a solicitação</span><input type="text" inputMode="email" name="request-contact-address" value={requestEmail} onChange={e => setRequestEmail(e.target.value)} placeholder="seuemail@exemplo.com" autoComplete="off" autoCapitalize="none" spellCheck={false} required/></label>
                 {requestNotice && <div className="request-notice" role="status">{requestNotice}</div>}
                 <button className="request-submit" type="submit" disabled={requestBusy}>{requestBusy ? 'Enviando...' : 'Continuar e acompanhar solicitação'} <Icon name="arrow" size={18}/></button>
               </form>
