@@ -78,7 +78,7 @@ export default function App() {
 
   function chooseCategory(service) {
     if (!service.active) return
-    openAuth('signup', 'professional', service)
+    openAuth('signup', 'client', service)
   }
 
   async function handleSignup(event) {
@@ -173,7 +173,7 @@ export default function App() {
             <h1>O profissional certo.<br/><em>Sem complicação.</em></h1>
             <p className="hero-description">Encontre profissionais para cuidar da sua casa. Compare, converse e combine tudo em um só lugar.</p>
             <div className="hero-intent-actions">
-              <button onClick={() => openAuth('signup', 'client', null)}>Quero contratar <Icon name="arrow" size={16}/></button>
+              <button onClick={() => openAuth('signup', 'client', null)}>Preciso contratar um serviço <Icon name="arrow" size={18}/></button>
             </div>
             <div className="hero-category-options" aria-label="Serviços disponíveis">
               <span>Serviços disponíveis</span>
