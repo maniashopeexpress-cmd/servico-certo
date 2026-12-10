@@ -2036,6 +2036,7 @@ export default function App() {
   const [authMode, setAuthMode] = useState(null)
   const [fullName, setFullName] = useState('')
   const [phone, setPhone] = useState('')
+  const [phoneError, setPhoneError] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
@@ -2285,6 +2286,13 @@ export default function App() {
     setRequestPhoneError(getBrazilianPhoneError(value, validAreaCodes, phoneNumberRules))
   }
 
+  function handleSignupPhoneChange(value) {
+    setPhone(formatPhone(value))
+    setPhoneError(validAreaCodes.length === 67 && phoneNumberRules.length === 134
+      ? getBrazilianPhoneError(value, validAreaCodes, phoneNumberRules)
+      : '')
+  }
+
   function handleRequestLocationChange(value) {
     setRequestAddress(value)
     setRequestNeighborhoodId(null)
@@ -2424,7 +2432,14 @@ export default function App() {
     event.preventDefault()
     setMessage('')
     if (!fullName.trim()) return showMessage('Informe seu nome.')
-    const phoneDigits = phone.replace(/\D/g, '')
+    if (validAreaCodes.length !== 67 || phoneNumberRules.length !== 134) return showMessage('Não foi possível carregar as regras oficiais de telefone. Aguarde um instante e tente novamente.')
+    const phoneValidationError = getBrazilianPhoneError(phone, validAreaCodes, phoneNumberRules, true)
+    if (phoneValidationError) {
+      setPhoneError(phoneValidationError)
+      return showMessage(phoneValidationError)
+    }
+    setPhoneError('')
+    const phoneDigits = getPhoneDigits(phone)
     if (phoneDigits.length !== 11) return showMessage('Informe um celular válido com DDD.')
     if (account !== 'client' && (!age || Number(age) < 18 || Number(age) > 100)) return showMessage('Informe uma idade válida (18 a 100 anos).')
     if (account !== 'client' && !neighborhood.trim()) return showMessage('Informe seu bairro.')
@@ -2680,7 +2695,7 @@ export default function App() {
               <form className="auth-form" onSubmit={authMode === 'signup' ? handleSignup : handleLogin}>
                 {authMode === 'signup' && <>
                   <label>Nome<input value={fullName} onChange={e => setFullName(e.target.value)} placeholder="Seu nome" autoComplete="name" autoCapitalize="words" required/></label>
-                  <label>Celular / WhatsApp<input type="tel" name="phone" value={phone} onChange={e => setPhone(formatPhone(e.target.value))} placeholder="(11) 99999-9999" autoComplete="tel" inputMode="tel" maxLength={15} required/></label>
+                  <label>Celular / WhatsApp<input type="tel" name="phone" value={phone} onChange={e => handleSignupPhoneChange(e.target.value)} placeholder="(11) 99999-9999" autoComplete="tel" inputMode="tel" maxLength={15} required aria-invalid={Boolean(phoneError)} aria-describedby="signup-phone-help"/></label>{phoneError && <small id="signup-phone-help" role="alert" style={{color:"var(--danger, #c62828)"}}>{phoneError}</small>}{!phoneError && <small id="signup-phone-help">Informe um celular com DDD, com 9 dígitos começando por 9.</small>}
                   {(account === 'professional' || account === 'both') && <>
                     <div className="form-subtitle">Seu perfil profissional</div>
                     <label>Profissão / especialidade<select value={selectedCategory?.id || ''} onChange={e => setSelectedCategory(services.find(s => s.active && s.id === Number(e.target.value)) || null)} required><option value="">Selecione sua especialidade</option>{services.filter(s => s.active).map(s => <option key={s.id} value={s.id}>{s.name}</option>)}</select></label>
