@@ -1942,6 +1942,8 @@ export default function App() {
   const [requestEmail, setRequestEmail] = useState('')
   const [requestPhone, setRequestPhone] = useState('')
   const [requestAddress, setRequestAddress] = useState('')
+  const [requestNeighborhoodId, setRequestNeighborhoodId] = useState(null)
+  const [neighborhoods, setNeighborhoods] = useState([])
   const [requestLocationSuggestions, setRequestLocationSuggestions] = useState([])
   const [requestPhotos, setRequestPhotos] = useState([])
   const [requestWantsPhotos, setRequestWantsPhotos] = useState('')
@@ -1999,18 +2001,38 @@ export default function App() {
     setRequestOpen(true)
   }
 
+  useEffect(() => {
+    let active = true
+    async function loadNeighborhoods() {
+      const { data, error } = await supabase
+        .from('neighborhoods')
+        .select('id, name')
+        .eq('city_id', 1)
+        .order('name')
+      if (error) {
+        console.error('Não foi possível carregar os bairros:', error)
+        return
+      }
+      if (active) setNeighborhoods(data || [])
+    }
+    loadNeighborhoods()
+    return () => { active = false }
+  }, [])
+
   function handleRequestLocationChange(value) {
     setRequestAddress(value)
+    setRequestNeighborhoodId(null)
     const normalize = text => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('pt-BR').trim()
-    const query = normalize(value.replace(/,?\s*(sao paulo)(\s*-\s*sp)?$/i, ''))
+    const query = normalize(value)
     if (query.length < 2) {
       setRequestLocationSuggestions([])
       return
     }
-    const uniqueNames = [...new Set([...featuredSaoPauloNeighborhoods, ...saoPauloNeighborhoods])]
-    const matches = uniqueNames.filter(item => normalize(item).startsWith(query))
-    const contains = uniqueNames.filter(item => !normalize(item).startsWith(query) && normalize(item).includes(query))
-    setRequestLocationSuggestions([...matches, ...contains].slice(0, 12))
+    setRequestLocationSuggestions(
+      neighborhoods
+        .filter(item => normalize(item.name).includes(query))
+        .slice(0, 8)
+    )
   }
 
   async function submitServiceRequest(event) {
@@ -2031,6 +2053,10 @@ export default function App() {
       setRequestNotice('Informe seu e-mail para receber o código de acesso.')
       return
     }
+    if (!requestNeighborhoodId) {
+      setRequestNotice('Digite seu bairro e escolha uma das sugestões.')
+      return
+    }
     setRequestBusy(true)
     setRequestNotice('')
     const draft = {
@@ -2040,6 +2066,7 @@ export default function App() {
       email: requestEmail.trim(),
       phone: requestPhone.trim(),
       location: requestAddress.trim(),
+      neighborhood_id: requestNeighborhoodId,
       photoNames: requestWantsPhotos === 'yes' ? requestPhotos.map(file => file.name) : [],
       createdAt: new Date().toISOString(),
     }
@@ -2237,7 +2264,7 @@ export default function App() {
                   <label htmlFor="request-location">Bairro onde será realizado o serviço <span>Digite o bairro e escolha uma sugestão</span></label>
                   <input id="request-location" type="text" name="service-neighborhood" value={requestAddress} onChange={e => handleRequestLocationChange(e.target.value)} placeholder="Comece a digitar o bairro" autoComplete="off" autoCapitalize="words" spellCheck={false} aria-describedby="request-location-help"/>
                   {requestLocationSuggestions.length > 0 && <div className="request-location-suggestions" role="listbox" aria-label="Sugestões de bairros">
-                    {requestLocationSuggestions.map(item => <button type="button" role="option" key={item} onMouseDown={e => e.preventDefault()} onClick={() => {setRequestAddress(item + ', São Paulo - SP');setRequestLocationSuggestions([])}}>{item}</button>)}
+                    {requestLocationSuggestions.map(item => <button type="button" role="option" key={item.id} onMouseDown={e => e.preventDefault()} onClick={() => {setRequestAddress(item.name);setRequestNeighborhoodId(item.id);setRequestLocationSuggestions([])}}>{item.name}</button>)}
                   </div>}
                   <small id="request-location-help">Digite as primeiras letras do bairro e selecione uma das sugestões. Você poderá informar o endereço completo depois.</small>
                 </div>
