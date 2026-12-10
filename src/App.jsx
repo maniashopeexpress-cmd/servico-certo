@@ -2019,7 +2019,7 @@ export default function App() {
       setIsAdmin(!error && data === true)
     }
     supabase.auth.getSession().then(({ data }) => checkAdmin(data.session))
-    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => { checkAdmin(session) })
+    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => { window.setTimeout(() => checkAdmin(session), 0) })
     return () => { alive = false; listener.subscription.unsubscribe() }
   }, [])
 
