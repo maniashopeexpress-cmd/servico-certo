@@ -2308,7 +2308,7 @@ export default function App() {
     }
     const localPhone = phoneDigits.slice(2)
     const isMobile = localPhone.length === 9 && localPhone[0] === '9'
-    const isLandline = localPhone.length === 8 && /^[2-5]/.test(localPhone)
+    const isLandline = localPhone.length === 8 && /^[2-6]/.test(localPhone)
     if (phoneDigits && !isMobile && !isLandline) {
       setRequestPhoneError('')
       setRequestNotice('Telefone inválido. Informe um celular com 9 dígitos começando por 9 ou um telefone fixo com 8 dígitos começando de 2 a 5, além do DDD.')
