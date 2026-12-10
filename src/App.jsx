@@ -39,6 +39,8 @@ export default function App() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
+  const [pendingVerification, setPendingVerification] = useState(false)
+  const [otp, setOtp] = useState('')
   const [loading, setLoading] = useState(false)
   const [message, setMessage] = useState('')
   const [messageType, setMessageType] = useState('')
@@ -61,6 +63,8 @@ export default function App() {
     e.preventDefault()
     setMessage('')
     setMessageType('')
+    setPendingVerification(false)
+    setOtp('')
 
     if (!fullName.trim()) {
       setMessage('Informe seu nome completo.')
@@ -127,8 +131,9 @@ export default function App() {
       }
 
       if (data.user && !data.session) {
+        setPendingVerification(true)
         setMessage(
-          'Cadastro realizado! Enviamos um link de confirmação para seu e-mail. Abra a mensagem e confirme seu endereço para ativar o acesso.'
+          `Cadastro iniciado! Enviamos um código de 6 dígitos para ${email.trim()}. Informe o código abaixo para confirmar seu e-mail e ativar a conta.`
         )
         setMessageType('success')
       } else {
@@ -146,6 +151,59 @@ export default function App() {
           ? 'Este e-mail já possui cadastro. Tente entrar na sua conta.'
           : `Não foi possível criar sua conta: ${error.message}`
       )
+      setMessageType('error')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  async function handleVerifyOtp(e) {
+    e.preventDefault()
+    setMessage('')
+    setMessageType('')
+
+    const token = otp.replace(/\\D/g, '')
+    if (token.length !== 6) {
+      setMessage('Digite os 6 números do código recebido.')
+      setMessageType('error')
+      return
+    }
+
+    setLoading(true)
+    try {
+      const { error } = await supabase.auth.verifyOtp({
+        email: email.trim(),
+        token,
+        type: 'signup'
+      })
+      if (error) throw error
+
+      setPendingVerification(false)
+      setOtp('')
+      setMessage('E-mail confirmado! Sua conta do Serviço Certo está ativada.')
+      setMessageType('success')
+    } catch (error) {
+      setMessage(`Não foi possível confirmar o código: ${error.message}`)
+      setMessageType('error')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  async function handleResendOtp() {
+    setMessage('')
+    setMessageType('')
+    setLoading(true)
+    try {
+      const { error } = await supabase.auth.resend({
+        type: 'signup',
+        email: email.trim()
+      })
+      if (error) throw error
+      setMessage('Se o endereço estiver aguardando confirmação, um novo código foi enviado.')
+      setMessageType('success')
+    } catch (error) {
+      setMessage(`Não foi possível reenviar o código: ${error.message}`)
       setMessageType('error')
     } finally {
       setLoading(false)
@@ -369,6 +427,29 @@ export default function App() {
                   : 'Acesse sua conta no Serviço Certo.'}
               </p>
 
+              {pendingVerification ? (
+                <form className="auth-form" onSubmit={handleVerifyOtp}>
+                  <label>
+                    Código de confirmação
+                    <input
+                      type="text"
+                      value={otp}
+                      onChange={e => setOtp(e.target.value.replace(/\\D/g, '').slice(0, 6))}
+                      placeholder="000000"
+                      inputMode="numeric"
+                      autoComplete="one-time-code"
+                      maxLength={6}
+                      required
+                    />
+                  </label>
+                  <button className="register-button auth-submit" type="submit" disabled={loading}>
+                    {loading ? 'Verificando...' : 'Confirmar e-mail'}
+                  </button>
+                  <button className="auth-toggle" type="button" onClick={handleResendOtp} disabled={loading}>
+                    Reenviar código
+                  </button>
+                </form>
+              ) : (
               <form
                 className="auth-form"
                 onSubmit={
@@ -461,6 +542,7 @@ export default function App() {
                       : 'Entrar'}
                 </button>
               </form>
+              )}
 
               {message && (
                 <div className={`auth-message ${messageType}`}>
