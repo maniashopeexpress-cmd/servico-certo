@@ -2387,7 +2387,7 @@ export default function App() {
           emailRedirectTo: `${window.location.origin}/`,
           data: {
             full_name: draft.name,
-            phone: draft.phone.replace(/\\D/g, ''),
+            phone: draft.phone.replace(/\D/g, ''),
             account_type: 'client',
             neighborhood_id: String(draft.neighborhood_id),
             neighborhood: draft.location,
@@ -2493,7 +2493,7 @@ export default function App() {
 
   async function handleVerifyOtp(event) {
     event.preventDefault()
-    const token = otp.replace(/\\D/g, '')
+    const token = otp.replace(/\D/g, '')
     if (token.length !== 6) return showMessage('Digite os 6 números do código recebido.')
     setLoading(true)
     setMessage('')
@@ -2506,8 +2506,8 @@ export default function App() {
       if (error) throw error
       setPendingVerification(false)
       setOtp('')
-      setAuthMode(null)
-      showMessage('E-mail confirmado! Sua conta do Serviço Certo está ativada.', 'success')
+      setAuthMode('login')
+      showMessage('E-mail confirmado! Sua conta do Serviço Certo está ativada. Agora você pode entrar.', 'success')
     } catch (error) {
       showMessage(`Não foi possível confirmar o código: ${error.message}`)
     } finally {
@@ -2740,7 +2740,7 @@ export default function App() {
               {pendingVerification ? <form className="auth-form" onSubmit={handleVerifyOtp}>
                 <div className="form-subtitle">CONFIRME SEU E-MAIL</div>
                 <p className="form-help">Enviamos um código de 6 dígitos para <b>{email}</b>. Confira também a caixa de spam.</p>
-                <label>Código de confirmação<input type="text" value={otp} onChange={e => setOtp(e.target.value.replace(/\\D/g, '').slice(0, 6))} placeholder="000000" inputMode="numeric" autoComplete="one-time-code" maxLength={6} required/></label>
+                <label>Código de confirmação<input type="text" value={otp} onChange={e => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))} placeholder="000000" inputMode="numeric" autoComplete="one-time-code" maxLength={6} required/></label>
                 <button className="access-primary" type="submit" disabled={loading}>{loading ? 'Verificando...' : 'Confirmar e-mail'} <Icon name="arrow" size={18}/></button>
                 <button type="button" className="auth-cancel" onClick={handleResendOtp} disabled={loading}>{loading ? 'Aguarde...' : 'Reenviar código'}</button>
               </form> : <form className="auth-form" onSubmit={authMode === 'signup' ? handleSignup : handleLogin}>
