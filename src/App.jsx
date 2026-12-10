@@ -2050,7 +2050,7 @@ export default function App() {
     await loadAdminRequests()
   }
 
-  function showMessage(text, type = 'error')
+  function showMessage(text, type = 'error') {
     setMessage(text)
     setMessageType(type)
   }
