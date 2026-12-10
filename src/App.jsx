@@ -2026,7 +2026,6 @@ export default function App() {
   const [neighborhoods, setNeighborhoods] = useState([])
   const [requestLocationSuggestions, setRequestLocationSuggestions] = useState([])
   const [requestPhotos, setRequestPhotos] = useState([])
-  const [requestPhotoSourceOpen, setRequestPhotoSourceOpen] = useState(false)
   const [requestWantsPhotos, setRequestWantsPhotos] = useState('')
   const [requestCode, setRequestCode] = useState('')
   const [requestBusy, setRequestBusy] = useState(false)
@@ -2508,16 +2507,9 @@ export default function App() {
                 <div className="request-upload">
                   <b>Fotos do serviço <small>(opcional)</small></b>
                   <small>Você pode anexar até 5 imagens, com até 5 MB cada. JPG, PNG, WebP e HEIC/HEIF.</small>
-                  <button type="button" onClick={() => setRequestPhotoSourceOpen(true)}>Adicionar foto</button>
-                  <input id="request-photos-gallery" aria-label="Escolher fotos da galeria" type="file" accept="image/*" multiple style={{display:'none'}} onChange={handleRequestPhotoSelection}/>
-                  <input id="request-photos-camera" aria-label="Tirar foto com a câmera" type="file" accept="image/*" capture="environment" style={{display:'none'}} onChange={handleRequestPhotoSelection}/>
+                  <button type="button" onClick={() => document.getElementById('request-photos')?.click()}>Adicionar foto</button>
+                  <input id="request-photos" aria-label="Adicionar fotos do serviço (opcional)" type="file" accept="image/*" multiple style={{display:'none'}} onChange={handleRequestPhotoSelection}/>
                   {requestPhotos.length > 0 && <small>{requestPhotos.length} foto(s) selecionada(s): {requestPhotos.map(file => file.name).join(', ')}</small>}
-                  {requestPhotoSourceOpen && <div role="dialog" aria-modal="true" aria-label="Escolha de onde adicionar a foto" style={{marginTop:12,padding:12,border:'1px solid var(--border, #ccc)',borderRadius:12,background:'var(--surface, #fff)',display:'grid',gap:8}}>
-                    <b>De onde deseja adicionar?</b>
-                    <button type="button" onClick={() => {setRequestPhotoSourceOpen(false);document.getElementById('request-photos-gallery')?.click()}}>Galeria</button>
-                    <button type="button" onClick={() => {setRequestPhotoSourceOpen(false);document.getElementById('request-photos-camera')?.click()}}>Tirar foto</button>
-                    <button type="button" onClick={() => setRequestPhotoSourceOpen(false)}>Cancelar</button>
-                  </div>}
                 </div>
                 <div className="request-two-cols">
                   <label>Nome<input type="text" name="request-person-label" value={requestName} onChange={e => setRequestName(e.target.value)} placeholder="Digite seu nome" autoComplete="off" required/></label>
