@@ -163,3 +163,61 @@ button,input,select{font:inherit}button{cursor:pointer}button:disabled{cursor:no
  .auth-modal .auth-panel{padding:27px 19px}
  .auth-modal .auth-panel-heading h3{font-size:22px}
 }
+
+/* Nova separação entre a experiência do cliente e a área profissional */
+.hero-section{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;min-height:470px;max-width:1120px;padding-top:76px;padding-bottom:50px}
+.hero-copy{max-width:760px;padding:20px 0 24px}
+.hero-copy h1{font-size:clamp(46px,6vw,72px)}
+.hero-description{max-width:620px}
+.hero-intent-actions{margin:28px 0 26px}
+.hero-intent-actions button{min-width:245px;min-height:60px;font-size:16px}
+.hero-category-options{margin-top:4px}
+.hero-bottom-rule{width:100%;margin-top:34px}
+.how-steps article{padding-top:18px}
+.how-photo{height:180px;border-radius:3px}
+.how-steps article:nth-child(1) .how-photo{object-position:center}
+.how-steps article:nth-child(2) .how-photo{object-position:center}
+.how-steps article:nth-child(3) .how-photo{object-position:center}
+.professional-invite{max-width:1100px;margin:0 auto;padding:25px 7.2%;display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--line);color:#727b75;font-size:13px}
+.professional-invite button{display:flex;align-items:center;gap:12px;background:transparent;border:0;color:var(--orange);font-size:13px;font-weight:800}
+.professional-page{min-height:75vh;background:#f7f6f2;padding:80px 7.2% 90px}
+.pro-page-hero{max-width:900px;margin:0 auto;text-align:center;padding:45px 20px 65px}
+.pro-page-hero .section-kicker{justify-content:center}
+.pro-page-hero h1{font-family:Manrope,sans-serif;font-size:clamp(42px,6vw,68px);line-height:1.08;letter-spacing:-3px;color:var(--ink);margin:22px 0}
+.pro-page-hero h1 em,.pro-page-bottom h2 em{font-family:var(--serif);font-weight:400;color:var(--orange)}
+.pro-page-hero p{max-width:690px;margin:0 auto 28px;color:#707876;font-size:16px;line-height:1.8}
+.pro-page-hero button,.pro-page-bottom button{display:inline-flex;align-items:center;justify-content:center;gap:16px;background:var(--orange);color:white;border:0;padding:17px 25px;font-size:14px;font-weight:800}
+.pro-page-hero small{display:block;margin-top:15px;color:#879087;font-size:11px}
+.pro-benefits{max-width:1100px;margin:0 auto;display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.pro-benefits article{background:#fff;padding:28px 25px;min-height:185px;border:1px solid #e9e9e2}
+.pro-benefits article>span{color:var(--orange);font-size:11px;font-weight:800;letter-spacing:1px}
+.pro-benefits h3{font-family:Manrope,sans-serif;color:var(--ink);font-size:18px;margin:18px 0 9px}
+.pro-benefits p{font-size:12px;line-height:1.7;color:#78807b}
+.pro-page-bottom{max-width:1100px;margin:50px auto 0;padding:40px;background:#252b29;display:flex;align-items:center;justify-content:space-between;gap:25px}
+.pro-page-bottom h2{font-family:Manrope,sans-serif;color:#fff;font-size:30px;line-height:1.25}
+.pro-page-bottom button{white-space:nowrap}
+.access-section.modal-hidden{display:none}
+.access-section.modal-host{display:block;position:fixed;inset:0;z-index:100;padding:0;background:transparent;pointer-events:none}
+.access-section.modal-host .access-heading,.access-section.modal-host .account-choice{display:none}
+.access-section.modal-host .access-layout{display:block;max-width:none;margin:0}
+.access-section.modal-host .auth-modal-backdrop{pointer-events:auto}
+@media(max-width:700px){
+ .hero-section{min-height:0;padding:52px 6% 30px}
+ .hero-copy{padding:0}
+ .hero-copy h1{font-size:43px}
+ .hero-intent-actions button{width:100%;min-width:0;min-height:58px}
+ .hero-category-options button{font-size:10px}
+ .how-photo{height:155px}
+ .professional-invite{padding:22px 6%;align-items:flex-start;gap:12px;flex-direction:column}
+ .professional-invite button{padding:0;text-align:left}
+ .professional-page{padding:45px 6% 70px}
+ .pro-page-hero{padding:25px 0 40px}
+ .pro-page-hero h1{font-size:42px;letter-spacing:-2px}
+ .pro-page-hero p{font-size:13px}
+ .pro-page-hero button{width:100%}
+ .pro-benefits{grid-template-columns:1fr;gap:10px}
+ .pro-benefits article{min-height:0;padding:22px}
+ .pro-page-bottom{margin-top:28px;padding:25px;display:block}
+ .pro-page-bottom h2{font-size:24px;margin-bottom:22px}
+ .pro-page-bottom button{width:100%;white-space:normal;text-align:center;font-size:12px}
+}
