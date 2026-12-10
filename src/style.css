@@ -557,6 +557,11 @@ html,body,.app-shell{background:#fff;color:#252a2b;color-scheme:light}
 .request-upload>div:first-child{display:flex;flex-direction:column;gap:5px}
 .request-upload b{font-size:13px;color:var(--ink)}
 .request-upload small{font-size:12px;line-height:1.55;color:#78817a}
+.request-photo-sources{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.request-photo-sources button{min-height:46px;padding:9px 6px;border:1px solid #e6b69f;background:#fff5ef;color:#a94722;font:inherit;font-size:13px;font-weight:800;cursor:pointer;border-radius:3px}
+.request-photo-sources button:active{background:#fbe5d9}
+@media(max-width:380px){.request-photo-sources{gap:5px}.request-photo-sources button{font-size:12px;padding:8px 3px}}
+
 .upload-button{position:relative;display:inline-flex!important;align-items:center;justify-content:center;align-self:flex-start;gap:8px;padding:11px 15px;border:1px solid #e6b69f;background:#fff5ef;color:#a94722!important;font-size:12px!important;font-weight:800!important;cursor:pointer}
 .upload-button input{position:absolute;inset:0;opacity:0;cursor:pointer;min-height:100%;padding:0}
 .request-files{display:flex;flex-wrap:wrap;gap:7px}
