@@ -106,11 +106,13 @@ export default function App() {
   }
 
   function handleRequestLocationChange(value) {
-    const digits = value.replace(/\\D/g, '')
-    if (digits.length > 0 && /^\\d+$/.test(value.replace(/[.\\-\\s]/g, ''))) {
-      const formatted = digits.slice(0, 8).replace(/(\\d{5})(\\d)/, '$1-$2')
+    const digits = value.replace(/\D/g, '')
+    const isCepInput = /^[\d\s-]*$/.test(value)
+    if (isCepInput && digits.length > 0) {
+      const formatted = digits.slice(0, 8).replace(/^(\d{5})(\d)/, '$1-$2')
       setRequestAddress(formatted)
       setRequestLocationSuggestions([])
+      setRequestNotice('')
       return
     }
     setRequestAddress(value)
@@ -121,20 +123,21 @@ export default function App() {
   }
 
   async function lookupRequestCep() {
-    const cep = requestAddress.replace(/\\D/g, '')
+    const cep = requestAddress.replace(/\D/g, '')
     if (cep.length !== 8) return
     setRequestLocationLoading(true)
     setRequestLocationSuggestions([])
+    setRequestNotice('')
     try {
       const response = await fetch('https://viacep.com.br/ws/' + cep + '/json/')
       if (!response.ok) throw new Error('Falha ao consultar CEP')
       const data = await response.json()
       if (data.erro) {
-        setRequestNotice('Não encontramos esse CEP. Você pode informar o bairro manualmente.')
+        setRequestNotice('Não encontramos esse CEP. Confira os números ou informe o bairro manualmente.')
         return
       }
       const parts = [data.bairro, data.localidade, data.uf].filter(Boolean)
-      setRequestAddress(parts.join(', ') + ' — CEP ' + cep.replace(/(\\d{5})(\\d{3})/, '$1-$2'))
+      setRequestAddress(parts.join(', ') + ' — CEP ' + cep.replace(/^(\d{5})(\d{3})$/, '$1-$2'))
       setRequestNotice('Localização encontrada pelo CEP. Você poderá completar o endereço depois.')
     } catch {
       setRequestNotice('Não foi possível consultar o CEP agora. Você pode informar o bairro.')
@@ -353,12 +356,12 @@ export default function App() {
                 </div>
                 <div className="request-location-field">
                   <label htmlFor="request-location">Onde será realizado o serviço? <span>Informe o CEP ou comece a digitar o bairro</span></label>
-                  <input id="request-location" value={requestAddress} onChange={e => handleRequestLocationChange(e.target.value)} onBlur={lookupRequestCep} placeholder="Digite o CEP ou bairro" autoComplete="off" inputMode="text"/>
+                  <input id="request-location" value={requestAddress} onChange={e => handleRequestLocationChange(e.target.value)} onBlur={lookupRequestCep} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); lookupRequestCep() } }} placeholder="00000-000 ou digite o bairro" autoComplete="postal-code" inputMode="text" aria-describedby="request-location-help"/>
                   {requestLocationLoading && <small>Buscando endereço pelo CEP...</small>}
                   {requestLocationSuggestions.length > 0 && <div className="request-location-suggestions" role="listbox" aria-label="Sugestões de bairros">
                     {requestLocationSuggestions.map(item => <button type="button" role="option" key={item} onMouseDown={e => e.preventDefault()} onClick={() => {setRequestAddress(item + ', São Paulo - SP');setRequestLocationSuggestions([])}}>{item}</button>)}
                   </div>}
-                  <small>O CEP preenche bairro e cidade automaticamente. Se preferir, escolha o bairro nas sugestões. O endereço completo poderá ser informado depois.</small>
+                  <small id="request-location-help">Digite o CEP no formato 00000-000 e pressione Enter para buscar. Se preferir, comece a digitar o bairro e escolha uma sugestão. O endereço completo poderá ser informado depois.</small>
                 </div>
                 <label>Seu e-mail <span>Para acompanhar a solicitação</span><input type="email" value={requestEmail} onChange={e => setRequestEmail(e.target.value)} placeholder="seuemail@exemplo.com" autoComplete="email" required/></label>
                 {requestNotice && <div className="request-notice" role="status">{requestNotice}</div>}
