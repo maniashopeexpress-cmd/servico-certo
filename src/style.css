@@ -422,3 +422,60 @@ button,input,select{font:inherit}button{cursor:pointer}button:disabled{cursor:no
   .professional-invite{font-size:14px}
   .professional-invite button{font-size:14px}
 }
+
+
+/* Acessibilidade tipográfica: eliminar microtextos e respeitar mínimo legível */
+.eyebrow,
+.section-kicker,
+.section-index,
+.hero-category-options>span,
+.hero-bottom-rule,
+.how-number,
+.category-available,
+.category-arrow,
+.choice-number,
+.pro-benefits article>span{
+  font-size:12px !important;
+  line-height:1.5;
+  letter-spacing:.7px;
+}
+.trust-strip b{font-size:16px !important;line-height:1.35}
+.trust-strip small{font-size:14px !important;line-height:1.55;color:#626b66}
+.hero-trust span{font-size:14px}
+.hero-category-options button{font-size:14px}
+.categories-foot{font-size:13px;line-height:1.6}
+.category-copy strong{font-size:16px}
+.category-copy small{font-size:13px;line-height:1.55}
+.category-arrow{font-size:12px}
+.how-steps h3{font-size:19px}
+.how-steps p{font-size:14px;line-height:1.65}
+.pro-visual-label b{font-size:22px}
+.pro-page-hero small{font-size:14px}
+.pro-benefits article>span{font-size:12px}
+.choice-card b{font-size:15px}
+.choice-card small{font-size:13px}
+.auth-form label{font-size:13px}
+.auth-form label small{font-size:12px}
+.auth-panel-heading p,.auth-footer,.access-login{font-size:13px}
+.text-login,.header-cta{font-size:14px}
+.footer-main p,.back-top,.footer-bottom{font-size:12px}
+.mobile-nav a,.mobile-nav button{font-size:12px}
+@media(max-width:700px){
+  .eyebrow,.section-kicker,.section-index,.hero-category-options>span,
+  .hero-bottom-rule,.how-number,.category-available,.category-arrow,
+  .choice-number,.pro-benefits article>span{font-size:12px !important}
+  .trust-strip{gap:18px;padding-top:22px;padding-bottom:22px}
+  .trust-strip b{font-size:16px !important}
+  .trust-strip small{font-size:14px !important}
+  .hero-trust span,.hero-category-options button{font-size:13px}
+  .categories-foot{font-size:13px}
+  .category-copy strong{font-size:15px}
+  .category-copy small{font-size:13px}
+  .how-steps h3{font-size:17px}
+  .how-steps p{font-size:13px}
+  .choice-card b{font-size:14px}
+  .choice-card small{font-size:13px}
+  .text-login,.header-cta{font-size:13px}
+  .footer-main p,.back-top,.footer-bottom{font-size:12px}
+  .mobile-nav a,.mobile-nav button{font-size:12px}
+}
