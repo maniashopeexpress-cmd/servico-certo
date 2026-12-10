@@ -100,7 +100,13 @@ export default function App() {
         full_name: fullName.trim(),
         phone: phoneDigits,
         account_type: account,
-        ...(account !== 'client' && selectedCategory ? { service_category_id: String(selectedCategory.id) } : {}),
+        ...(account !== 'client' ? {
+          age: String(age),
+          neighborhood: neighborhood.trim(),
+          bio: bio.trim(),
+          years_experience: String(yearsExperience),
+          ...(selectedCategory ? { service_category_id: String(selectedCategory.id) } : {}),
+        } : {}),
       }
       const { data, error } = await supabase.auth.signUp({
         email: email.trim(),
@@ -251,6 +257,7 @@ export default function App() {
                   <label>Celular / WhatsApp<input type="tel" value={phone} onChange={e => setPhone(formatPhone(e.target.value))} placeholder="(11) 99999-9999" autoComplete="tel" inputMode="numeric" maxLength={15} required/></label>
                   {(account === 'professional' || account === 'both') && <>
                     <div className="form-subtitle">Seu perfil profissional</div>
+                    <label>Profissão / especialidade<select value={selectedCategory?.id || ''} onChange={e => setSelectedCategory(services.find(s => s.active && s.id === Number(e.target.value)) || null)} required><option value="">Selecione sua especialidade</option>{services.filter(s => s.active).map(s => <option key={s.id} value={s.id}>{s.name}</option>)}</select></label>
                     <label>Foto de perfil (opcional)<input type="file" accept="image/jpeg,image/png,image/webp" onChange={e => setAvatarFile(e.target.files?.[0] || null)}/><small>Uma foto sua ajuda o cliente a reconhecer quem vai atender.</small></label>
                     <div className="form-two-cols">
                       <label>Idade<input type="number" min="18" max="100" value={age} onChange={e => setAge(e.target.value)} placeholder="Sua idade" required/></label>
