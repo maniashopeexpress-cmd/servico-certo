@@ -2100,7 +2100,7 @@ export default function App() {
         email: draft.email,
         options: {
           shouldCreateUser: true,
-          emailRedirectTo: 'https://servico-certo-black.vercel.app/',
+          emailRedirectTo: `${window.location.origin}/`,
           data: {
             full_name: draft.name,
             phone: draft.phone.replace(/\\D/g, ''),
