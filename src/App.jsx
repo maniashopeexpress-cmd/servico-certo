@@ -1,6 +1,22 @@
 import { useEffect, useState } from 'react'
 import { supabase } from './supabase'
 
+const featuredSaoPauloNeighborhoods = [
+  "Aclimação", "Água Branca", "Alto de Pinheiros", "Bela Vista", "Belém",
+  "Bixiga", "Bom Retiro", "Brás", "Brooklin", "Butantã", "Cambuci",
+  "Campo Belo", "Campo Grande", "Campo Limpo", "Carrão", "Casa Verde",
+  "Cerqueira César", "Consolação", "Cursino", "Freguesia do Ó", "Grajaú",
+  "Higienópolis", "Ipiranga", "Itaim Bibi", "Itaim Paulista", "Itaquera",
+  "Jabaquara", "Jaçanã", "Jaguaré", "Jardim América", "Jardim Anália Franco",
+  "Jardim Europa", "Jardim Paulista", "Jardim Paulistano", "Jardim São Luís",
+  "Lapa", "Liberdade", "Limão", "Moema", "Mooca", "Morumbi", "Parelheiros",
+  "Pari", "Penha", "Perdizes", "Pinheiros", "Pirituba", "Pompeia",
+  "República", "Santana", "Santo Amaro", "Saúde", "Sacomã", "Santa Cecília",
+  "Tatuapé", "Tremembé", " Tucuruvi", "Vila Andrade", "Vila Formosa",
+  "Vila Guilherme", "Vila Leopoldina", "Vila Mariana", "Vila Matilde",
+  "Vila Medeiros", "Vila Olímpia", "Vila Prudente", "Vila Sônia"
+].map(name => name.trim())
+
 const saoPauloNeighborhoods = [
   "Aclimação",
   "Água Branca",
@@ -1985,10 +2001,16 @@ export default function App() {
 
   function handleRequestLocationChange(value) {
     setRequestAddress(value)
-    const query = value.trim().toLocaleLowerCase('pt-BR')
-    setRequestLocationSuggestions(query.length >= 2
-      ? saoPauloNeighborhoods.filter(item => item.normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLocaleLowerCase('pt-BR').includes(query.normalize('NFD').replace(/[\\u0300-\\u036f]/g, ''))).slice(0, 10)
-      : [])
+    const normalize = text => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('pt-BR').trim()
+    const query = normalize(value.replace(/,?\\s*(sao paulo)(\\s*-\\s*sp)?$/i, ''))
+    if (query.length < 2) {
+      setRequestLocationSuggestions([])
+      return
+    }
+    const uniqueNames = [...new Set([...featuredSaoPauloNeighborhoods, ...saoPauloNeighborhoods])]
+    const matches = uniqueNames.filter(item => normalize(item).startsWith(query))
+    const contains = uniqueNames.filter(item => !normalize(item).startsWith(query) && normalize(item).includes(query))
+    setRequestLocationSuggestions([...matches, ...contains].slice(0, 12))
   }
 
   async function submitServiceRequest(event) {
@@ -2219,7 +2241,7 @@ export default function App() {
                   </div>}
                   <small id="request-location-help">Digite as primeiras letras do bairro e selecione uma das sugestões. Você poderá informar o endereço completo depois.</small>
                 </div>
-                <label>Seu e-mail <span>Para acompanhar a solicitação</span><input type="text" inputMode="email" name="service-contact-address" id="service-contact-address" value={requestEmail} onChange={e => setRequestEmail(e.target.value)} placeholder="seuemail@exemplo.com" autoComplete="off" autoCapitalize="none" autoCorrect="on" spellCheck={true} data-lpignore="true" data-1p-ignore="true" required/></label>
+                <label>Seu e-mail <span>Para acompanhar a solicitação</span><input type="text" inputMode="text" name="service-contact-address" id="service-contact-address" value={requestEmail} onChange={e => setRequestEmail(e.target.value)} placeholder="seuemail@exemplo.com" autoComplete="off" autoCapitalize="none" autoCorrect="on" spellCheck={true} data-lpignore="true" data-1p-ignore="true" required/></label>
                 {requestNotice && <div className="request-notice" role="status">{requestNotice}</div>}
                 <button className="request-submit" type="submit" disabled={requestBusy}>{requestBusy ? 'Enviando...' : 'Continuar e acompanhar solicitação'} <Icon name="arrow" size={18}/></button>
               </form>
@@ -2313,7 +2335,7 @@ export default function App() {
                     <label>Certificados e cursos (opcional)<input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" multiple onChange={e => setCertificateFiles(Array.from(e.target.files || []).slice(0,5))}/><small>Até 5 arquivos. Os documentos ficam privados e só serão exibidos após validação e sua autorização.</small></label>
                   </>}
                 </>}
-                <label>E-mail<input type="text" inputMode="email" name="account-contact-address" id="account-contact-address" value={email} onChange={e => setEmail(e.target.value)} placeholder="seuemail@exemplo.com" autoComplete="off" autoCapitalize="none" autoCorrect="on" spellCheck={true} data-lpignore="true" data-1p-ignore="true" required/></label>
+                <label>E-mail<input type="text" inputMode="text" name="account-contact-address" id="account-contact-address" value={email} onChange={e => setEmail(e.target.value)} placeholder="seuemail@exemplo.com" autoComplete="off" autoCapitalize="none" autoCorrect="on" spellCheck={true} data-lpignore="true" data-1p-ignore="true" required/></label>
                 <label>Senha<input type="password" value={password} onChange={e => setPassword(e.target.value)} placeholder="Mínimo de 6 caracteres" autoComplete={authMode === 'signup' ? 'new-password' : 'current-password'} minLength={6} required/></label>
                 {authMode === 'signup' && <label>Confirmar senha<input type="password" value={confirmPassword} onChange={e => setConfirmPassword(e.target.value)} placeholder="Digite novamente" autoComplete="new-password" minLength={6} required/></label>}
                 <button className="access-primary" type="submit" disabled={loading}>{loading ? 'Aguarde...' : authMode === 'signup' ? 'Finalizar cadastro' : 'Entrar'} <Icon name="arrow" size={18}/></button>
