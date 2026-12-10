@@ -2505,16 +2505,9 @@ export default function App() {
                   <textarea value={requestDescription} onChange={e => setRequestDescription(e.target.value)} placeholder="Ex.: preciso instalar um chuveiro ou verificar uma tomada..." rows="4" maxLength="1200" required/>
                 </label>
                 <div className="request-upload">
-                  <b>Imagens do serviço</b>
-                  <small>Escolha de onde deseja anexar: câmera, galeria ou meus arquivos. Até 5 imagens, com até 5 MB cada. Formatos: JPG, PNG, WebP e HEIC/HEIF.</small>
-                  <div className="request-photo-sources">
-                    <button type="button" onClick={() => document.getElementById('request-photos-camera')?.click()}>Câmera</button>
-                    <button type="button" onClick={() => document.getElementById('request-photos-gallery')?.click()}>Galeria</button>
-                    <button type="button" onClick={() => document.getElementById('request-photos-files')?.click()}>Meus arquivos</button>
-                  </div>
-                  <input id="request-photos-camera" aria-label="Tirar foto com a câmera" type="file" accept="image/*" capture="environment" style={{display:'none'}} onChange={handleRequestPhotoSelection}/>
-                  <input id="request-photos-gallery" aria-label="Escolher fotos da galeria" type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.jpg,.jpeg,.png,.webp,.heic,.heif" multiple style={{display:'none'}} onChange={handleRequestPhotoSelection}/>
-                  <input id="request-photos-files" aria-label="Escolher imagens nos meus arquivos" type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.jpg,.jpeg,.png,.webp,.heic,.heif" multiple style={{display:'none'}} onChange={handleRequestPhotoSelection}/>
+                  <b>Adicionar foto <small>(opcional)</small></b>
+                  <small>Você pode anexar até 5 imagens, com até 5 MB cada. JPG, PNG, WebP e HEIC/HEIF.</small>
+                  <input id="request-photos" aria-label="Adicionar fotos do serviço (opcional)" type="file" accept="image/*" multiple onChange={handleRequestPhotoSelection}/>
                   {requestPhotos.length > 0 && <small>{requestPhotos.length} foto(s) selecionada(s): {requestPhotos.map(file => file.name).join(', ')}</small>}
                 </div>
                 <div className="request-two-cols">
