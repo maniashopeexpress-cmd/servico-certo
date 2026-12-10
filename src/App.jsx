@@ -2127,6 +2127,8 @@ export default function App() {
             full_name: draft.name,
             phone: draft.phone.replace(/\\D/g, ''),
             account_type: 'client',
+            neighborhood_id: String(draft.neighborhood_id),
+            neighborhood: draft.location,
           },
         },
       })
@@ -2153,11 +2155,29 @@ export default function App() {
       if (error) throw error
       const draft = JSON.parse(localStorage.getItem('servico-certo-pending-request') || 'null')
       if (!draft || !data.user) throw new Error('Não encontramos os dados da solicitação. Volte e tente novamente.')
-      const { error: updateError } = await supabase.auth.updateUser({
-        data: { last_service_request: draft },
-      })
-      if (updateError) throw updateError
-      setClientRequest(draft)
+      const { data: category, error: categoryError } = await supabase
+        .from('service_categories')
+        .select('id')
+        .eq('name', draft.category)
+        .eq('is_active', true)
+        .eq('launch_available', true)
+        .single()
+      if (categoryError || !category) throw new Error('Não encontramos essa categoria disponível. Volte e selecione novamente.')
+      const { data: savedRequest, error: requestError } = await supabase
+        .from('service_requests')
+        .insert({
+          client_id: data.user.id,
+          category_id: category.id,
+          neighborhood_id: draft.neighborhood_id,
+          title: `${draft.category} — ${draft.location}`,
+          description: draft.description,
+          status: 'pending_review',
+        })
+        .select('id')
+        .single()
+      if (requestError) throw requestError
+      const completedDraft = { ...draft, requestId: savedRequest.id, status: 'pending_review' }
+      setClientRequest(completedDraft)
       localStorage.removeItem('servico-certo-pending-request')
       setRequestStep('complete')
       setRequestNotice('')
@@ -2333,8 +2353,8 @@ export default function App() {
             {requestStep === 'complete' && <div className="request-confirm">
               <span className="request-confirm-icon"><Icon name="check" size={28}/></span><span className="section-kicker">E-MAIL CONFIRMADO</span>
               <h2>Seu acesso está pronto!</h2>
-              <p>Seu e-mail foi confirmado. A solicitação ainda será conectada ao painel de pedidos e ao envio definitivo das fotos.</p>
-              {clientRequest && <div className="request-summary"><b>{clientRequest.category}</b><p>{clientRequest.description}</p><small>{clientRequest.email}</small></div>}
+              <p>Recebemos sua solicitação. Ela ficará em análise pela equipe do Serviço Certo e só será exibida aos profissionais depois da aprovação.</p>
+              {clientRequest && <div className="request-summary"><b>{clientRequest.category}</b><p>{clientRequest.description}</p><small>Protocolo #{clientRequest.requestId} · Em análise</small></div>}
               <button className="request-submit" onClick={() => setRequestOpen(false)}>Voltar ao Serviço Certo</button>
             </div>}
           </section>
