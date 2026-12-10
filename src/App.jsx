@@ -89,9 +89,82 @@ export default function App() {
     setMessageType('')
   }
 
+  function openServiceRequest(category = '') {
+    setRequestCategory(category)
+    setRequestStep('details')
+    setRequestNotice('')
+    setRequestOpen(true)
+  }
+
+  async function submitServiceRequest(event) {
+    event.preventDefault()
+    if (!requestDescription.trim()) {
+      setRequestNotice('Descreva brevemente o serviço que você precisa.')
+      return
+    }
+    if (!requestEmail.trim()) {
+      setRequestNotice('Informe seu e-mail para receber o código de acesso.')
+      return
+    }
+    setRequestBusy(true)
+    setRequestNotice('')
+    const draft = {
+      category: requestCategory || 'Serviço geral',
+      description: requestDescription.trim(),
+      name: requestName.trim(),
+      email: requestEmail.trim(),
+      phone: requestPhone.trim(),
+      address: requestAddress.trim(),
+      photoNames: requestPhotos.map(file => file.name),
+      createdAt: new Date().toISOString(),
+    }
+    try {
+      sessionStorage.setItem('servico-certo-pending-request', JSON.stringify(draft))
+      const { error } = await supabase.auth.signInWithOtp({
+        email: draft.email,
+        options: { shouldCreateUser: true },
+      })
+      if (error) throw error
+      setRequestStep('verify')
+      setRequestNotice('Enviamos um código para seu e-mail. Confira também a caixa de spam.')
+    } catch (error) {
+      setRequestNotice('Não foi possível enviar o código: ' + error.message)
+    } finally {
+      setRequestBusy(false)
+    }
+  }
+
+  async function verifyServiceRequest(event) {
+    event.preventDefault()
+    setRequestBusy(true)
+    setRequestNotice('')
+    try {
+      const { data, error } = await supabase.auth.verifyOtp({
+        email: requestEmail.trim(),
+        token: requestCode.trim(),
+        type: 'email',
+      })
+      if (error) throw error
+      const draft = JSON.parse(sessionStorage.getItem('servico-certo-pending-request') || 'null')
+      if (!draft || !data.user) throw new Error('Não encontramos os dados da solicitação. Volte e tente novamente.')
+      const { error: updateError } = await supabase.auth.updateUser({
+        data: { last_service_request: draft },
+      })
+      if (updateError) throw updateError
+      setClientRequest(draft)
+      sessionStorage.removeItem('servico-certo-pending-request')
+      setRequestStep('complete')
+      setRequestNotice('')
+    } catch (error) {
+      setRequestNotice(error.message || 'Não foi possível confirmar o código. Tente novamente.')
+    } finally {
+      setRequestBusy(false)
+    }
+  }
+
   function chooseCategory(service) {
     if (!service.active) return
-    openAuth('signup', 'client', service)
+    openServiceRequest(service.name)
   }
 
   async function handleSignup(event) {
@@ -271,6 +344,57 @@ export default function App() {
             </div></div></div>}
           </div>
         </section>
+        {requestOpen && <div className="request-backdrop" onClick={() => setRequestOpen(false)}>
+          <section className="request-modal" role="dialog" aria-modal="true" aria-label="Solicitar um serviço" onClick={e => e.stopPropagation()}>
+            <button type="button" className="request-close" onClick={() => setRequestOpen(false)} aria-label="Fechar">×</button>
+            {requestStep === 'details' && <>
+              <span className="section-kicker">QUERO CONTRATAR</span>
+              <h2>Conte o que você precisa.</h2>
+              <p className="request-intro">Comece sua solicitação sem criar uma senha. Depois, confirme seu e-mail para continuar.</p>
+              <form className="request-form" onSubmit={submitServiceRequest}>
+                <label>Qual serviço você precisa?
+                  <select value={requestCategory} onChange={e => setRequestCategory(e.target.value)}>
+                    <option value="">Selecione uma categoria</option>
+                    {services.filter(s => s.active).map(s => <option key={s.id} value={s.name}>{s.name}</option>)}
+                  </select>
+                </label>
+                <label>Descreva o serviço <span>Obrigatório</span>
+                  <textarea value={requestDescription} onChange={e => setRequestDescription(e.target.value)} placeholder="Ex.: preciso instalar um chuveiro ou verificar uma tomada..." rows="4" maxLength="1200" required/>
+                </label>
+                <div className="request-upload">
+                  <div><b>Deseja anexar fotos do serviço?</b><small>Opcional. As fotos ajudam o profissional a entender o que precisa ser feito.</small></div>
+                  <label className="upload-button"><Icon name="check" size={17}/> Adicionar fotos<input type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={e => setRequestPhotos(Array.from(e.target.files || []).filter(file => file.size <= 5 * 1024 * 1024).slice(0,5))}/></label>
+                  {requestPhotos.length > 0 && <div className="request-files">{requestPhotos.map((file,i) => <span key={i}>{file.name}<button type="button" onClick={() => setRequestPhotos(files => files.filter((_,index) => index !== i))}>×</button></span>)}</div>}
+                  <small>Até 5 imagens de 5 MB cada. Você pode continuar sem anexar fotos.</small>
+                </div>
+                <div className="request-two-cols">
+                  <label>Seu nome<input value={requestName} onChange={e => setRequestName(e.target.value)} placeholder="Como podemos chamar você?"/></label>
+                  <label>Celular (opcional)<input type="tel" value={requestPhone} onChange={e => setRequestPhone(formatPhone(e.target.value))} placeholder="(11) 99999-9999" inputMode="numeric"/></label>
+                </div>
+                <label>Onde será o serviço? <span>Opcional nesta etapa</span><input value={requestAddress} onChange={e => setRequestAddress(e.target.value)} placeholder="CEP, bairro ou endereço"/></label>
+                <label>Seu e-mail <span>Para acompanhar a solicitação</span><input type="email" value={requestEmail} onChange={e => setRequestEmail(e.target.value)} placeholder="seuemail@exemplo.com" autoComplete="email" required/></label>
+                {requestNotice && <div className="request-notice" role="status">{requestNotice}</div>}
+                <button className="request-submit" type="submit" disabled={requestBusy}>{requestBusy ? 'Enviando...' : 'Continuar e acompanhar solicitação'} <Icon name="arrow" size={18}/></button>
+              </form>
+            </>}
+            {requestStep === 'verify' && <div className="request-confirm">
+              <span className="request-confirm-icon"><Icon name="chat" size={28}/></span><span className="section-kicker">SÓ MAIS UM PASSO</span>
+              <h2>Confira seu e-mail.</h2><p>Enviamos um código para <b>{requestEmail}</b>. Digite-o abaixo para confirmar seu acesso.</p>
+              <form className="request-form" onSubmit={verifyServiceRequest}>
+                <label>Código de verificação<input value={requestCode} onChange={e => setRequestCode(e.target.value.replace(/\D/g,'').slice(0,8))} placeholder="Código recebido por e-mail" inputMode="numeric" autoComplete="one-time-code" required/></label>
+                {requestNotice && <div className="request-notice" role="status">{requestNotice}</div>}
+                <button className="request-submit" type="submit" disabled={requestBusy}>{requestBusy ? 'Confirmando...' : 'Confirmar e acessar'} <Icon name="arrow" size={18}/></button>
+              </form>
+            </div>}
+            {requestStep === 'complete' && <div className="request-confirm">
+              <span className="request-confirm-icon"><Icon name="check" size={28}/></span><span className="section-kicker">E-MAIL CONFIRMADO</span>
+              <h2>Seu acesso está pronto!</h2>
+              <p>Seu e-mail foi confirmado. A solicitação ainda será conectada ao painel de pedidos e ao envio definitivo das fotos.</p>
+              {clientRequest && <div className="request-summary"><b>{clientRequest.category}</b><p>{clientRequest.description}</p><small>{clientRequest.email}</small></div>}
+              <button className="request-submit" onClick={() => setRequestOpen(false)}>Voltar ao Serviço Certo</button>
+            </div>}
+          </section>
+        </div>}
         </> : <section className="professional-page">
           <div className="pro-page-hero"><span className="section-kicker">PARA QUEM FAZ ACONTECER</span><h1>Mais clientes.<br/><em>Mais oportunidades.</em></h1><p>Seu trabalho merece ser encontrado. Cadastre-se no Serviço Certo, apresente sua experiência e receba oportunidades de clientes que procuram profissionais em São Paulo.</p><button onClick={() => {setCurrentPage('home');openAuth('signup','professional',null)}}>Quero me cadastrar <Icon name="arrow" size={18}/></button><small>Cadastro gratuito nesta fase de lançamento.</small></div>
           <div className="pro-benefits"><article><span>01</span><h3>Encontre novos clientes</h3><p>Seja encontrado por pessoas que já estão procurando serviços como o seu.</p></article><article><span>02</span><h3>Apresente seu trabalho</h3><p>Mostre sua experiência, especialidades, fotos de serviços e cursos.</p></article><article><span>03</span><h3>Converse em um só lugar</h3><p>Receba pedidos e negocie diretamente pela plataforma, com histórico organizado.</p></article></div>
