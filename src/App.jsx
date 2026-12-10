@@ -174,24 +174,11 @@ export default function App() {
             <div className="hero-intent-actions">
               <button onClick={() => openAuth('signup', 'client', null)}>Preciso contratar um serviço <Icon name="arrow" size={18}/></button>
             </div>
-            <div className="hero-category-options" aria-label="Serviços disponíveis">
-              <span>Serviços disponíveis</span>
-              {services.filter(service => service.active).map(service => (
-                <button key={service.id} onClick={() => chooseCategory(service)}>
-                  <Icon name={service.symbol} size={17}/>{service.name}<Icon name="arrow" size={15}/>
-                </button>
-              ))}
-            </div>
-            <div className="hero-trust">
-              <span><Icon name="shield" size={16}/> Conversas pela plataforma</span>
-              <span><Icon name="check" size={16}/> Cadastro gratuito</span>
-            </div>
           </div>
-          <div className="hero-bottom-rule"><span>01</span><span className="rule"></span><span>ENCONTRE · CONVERSE · RESOLVA</span></div>
         </section>
 
         <section className="how-section" id="como-funciona">
-          <div className="how-intro"><span className="section-kicker">UMA EXPERIÊNCIA MAIS SIMPLES</span><h2>Resolver ficou <em>mais fácil.</em></h2><p>Da primeira mensagem até a avaliação, tudo organizado para você ter mais clareza em cada etapa.</p></div>
+          <div className="how-intro"><h2>Resolver ficou <em>mais fácil.</em></h2><p>Da primeira mensagem até a avaliação, tudo organizado para você ter mais clareza em cada etapa.</p></div>
           <div className="how-steps">
             <article><img className="how-photo" src="https://images.unsplash.com/photo-1621905251189-08b45d6a269e?auto=format&fit=crop&w=700&q=80" alt="Profissional realizando manutenção elétrica"/><span className="how-number">01</span><div className="how-icon"><Icon name="bolt" size={23}/></div><h3>Encontre</h3><p>Escolha o serviço e encontre profissionais da especialidade.</p></article>
             <article><img className="how-photo" src="https://images.unsplash.com/photo-1581092160562-40aa08e78837?auto=format&fit=crop&w=700&q=80" alt="Profissional técnico realizando manutenção em equipamento"/><span className="how-number">02</span><div className="how-icon"><Icon name="chat" size={23}/></div><h3>Converse</h3><p>Explique o que precisa, receba propostas e combine pelo chat.</p></article>
