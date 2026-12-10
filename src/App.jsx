@@ -2002,7 +2002,7 @@ export default function App() {
   function handleRequestLocationChange(value) {
     setRequestAddress(value)
     const normalize = text => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('pt-BR').trim()
-    const query = normalize(value.replace(/,?\\s*(sao paulo)(\\s*-\\s*sp)?$/i, ''))
+    const query = normalize(value.replace(/,?\s*(sao paulo)(\s*-\s*sp)?$/i, ''))
     if (query.length < 2) {
       setRequestLocationSuggestions([])
       return
