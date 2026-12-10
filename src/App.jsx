@@ -1907,11 +1907,20 @@ function Icon({ name, size = 22, strokeWidth = 1.7 }) {
 }
 
 function formatPhone(value) {
-  const digits = value.replace(/\D/g, '').slice(0, 11)
+  let digits = value.replace(/\D/g, '')
+  // Remove o código do Brasil quando o teclado/autofill o inclui junto ao celular.
+  if (digits.startsWith('55') && digits.length > 11) digits = digits.slice(2)
+  digits = digits.slice(0, 11)
   if (digits.length <= 2) return digits ? `(${digits}` : ''
   if (digits.length <= 6) return `(${digits.slice(0, 2)}) ${digits.slice(2)}`
   if (digits.length <= 10) return `(${digits.slice(0, 2)}) ${digits.slice(2, 6)}-${digits.slice(6)}`
   return `(${digits.slice(0, 2)}) ${digits.slice(2, 7)}-${digits.slice(7)}`
+}
+
+function getPhoneDigits(value) {
+  let digits = (value || '').replace(/\D/g, '')
+  if (digits.startsWith('55') && digits.length > 11) digits = digits.slice(2)
+  return digits
 }
 
 function getRequestPhotoMimeType(file) {
@@ -2024,6 +2033,7 @@ export default function App() {
   const [requestAddress, setRequestAddress] = useState('')
   const [requestNeighborhoodId, setRequestNeighborhoodId] = useState(null)
   const [neighborhoods, setNeighborhoods] = useState([])
+  const [validAreaCodes, setValidAreaCodes] = useState([])
   const [requestLocationSuggestions, setRequestLocationSuggestions] = useState([])
   const [requestPhotos, setRequestPhotos] = useState([])
   const [requestWantsPhotos, setRequestWantsPhotos] = useState('')
@@ -2195,6 +2205,20 @@ export default function App() {
 
   useEffect(() => {
     let active = true
+    async function loadAreaCodes() {
+      const { data, error } = await supabase.from('area_codes').select('ddd')
+      if (error) {
+        console.error('Não foi possível carregar os DDDs:', error)
+        return
+      }
+      if (active) setValidAreaCodes((data || []).map(item => item.ddd))
+    }
+    loadAreaCodes()
+    return () => { active = false }
+  }, [])
+
+  useEffect(() => {
+    let active = true
     async function loadNeighborhoods() {
       const { data, error } = await supabase
         .from('neighborhoods')
@@ -2257,6 +2281,11 @@ export default function App() {
       setRequestNotice('Digite seu bairro e escolha uma das sugestões.')
       return
     }
+    const phoneDigits = getPhoneDigits(requestPhone)
+    if (phoneDigits && (phoneDigits.length !== 11 || !validAreaCodes.includes(phoneDigits.slice(0, 2)) || phoneDigits[2] !== '9')) {
+      setRequestNotice('Informe um celular válido com DDD brasileiro (2 dígitos + 9 dígitos), ou deixe o campo vazio.')
+      return
+    }
     setRequestBusy(true)
     setRequestNotice('')
     const selectedService = services.find(item => item.name === requestCategory)
@@ -2272,7 +2301,7 @@ export default function App() {
       description: requestDescription.trim(),
       name: requestName.trim(),
       email: requestEmail.trim(),
-      phone: requestPhone.trim(),
+      phone: phoneDigits ? formatPhone(phoneDigits) : '',
       location: requestAddress.trim(),
       neighborhood_id: requestNeighborhoodId,
       photoNames: requestPhotos.map(file => file.name),
@@ -2513,7 +2542,7 @@ export default function App() {
                 </div>
                 <div className="request-two-cols">
                   <label>Nome<input type="text" name="request-person-label" value={requestName} onChange={e => setRequestName(e.target.value)} placeholder="Digite seu nome" autoComplete="off" required/></label>
-                  <label>Celular (opcional)<input type="text" inputMode="text" name="request-phone-entry" value={requestPhone} onChange={e => setRequestPhone(formatPhone(e.target.value))} placeholder="Digite seu celular" autoComplete="tel" autoCapitalize="off" spellCheck={false}/></label>
+                  <label>Celular (opcional)<input type="tel" inputMode="tel" name="request-phone-local" value={requestPhone} onChange={e => setRequestPhone(formatPhone(e.target.value))} placeholder="(11) 99999-9999" maxLength="15" autoComplete="off" autoCapitalize="off" spellCheck={false}/></label>
                 </div>
                 <div className="request-location-field">
                   <label htmlFor="request-location">Bairro onde será realizado o serviço <span>Digite o bairro e escolha uma sugestão</span></label>
