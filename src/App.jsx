@@ -1914,7 +1914,7 @@ function formatPhone(value) {
   if (digits.length <= 2) return digits ? `(${digits}` : ''
   const local = digits.slice(2)
   if (!local) return `(${digits.slice(0, 2)})`
-  if (/^[7-9]$/.test(local[0])) {
+  if (local[0] === '9') {
     if (local.length <= 5) return `(${digits.slice(0, 2)}) ${local}`
     return `(${digits.slice(0, 2)}) ${local.slice(0, 5)}-${local.slice(5)}`
   }
@@ -1926,6 +1926,30 @@ function getPhoneDigits(value) {
   let digits = (value || '').replace(/\D/g, '')
   if (digits.startsWith('55') && digits.length > 11) digits = digits.slice(2)
   return digits
+}
+
+function getBrazilianPhoneError(value, validAreaCodes, phoneNumberRules, requireComplete = false) {
+  const digits = getPhoneDigits(value)
+  if (!digits) return ''
+  if (digits.length < 2) return ''
+  const ddd = digits.slice(0, 2)
+  if (!validAreaCodes.includes(ddd)) return 'DDD inválido. Por favor, informe somente DDDs válidos do Brasil.'
+  const local = digits.slice(2)
+  if (!local) return ''
+  const rule = phoneNumberRules.find(item =>
+    item.ddd === ddd &&
+    Number(item.first_digit_from) <= Number(local[0]) &&
+    Number(item.first_digit_to) >= Number(local[0])
+  )
+  if (!rule) return 'Número inválido. Celular deve começar por 9; telefone fixo deve começar de 2 a 5.'
+  const expectedLength = Number(rule.subscriber_length)
+  if (local.length > expectedLength) return rule.number_type === 'mobile'
+    ? 'Celular inválido. Informe 9 dígitos começando por 9.'
+    : 'Telefone fixo inválido. Informe 8 dígitos começando de 2 a 5.'
+  if (requireComplete && local.length !== expectedLength) return rule.number_type === 'mobile'
+    ? 'Celular incompleto. Informe os 9 dígitos começando por 9.'
+    : 'Telefone fixo incompleto. Informe os 8 dígitos começando de 2 a 5.'
+  return ''
 }
 
 function getRequestPhotoMimeType(file) {
@@ -2039,6 +2063,7 @@ export default function App() {
   const [requestNeighborhoodId, setRequestNeighborhoodId] = useState(null)
   const [neighborhoods, setNeighborhoods] = useState([])
   const [validAreaCodes, setValidAreaCodes] = useState([])
+  const [phoneNumberRules, setPhoneNumberRules] = useState([])
   const [requestPhoneError, setRequestPhoneError] = useState('')
   const [requestLocationSuggestions, setRequestLocationSuggestions] = useState([])
   const [requestPhotos, setRequestPhotos] = useState([])
@@ -2211,15 +2236,21 @@ export default function App() {
 
   useEffect(() => {
     let active = true
-    async function loadAreaCodes() {
-      const { data, error } = await supabase.from('area_codes').select('ddd')
-      if (error) {
-        console.error('Não foi possível carregar os DDDs:', error)
+    async function loadPhoneReferenceData() {
+      const [{ data: areaCodes, error: areaError }, { data: rules, error: rulesError }] = await Promise.all([
+        supabase.from('area_codes').select('ddd'),
+        supabase.from('phone_number_rules').select('ddd, number_type, subscriber_length, first_digit_from, first_digit_to'),
+      ])
+      if (areaError || rulesError) {
+        console.error('Não foi possível carregar as regras oficiais de telefone:', areaError || rulesError)
         return
       }
-      if (active) setValidAreaCodes((data || []).map(item => item.ddd))
+      if (active) {
+        setValidAreaCodes((areaCodes || []).map(item => item.ddd))
+        setPhoneNumberRules(rules || [])
+      }
     }
-    loadAreaCodes()
+    loadPhoneReferenceData()
     return () => { active = false }
   }, [])
 
@@ -2250,12 +2281,8 @@ export default function App() {
   }
 
   function handleRequestPhoneChange(value) {
-    const digits = getPhoneDigits(value)
-    const ddd = digits.slice(0, 2)
     setRequestPhone(formatPhone(value))
-    setRequestPhoneError(digits.length >= 2 && !validAreaCodes.includes(ddd)
-      ? 'DDD inválido. Por favor, informe somente DDDs válidos do Brasil.'
-      : '')
+    setRequestPhoneError(getBrazilianPhoneError(value, validAreaCodes, phoneNumberRules))
   }
 
   function handleRequestLocationChange(value) {
@@ -2297,21 +2324,14 @@ export default function App() {
       return
     }
     const phoneDigits = getPhoneDigits(requestPhone)
-    if (phoneDigits && validAreaCodes.length !== 67) {
-      setRequestNotice('Não foi possível validar os DDDs agora. Aguarde um instante e tente novamente.')
+    if (phoneDigits && (validAreaCodes.length !== 67 || phoneNumberRules.length !== 134)) {
+      setRequestNotice('Não foi possível carregar as regras de validação do telefone. Aguarde um instante e tente novamente.')
       return
     }
-    if (phoneDigits && !validAreaCodes.includes(phoneDigits.slice(0, 2))) {
-      setRequestPhoneError('DDD inválido. Por favor, informe somente DDDs válidos do Brasil.')
-      setRequestNotice('Corrija o DDD do telefone ou deixe o campo vazio.')
-      return
-    }
-    const localPhone = phoneDigits.slice(2)
-    const isMobile = localPhone.length === 9 && /^[7-9]$/.test(localPhone[0])
-    const isLandline = localPhone.length === 8 && /^[2-6]/.test(localPhone)
-    if (phoneDigits && !isMobile && !isLandline) {
-      setRequestPhoneError('')
-      setRequestNotice('Telefone inválido. Informe um celular com 9 dígitos começando por 7, 8 ou 9 ou um telefone fixo com 8 dígitos começando de 2 a 5, além do DDD.')
+    const phoneValidationError = getBrazilianPhoneError(requestPhone, validAreaCodes, phoneNumberRules, true)
+    if (phoneDigits && phoneValidationError) {
+      setRequestPhoneError(phoneValidationError)
+      setRequestNotice(phoneValidationError)
       return
     }
     setRequestPhoneError('')
