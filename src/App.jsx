@@ -2,7 +2,10 @@ import { useEffect, useState } from 'react'
 import { supabase } from './supabase'
 
 const saoPauloNeighborhoods = [
-  'Aclimação','Água Branca','Alto de Pinheiros','Anália Franco','Barra Funda','Bela Vista','Belém','Bom Retiro','Brooklin','Butantã','Cambuci','Campo Belo','Campo Grande','Carrão','Casa Verde','Centro','Chácara Santo Antônio','Consolação','Freguesia do Ó','Ipiranga','Itaim Bibi','Jabaquara','Jardim América','Jardim Anália Franco','Jardim Paulista','Lapa','Liberdade','Moema','Morumbi','Pacaembu','Paraíso','Perdizes','Pinheiros','Pompeia','Santana','Saúde','Tatuapé','Vila Buarque','Vila Clementino','Vila Formosa','Vila Mariana','Vila Matilde','Vila Prudente'
+  // Distritos oficiais do município de São Paulo
+  'Água Rasa','Alto de Pinheiros','Anhanguera','Aricanduva','Artur Alvim','Barra Funda','Bela Vista','Belém','Bom Retiro','Brás','Brasilândia','Butantã','Cachoeirinha','Cambuci','Campo Belo','Campo Grande','Campo Limpo','Cangaíba','Capão Redondo','Carrão','Casa Verde','Cidade Ademar','Cidade Dutra','Cidade Líder','Cidade Tiradentes','Consolação','Cursino','Ermelino Matarazzo','Freguesia do Ó','Grajaú','Guaianases','Iguatemi','Ipiranga','Itaim Bibi','Itaim Paulista','Itaquera','Jabaquara','Jaçanã','Jaguara','Jaguaré','Jaraguá','Jardim Ângela','Jardim Helena','Jardim Paulista','Jardim São Luís','José Bonifácio','Lapa','Liberdade','Limão','Mandaqui','Marsilac','Moema','Mooca','Morumbi','Parelheiros','Pari','Parque do Carmo','Pedreira','Penha','Perdizes','Perus','Pinheiros','Pirituba','Ponte Rasa','Raposo Tavares','República','Rio Pequeno','Sacomã','Santa Cecília','Santana','Santo Amaro','São Domingos','São Lucas','São Mateus','São Miguel Paulista','São Rafael','Sapopemba','Saúde','Sé','Socorro','Tatuapé','Tremembé','Tucuruvi','Vila Andrade','Vila Curuçá','Vila Formosa','Vila Guilherme','Vila Jacuí','Vila Leopoldina','Vila Maria','Vila Mariana','Vila Matilde','Vila Medeiros','Vila Prudente',
+  // Bairros e denominações locais frequentemente usadas
+  'Aclimação','Água Branca','Alto da Lapa','Alto da Mooca','Alto do Pari','Americanópolis','Anália Franco','Bairro do Limão','Brooklin','Brooklin Novo','Brooklin Paulista','Burgo Paulista','Campo Limpo','Chácara Santo Antônio','Chácara Klabin','Cidade Jardim','Cidade Monções','Cidade Patriarca','Cidade Vargas','Colônia','Cupecê','Engenheiro Goulart','Fazenda Morumbi','Interlagos','Jardim América','Jardim Anália Franco','Jardim Bonfiglioli','Jardim Brasil','Jardim Europa','Jardim França','Jardim Marajoara','Jardim Paulista','Jardim Paulistano','Jardim Prudência','Jardim São Paulo','Jardim Têxtil','Jardins','Jockey Club','Lauzane Paulista','Parada Inglesa','Parque São Lucas','Planalto Paulista','Vila Alpina','Vila Bertioga','Vila Clementino','Vila Congonhas','Vila Ema','Vila Gomes Cardim','Vila Guilhermina','Vila Indiana','Vila Isolina Mazzei','Vila Madalena','Vila Nova Conceição','Vila Olímpia','Vila Prudente','Vila Ré','Vila Romana','Vila Sônia','Vila Zelina'
 ]
 
 const services = [
@@ -356,7 +359,7 @@ export default function App() {
                 </div>
                 <div className="request-two-cols">
                   <label>Seu nome completo<input type="text" name="request-person-label" value={requestName} onChange={e => setRequestName(e.target.value)} placeholder="Digite seu nome completo" autoComplete="off" required/></label>
-                  <label>Celular (opcional)<input type="text" inputMode="tel" name="request-contact-phone" value={requestPhone} onChange={e => setRequestPhone(formatPhone(e.target.value))} placeholder="(11) 99999-9999" autoComplete="off"/></label>
+                  <label>Celular (opcional)<input type="text" inputMode="text" name="request-phone-entry" value={requestPhone} onChange={e => setRequestPhone(formatPhone(e.target.value))} placeholder="Digite seu celular" autoComplete="off" autoCapitalize="off" spellCheck={false}/></label>
                 </div>
                 <div className="request-location-field">
                   <label htmlFor="request-location">Bairro onde será realizado o serviço <span>Digite o bairro e escolha uma sugestão</span></label>
@@ -366,7 +369,7 @@ export default function App() {
                   </div>}
                   <small id="request-location-help">Digite as primeiras letras do bairro e selecione uma das sugestões. Você poderá informar o endereço completo depois.</small>
                 </div>
-                <label>Seu e-mail <span>Para acompanhar a solicitação</span><input type="text" inputMode="email" name="request-contact-address" value={requestEmail} onChange={e => setRequestEmail(e.target.value)} placeholder="seuemail@exemplo.com" autoComplete="off" autoCapitalize="none" spellCheck={false} required/></label>
+                <label>Seu e-mail <span>Para acompanhar a solicitação</span><input type="text" inputMode="email" name="request-extra-field" value={requestEmail} onChange={e => setRequestEmail(e.target.value)} placeholder="seuemail@exemplo.com" autoComplete="new-password" autoCapitalize="none" spellCheck={false} data-lpignore="true" data-1p-ignore="true" required/></label>
                 {requestNotice && <div className="request-notice" role="status">{requestNotice}</div>}
                 <button className="request-submit" type="submit" disabled={requestBusy}>{requestBusy ? 'Enviando...' : 'Continuar e acompanhar solicitação'} <Icon name="arrow" size={18}/></button>
               </form>
