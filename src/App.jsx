@@ -73,7 +73,6 @@ export default function App() {
     setAuthMode(mode)
     setMessage('')
     setMessageType('')
-    window.setTimeout(() => document.getElementById('acesso')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60)
   }
 
   function chooseCategory(service) {
@@ -191,6 +190,15 @@ export default function App() {
           <div className="hero-bottom-rule"><span>01</span><span className="rule"></span><span>ENCONTRE · CONVERSE · RESOLVA</span></div>
         </section>
 
+        <section className="how-section" id="como-funciona">
+          <div className="how-intro"><span className="section-kicker">UMA EXPERIÊNCIA MAIS SIMPLES</span><h2>Resolver ficou <em>mais fácil.</em></h2><p>Da primeira mensagem até a avaliação, tudo organizado para você ter mais clareza em cada etapa.</p></div>
+          <div className="how-steps">
+            <article><img className="how-photo" src="https://images.unsplash.com/photo-1621905251189-08b45d6a269e?auto=format&fit=crop&w=700&q=80" alt="Profissional realizando manutenção elétrica"/><span className="how-number">01</span><div className="how-icon"><Icon name="bolt" size={23}/></div><h3>Encontre</h3><p>Escolha o serviço e encontre profissionais da especialidade.</p></article>
+            <article><img className="how-photo" src="https://images.unsplash.com/photo-1521791136064-7986c2920216?auto=format&fit=crop&w=700&q=80" alt="Cliente e profissional conversando sobre um serviço"/><span className="how-number">02</span><div className="how-icon"><Icon name="chat" size={23}/></div><h3>Converse</h3><p>Explique o que precisa, receba propostas e combine pelo chat.</p></article>
+            <article><img className="how-photo" src="https://images.unsplash.com/photo-1551836022-d5d88e9218df?auto=format&fit=crop&w=700&q=80" alt="Cliente satisfeito após atendimento"/><span className="how-number">03</span><div className="how-icon"><Icon name="star" size={23}/></div><h3>Avalie</h3><p>Depois do serviço concluído, registre sua experiência.</p></article>
+          </div>
+        </section>
+
         <section className="trust-strip" aria-label="Benefícios">
           <div><Icon name="shield" size={21}/><span><b>Mais transparência</b><small>Histórico da conversa e proposta</small></span></div>
           <div><Icon name="chat" size={21}/><span><b>Tudo em um só lugar</b><small>Converse sem sair da plataforma</small></span></div>
@@ -216,15 +224,6 @@ export default function App() {
           <div className="categories-foot"><span>Estas são as especialidades disponíveis no lançamento.</span><span>Novas categorias serão incluídas quando estiverem prontas.</span></div>
         </section>
 
-        <section className="how-section" id="como-funciona">
-          <div className="how-intro"><span className="section-kicker">UMA EXPERIÊNCIA MAIS SIMPLES</span><h2>Resolver ficou <em>mais fácil.</em></h2><p>Da primeira mensagem até a avaliação, tudo organizado para você ter mais clareza em cada etapa.</p></div>
-          <div className="how-steps">
-            <article><span className="how-number">01</span><div className="how-icon"><Icon name="bolt" size={23}/></div><h3>Encontre</h3><p>Escolha o serviço e encontre profissionais da especialidade.</p></article>
-            <article><span className="how-number">02</span><div className="how-icon"><Icon name="chat" size={23}/></div><h3>Converse</h3><p>Explique o que precisa, receba propostas e combine pelo chat.</p></article>
-            <article><span className="how-number">03</span><div className="how-icon"><Icon name="star" size={23}/></div><h3>Avalie</h3><p>Depois do serviço concluído, registre sua experiência.</p></article>
-          </div>
-        </section>
-
         <section className="professional-cta">
           <div className="pro-cta-copy"><span className="section-kicker">VOCÊ É PROFISSIONAL?</span><h2>Seu trabalho merece<br/><em>ser encontrado.</em></h2><p>Crie seu perfil, apresente seus serviços e converse com clientes que precisam da sua especialidade.</p><button onClick={() => openAuth('signup', 'professional', null)}>Quero oferecer meus serviços <Icon name="arrow" size={18}/></button></div>
           <div className="pro-cta-visual"><div className="pro-visual-circle"></div><div className="pro-visual-label"><span>SC</span><b>Seu próximo<br/>cliente começa aqui.</b></div><div className="pro-visual-lines"></div></div>
@@ -241,7 +240,10 @@ export default function App() {
               {!authMode && <button className="access-primary" onClick={() => openAuth('signup')}>Criar minha conta <Icon name="arrow" size={18}/></button>}
               {!authMode && <button className="access-login" onClick={() => openAuth('login')}>Já tenho uma conta. <b>Entrar</b></button>}
             </div>
-            {authMode && <div className="auth-panel">
+            {authMode && <div className="auth-modal-backdrop" onClick={() => {setAuthMode(null);setMessage('');setMessageType('')}}>
+            <div className="auth-modal" role="dialog" aria-modal="true" aria-label={authMode === 'signup' ? 'Cadastro no Serviço Certo' : 'Entrar no Serviço Certo'} onClick={e => e.stopPropagation()}>
+              <button className="auth-modal-close" aria-label="Fechar" onClick={() => {setAuthMode(null);setMessage('');setMessageType('')}}>×</button>
+              <div className="auth-panel">
               <div className="auth-panel-heading"><span className="section-kicker">{authMode === 'signup' ? 'NOVO CADASTRO' : 'BEM-VINDO DE VOLTA'}</span><h3>{authMode === 'signup' ? 'Crie seu acesso.' : 'Entre na sua conta.'}</h3><p>{authMode === 'signup' ? 'Seus dados ficam protegidos e sua conta é única.' : 'Acesse sua área do Serviço Certo.'}</p></div>
               <form className="auth-form" onSubmit={authMode === 'signup' ? handleSignup : handleLogin}>
                 {authMode === 'signup' && <>
@@ -268,7 +270,7 @@ export default function App() {
               {message && <div className={`auth-message ${messageType}`} role="status">{message}</div>}
               <div className="auth-footer">{authMode === 'signup' ? <>Já tem cadastro? <button onClick={() => openAuth('login')}>Entrar</button></> : <>Ainda não tem conta? <button onClick={() => openAuth('signup')}>Cadastre-se</button></>}</div>
               <button className="auth-cancel" onClick={() => {setAuthMode(null);setMessage('');setMessageType('')}}>Fechar</button>
-            </div>}
+            </div></div></div>}
           </div>
         </section>
       </main>
