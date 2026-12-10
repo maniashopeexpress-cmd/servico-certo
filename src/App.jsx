@@ -2542,7 +2542,7 @@ export default function App() {
                 </div>
                 <div className="request-two-cols">
                   <label>Nome<input type="text" name="request-person-label" value={requestName} onChange={e => setRequestName(e.target.value)} placeholder="Digite seu nome" autoComplete="off" required/></label>
-                  <label>Celular (opcional)<input type="tel" inputMode="tel" name="request-phone-local" value={requestPhone} onChange={e => setRequestPhone(formatPhone(e.target.value))} placeholder="(11) 99999-9999" maxLength="15" autoComplete="off" autoCapitalize="off" spellCheck={false}/></label>
+                  <label>Celular (opcional)<input type="tel" inputMode="tel" name="request-phone-local" value={requestPhone} onChange={e => setRequestPhone(formatPhone(e.target.value))} placeholder="(11) 99999-9999" maxLength="20" autoComplete="off" autoCapitalize="off" spellCheck={false}/></label>
                 </div>
                 <div className="request-location-field">
                   <label htmlFor="request-location">Bairro onde será realizado o serviço <span>Digite o bairro e escolha uma sugestão</span></label>
