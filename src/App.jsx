@@ -2001,6 +2001,48 @@ async function deletePendingRequestPhotos(key) {
   db.close()
 }
 
+
+function ClientPortalDemo() {
+ const [tab,setTab]=useState('inicio')
+ const [role,setRole]=useState('cliente')
+ const [chosen,setChosen]=useState(1)
+ const [visitDate,setVisitDate]=useState('2026-12-15')
+ const [visitTime,setVisitTime]=useState('14:00')
+ const [items,setItems]=useState([
+  {id:1,name:'João Ferreira',rating:'4,9',reviews:42,price:180,kind:'Valor fechado',status:'Proposta recebida',date:'',time:'',client:false,pro:false,detail:'Instalação do chuveiro, revisão das conexões e teste de funcionamento.'},
+  {id:2,name:'Carlos Mendes',rating:'4,7',reviews:28,price:null,kind:'A avaliar após visita',status:'Proposta recebida',date:'',time:'',client:false,pro:false,detail:'Preciso verificar a instalação e a capacidade do circuito antes de fechar o preço.'}
+ ])
+ const [notice,setNotice]=useState('')
+ const [finalPrice,setFinalPrice]=useState('220')
+ const item=items.find(x=>x.id===chosen)||items[0]
+ const change=(id,patch)=>setItems(old=>old.map(x=>x.id===id?{...x,...patch}:x))
+ const price=v=>v==null?'A avaliar':v.toLocaleString('pt-BR',{style:'currency',currency:'BRL'})
+ const dateText=v=>v?new Date(v+'T12:00:00').toLocaleDateString('pt-BR',{day:'2-digit',month:'long',year:'numeric'}):'A combinar'
+ const confirmed=item.client&&item.pro
+ const propose=()=>{if(!visitDate||!visitTime)return setNotice('Escolha data e horário.');change(item.id,{date:visitDate,time:visitTime,client:role==='cliente',pro:role==='prestador',status:'Agendamento pendente'});setNotice('Sugestão enviada. O outro participante precisa confirmar.')}
+ const confirm=()=>{change(item.id,{[role==='cliente'?'client':'pro']:true,status:'Visita confirmada'});setNotice('Confirmação registrada no protótipo.')}
+ const accept=()=>{change(item.id,{status:'Contratação iniciada'});setNotice('Proposta aceita! Contratação registrada no teste.');setTab('contratos')}
+ const sendPrice=()=>{const v=Number(finalPrice);if(!v||v<0)return setNotice('Informe um valor válido.');change(item.id,{price:v,kind:'Valor fechado após visita',status:'Novo orçamento enviado'});setNotice('Orçamento atualizado para o cliente aceitar.')}
+ return <section className="client-demo">
+  <div className="client-demo-banner"><b>AMBIENTE DE TESTES</b><span>Dados fictícios. Nenhuma ação será gravada no sistema real.</span></div>
+  <div className="client-demo-head"><div><span className="section-kicker">ÁREA DO CLIENTE</span><h1>Olá! Vamos resolver o que você precisa?</h1><p>Acompanhe propostas, converse e organize visitas em um só lugar.</p></div><button className="client-demo-primary" onClick={()=>{setTab('pedidos');setNotice('Aqui entrará o formulário de nova solicitação.')}}>＋ Solicitar serviço</button></div>
+  <div className="client-demo-layout">
+   <aside className="client-demo-side">{[['inicio','⌂','Visão geral'],['pedidos','▤','Minhas solicitações'],['propostas','▣','Propostas recebidas'],['agenda','▦','Agenda'],['mensagens','▰','Conversas'],['contratos','✓','Contratações']].map(([k,i,l])=><button key={k} className={tab===k?'active':''} onClick={()=>{setTab(k);setNotice('')}}><span>{i}</span>{l}</button>)}</aside>
+   <div className="client-demo-content">{notice&&<div className="client-demo-notice">{notice}<button onClick={()=>setNotice('')}>×</button></div>}
+    {tab==='inicio'&&<><div className="client-demo-welcome"><small>SEU PAINEL</small><h2>Seu próximo serviço começa aqui.</h2><p>Você tem duas propostas para comparar.</p></div><div className="client-demo-stats">{[['Solicitações abertas','1'],['Propostas recebidas','2'],['Visitas confirmadas',items.filter(x=>x.client&&x.pro).length],['Contratações',items.filter(x=>x.status==='Contratação iniciada').length]].map(([a,b])=><article key={a}><span>{a}</span><b>{b}</b></article>)}</div><h2 className="client-demo-title">Atividade recente</h2><article className="client-demo-request"><div><small>RECEBENDO PROPOSTAS</small><h3>Instalação de chuveiro elétrico</h3><p>Solicitação SC-00125 · Publicada em 10/12/2026</p></div><button onClick={()=>setTab('propostas')}>Ver propostas →</button></article></>}
+    {tab==='pedidos'&&<><h2 className="client-demo-title">Minhas solicitações</h2><article className="client-demo-request"><div><small>RECEBENDO PROPOSTAS</small><h3>Instalação de chuveiro elétrico</h3><p>Eletricista · 2 profissionais responderam</p></div><button onClick={()=>setTab('propostas')}>Ver propostas</button></article></>}
+    {tab==='propostas'&&<><h2 className="client-demo-title">Propostas recebidas</h2><p className="client-demo-muted">Compare valores, avaliações e condições antes de contratar.</p><div className="client-demo-cards">{items.map(x=><article className="client-demo-card" key={x.id}><h3>{x.name}</h3><p>Eletricista · ★ {x.rating} ({x.reviews} avaliações)</p><b className="client-demo-price">{price(x.price)}</b><small>{x.kind}</small><p>{x.detail}</p><button onClick={()=>{setChosen(x.id);setTab('detalhe')}}>Ver proposta completa →</button></article>)}</div></>}
+    {tab==='detalhe'&&<><button className="client-demo-back" onClick={()=>setTab('propostas')}>← Voltar às propostas</button><article className="client-demo-panel"><small>DETALHES DA PROPOSTA</small><h2>{item.name}</h2><p>Eletricista · ★ {item.rating} · {item.reviews} avaliações</p><b className="client-demo-price">{price(item.price)}</b><p>{item.kind}</p><p>{item.detail}</p><div className="client-demo-detail-grid"><span>Visita<b>{confirmed?'Confirmada':item.date?'Pendente':'A combinar'}</b></span><span>Data<b>{dateText(item.date)}</b></span><span>Horário<b>{item.time||'A combinar'}</b></span></div><button className="client-demo-primary" onClick={accept}>Aceitar proposta</button><button className="client-demo-secondary" onClick={()=>setTab('mensagens')}>Conversar no chat</button></article></>}
+    {tab==='agenda'&&<><h2 className="client-demo-title">Agenda de visitas</h2><p className="client-demo-muted">A visita só fica confirmada quando os dois participantes concordam.</p><div className="client-demo-split"><article className="client-demo-panel"><h3>Propor uma visita</h3><label>Proposta<select value={chosen} onChange={e=>setChosen(Number(e.target.value))}>{items.map(x=><option value={x.id} key={x.id}>{x.name}</option>)}</select></label><label>Simular como<select value={role} onChange={e=>setRole(e.target.value)}><option value="cliente">Cliente</option><option value="prestador">Prestador</option></select></label><label>Data<input type="date" value={visitDate} onChange={e=>setVisitDate(e.target.value)}/></label><label>Horário<input type="time" value={visitTime} onChange={e=>setVisitTime(e.target.value)}/></label><button className="client-demo-primary" onClick={propose}>Enviar sugestão</button></article><article className="client-demo-panel"><h3>Confirmação dos dois lados</h3><small>VISITA SUGERIDA</small><h2>{dateText(item.date)}</h2><b>{item.time||'Sem horário definido'}</b><div className="client-demo-confirm"><span>Cliente</span><b>{item.client?'✓ Confirmou':'Aguardando'}</b></div><div className="client-demo-confirm"><span>Prestador</span><b>{item.pro?'✓ Confirmou':'Aguardando'}</b></div><strong className={confirmed?'demo-ok':'demo-pending'}>{confirmed?'VISITA CONFIRMADA':'AGUARDANDO CONFIRMAÇÃO'}</strong>{item.date&&!confirmed&&<button className="client-demo-primary" onClick={confirm}>Confirmar como {role}</button>}</article></div></>}
+    {tab==='mensagens'&&<><h2 className="client-demo-title">Conversas</h2><article className="client-demo-chat"><b>João Ferreira</b><p>Olá! Posso verificar a instalação antes de iniciar. Qual horário fica melhor para você?</p><small>Conversa vinculada à solicitação SC-00125 · Mensagem demonstrativa</small></article><div className="client-demo-chat-compose"><input placeholder="Digite uma mensagem de teste" onKeyDown={e=>{if(e.key==='Enter'&&e.currentTarget.value.trim()){setNotice('Mensagem simulada. Ainda não foi enviada ao banco.');e.currentTarget.value=''}}}/><button onClick={()=>setNotice('Chat em modo de demonstração.')}>Enviar</button></div></>}
+    {tab==='contratos'&&<><h2 className="client-demo-title">Contratações</h2>{items.filter(x=>x.status==='Contratação iniciada').length===0?<div className="client-demo-empty">Nenhuma contratação ainda. Aceite uma proposta para vê-la aqui.</div>:items.filter(x=>x.status==='Contratação iniciada').map(x=><article className="client-demo-request" key={x.id}><div><small>CONTRATAÇÃO REGISTRADA</small><h3>{x.name} · {price(x.price)}</h3><p>Instalação de chuveiro elétrico</p></div><b>Em andamento</b></article>)}</>}
+   </div>
+  </div>
+  <div className="client-demo-test-tools"><div><b>Simulador do prestador</b><span>Alterne o papel para testar a confirmação bilateral.</span></div><label>Atuar como<select value={role} onChange={e=>setRole(e.target.value)}><option value="cliente">Cliente</option><option value="prestador">Prestador</option></select></label><label>Proposta<select value={chosen} onChange={e=>setChosen(Number(e.target.value))}>{items.map(x=><option value={x.id} key={x.id}>{x.name}</option>)}</select></label><label>Orçamento final (R$)<input value={finalPrice} onChange={e=>setFinalPrice(e.target.value)}/></label><button onClick={sendPrice}>Simular novo orçamento</button></div>
+  <p className="client-demo-disclaimer">Protótipo navegável com dados fictícios. Integração real com autenticação, banco, notificações e permissões será feita após validar as telas e regras.</p>
+ </section>
+}
+
 export default function App() {
   useEffect(() => {
     const viewport = window.visualViewport
@@ -2572,12 +2614,12 @@ export default function App() {
         </nav>
         <div className="header-actions">
           {isAdmin && <button className="nav-link" onClick={() => { setCurrentPage('admin'); loadAdminRequests(); window.scrollTo(0,0) }}>Administração</button>}
-          <button className="header-cta" onClick={() => openAuth('login')}>Entrar <Icon name="arrow" size={16}/></button>
+          <button className="client-demo-shortcut" onClick={() => {setCurrentPage('client-demo');window.scrollTo(0,0)}}>Portal do cliente · Teste</button><button className="header-cta" onClick={() => openAuth('login')}>Entrar <Icon name="arrow" size={16}/></button>
         </div>
       </header>
 
       <main>
-        {currentPage === 'admin' ? <section className="admin-page" style={{maxWidth:1080,margin:'0 auto',padding:'56px 24px 100px',minHeight:'70vh'}}>
+        {currentPage === 'client-demo' ? <ClientPortalDemo/> : currentPage === 'admin' ? <section className="admin-page" style={{maxWidth:1080,margin:'0 auto',padding:'56px 24px 100px',minHeight:'70vh'}}>
           <span className="section-kicker">PAINEL RESTRITO</span>
           <h1 style={{fontSize:'clamp(2rem, 5vw, 3.4rem)',margin:'12px 0'}}>Moderação de solicitações</h1>
           <p style={{color:'#64748b',marginBottom:24}}>Os pedidos ficam privados até sua aprovação. Aqui você controla o que será publicado para os profissionais.</p>
