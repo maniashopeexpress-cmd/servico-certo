@@ -1915,6 +1915,30 @@ function formatPhone(value) {
 }
 
 export default function App() {
+  useEffect(() => {
+    const viewport = window.visualViewport
+    const updateViewportHeight = () => {
+      document.documentElement.style.setProperty('--keyboard-viewport-height', `${viewport?.height || window.innerHeight}px`)
+    }
+    const handleFieldFocus = event => {
+      const field = event.target
+      if (!(field instanceof HTMLElement) || !field.matches('input, textarea, select')) return
+      if (!field.closest('.request-modal-client, .auth-modal')) return
+      window.setTimeout(() => field.scrollIntoView({ block: 'center', behavior: 'smooth' }), 280)
+    }
+    updateViewportHeight()
+    viewport?.addEventListener('resize', updateViewportHeight)
+    viewport?.addEventListener('scroll', updateViewportHeight)
+    window.addEventListener('resize', updateViewportHeight)
+    document.addEventListener('focusin', handleFieldFocus)
+    return () => {
+      viewport?.removeEventListener('resize', updateViewportHeight)
+      viewport?.removeEventListener('scroll', updateViewportHeight)
+      window.removeEventListener('resize', updateViewportHeight)
+      document.removeEventListener('focusin', handleFieldFocus)
+      document.documentElement.style.removeProperty('--keyboard-viewport-height')
+    }
+  }, [])
   const [selectedCategory, setSelectedCategory] = useState(null)
   const [currentPage, setCurrentPage] = useState('home')
   const [account, setAccount] = useState('client')
