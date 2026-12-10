@@ -2241,9 +2241,9 @@ export default function App() {
             <div className="eyebrow"><span className="eyebrow-line"></span> CUIDADO COM A SUA CASA, DO JEITO CERTO</div>
             <h1>O profissional certo.<br/><em>Sem complicação.</em></h1>
             <p className="hero-description">Encontre profissionais para cuidar da sua casa. Compare, converse e combine tudo em um só lugar.</p>
-            <div className="hero-intent-actions">
+            {!requestOpen && <div className="hero-intent-actions">
               <button onClick={() => openServiceRequest('')}>Preciso contratar um serviço <Icon name="arrow" size={18}/></button>
-            </div>
+            </div>}
           </div>
         </section>
 
@@ -2292,7 +2292,7 @@ export default function App() {
                   </div>}
                   <small id="request-location-help">Digite as primeiras letras do bairro e selecione uma das sugestões. Você poderá informar o endereço completo depois.</small>
                 </div>
-                <label>Seu e-mail <span>Para acompanhar a solicitação</span><input type="text" inputMode="text" name="service-contact-address" id="service-contact-address" value={requestEmail} onChange={e => setRequestEmail(e.target.value)} placeholder="seuemail@exemplo.com" autoComplete="off" autoCapitalize="none" autoCorrect="on" spellCheck={true} data-lpignore="true" data-1p-ignore="true" required/></label>
+                <label>Seu e-mail <span>Para acompanhar a solicitação</span><input type="text" inputMode="text" name="request-reference-text" id="request-reference-text" value={requestEmail} onChange={e => setRequestEmail(e.target.value)} placeholder="seuemail@exemplo.com" autoComplete="new-password" autoCapitalize="none" autoCorrect="on" spellCheck={true} data-lpignore="true" data-1p-ignore="true" required/></label>
                 {requestNotice && <div className="request-notice" role="status">{requestNotice}</div>}
                 <button className="request-submit" type="submit" disabled={requestBusy}>{requestBusy ? 'Enviando...' : 'Continuar e acompanhar solicitação'} <Icon name="arrow" size={18}/></button>
               </form>
