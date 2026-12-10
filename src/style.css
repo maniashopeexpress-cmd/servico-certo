@@ -586,3 +586,17 @@ html,body,.app-shell{background:#fff;color:#252a2b;color-scheme:light}
  .request-form{gap:14px}
  .request-submit{min-height:56px;font-size:13px}
 }
+
+
+/* Correção do fluxo de contratação e redução do espaço até a seção seguinte */
+.hero-section{padding-bottom:18px}
+.hero-intent-actions{margin-bottom:8px}
+.how-section{padding-top:30px}
+.request-backdrop{z-index:300}
+.request-modal{z-index:301}
+@media(max-width:700px){
+  .hero-section{padding-bottom:12px}
+  .hero-intent-actions{margin:18px 0 4px}
+  .hero-intent-actions button{min-height:60px}
+  .how-section{padding-top:24px}
+}
