@@ -1908,13 +1908,18 @@ function Icon({ name, size = 22, strokeWidth = 1.7 }) {
 
 function formatPhone(value) {
   let digits = value.replace(/\D/g, '')
-  // Remove o código do Brasil quando o teclado/autofill o inclui junto ao celular.
+  // Remove o código do Brasil quando o autofill inclui +55.
   if (digits.startsWith('55') && digits.length > 11) digits = digits.slice(2)
   digits = digits.slice(0, 11)
   if (digits.length <= 2) return digits ? `(${digits}` : ''
-  if (digits.length <= 6) return `(${digits.slice(0, 2)}) ${digits.slice(2)}`
-  if (digits.length <= 10) return `(${digits.slice(0, 2)}) ${digits.slice(2, 6)}-${digits.slice(6)}`
-  return `(${digits.slice(0, 2)}) ${digits.slice(2, 7)}-${digits.slice(7)}`
+  const local = digits.slice(2)
+  if (!local) return `(${digits.slice(0, 2)})`
+  if (local[0] === '9') {
+    if (local.length <= 5) return `(${digits.slice(0, 2)}) ${local}`
+    return `(${digits.slice(0, 2)}) ${local.slice(0, 5)}-${local.slice(5)}`
+  }
+  if (local.length <= 4) return `(${digits.slice(0, 2)}) ${local}`
+  return `(${digits.slice(0, 2)}) ${local.slice(0, 4)}-${local.slice(4)}`
 }
 
 function getPhoneDigits(value) {
@@ -2301,9 +2306,12 @@ export default function App() {
       setRequestNotice('Corrija o DDD do telefone ou deixe o campo vazio.')
       return
     }
-    if (phoneDigits && (phoneDigits.length !== 11 || phoneDigits[2] !== '9')) {
+    const localPhone = phoneDigits.slice(2)
+    const isMobile = localPhone.length === 9 && localPhone[0] === '9'
+    const isLandline = localPhone.length === 8 && /^[2-5]/.test(localPhone)
+    if (phoneDigits && !isMobile && !isLandline) {
       setRequestPhoneError('')
-      setRequestNotice('Número de celular inválido. Informe o DDD e os 9 dígitos do celular, ou deixe o campo vazio.')
+      setRequestNotice('Telefone inválido. Informe um celular com 9 dígitos começando por 9 ou um telefone fixo com 8 dígitos começando de 2 a 5, além do DDD.')
       return
     }
     setRequestPhoneError('')
@@ -2563,7 +2571,7 @@ export default function App() {
                 </div>
                 <div className="request-two-cols">
                   <label>Nome<input type="text" name="request-person-label" value={requestName} onChange={e => setRequestName(e.target.value)} placeholder="Digite seu nome" autoComplete="off" required/></label>
-                  <label>Celular (opcional)<input type="tel" inputMode="tel" name="request-phone-local" value={requestPhone} onChange={e => handleRequestPhoneChange(e.target.value)} placeholder="(11) 99999-9999" maxLength="20" autoComplete="off" autoCapitalize="off" spellCheck={false} aria-invalid={Boolean(requestPhoneError)} aria-describedby="request-phone-help"/></label>{requestPhoneError && <small id="request-phone-help" role="alert" style={{color:'var(--danger, #c62828)'}}>{requestPhoneError}</small>}{!requestPhoneError && <small id="request-phone-help">Informe apenas DDD e celular. O código do país (+55) não precisa ser digitado.</small>}
+                  <label>Telefone (opcional)<input type="tel" inputMode="tel" name="request-phone-local" value={requestPhone} onChange={e => handleRequestPhoneChange(e.target.value)} placeholder="(11) 99999-9999" maxLength="20" autoComplete="off" autoCapitalize="off" spellCheck={false} aria-invalid={Boolean(requestPhoneError)} aria-describedby="request-phone-help"/></label>{requestPhoneError && <small id="request-phone-help" role="alert" style={{color:'var(--danger, #c62828)'}}>{requestPhoneError}</small>}{!requestPhoneError && <small id="request-phone-help">Informe o DDD e um telefone fixo ou celular. O código do país (+55) não precisa ser digitado.</small>}
                 </div>
                 <div className="request-location-field">
                   <label htmlFor="request-location">Bairro onde será realizado o serviço <span>Digite o bairro e escolha uma sugestão</span></label>
