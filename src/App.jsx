@@ -2008,9 +2008,8 @@ export default function App() {
 
   useEffect(() => {
     let active = true
-    async function finishMagicLinkRequest() {
+    async function finishMagicLinkRequest(session) {
       try {
-        const { data: { session } } = await supabase.auth.getSession()
         if (!active || !session?.user) return
         const rawDraft = localStorage.getItem('servico-certo-pending-request')
         if (!rawDraft) return
@@ -2025,8 +2024,14 @@ export default function App() {
         }
       }
     }
-    finishMagicLinkRequest()
-    return () => { active = false }
+    supabase.auth.getSession().then(({ data: { session } }) => finishMagicLinkRequest(session))
+    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
+      window.setTimeout(() => finishMagicLinkRequest(session), 0)
+    })
+    return () => {
+      active = false
+      listener.subscription.unsubscribe()
+    }
   }, [])
 
   useEffect(() => {
