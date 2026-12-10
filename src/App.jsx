@@ -1874,7 +1874,7 @@ const saoPauloNeighborhoods = [
   "Vila Zulmira"
 ]
 
-const services = [
+const defaultServices = [
   { id: 1, name: 'Eletricista', description: 'Instalações, reparos e segurança elétrica', active: true, symbol: 'bolt' },
   { id: 2, name: 'Ar-condicionado Split', description: 'Instalação e manutenção de climatização', active: true, symbol: 'snow' },
   { id: 3, name: 'Encanador', description: 'Reparos hidráulicos e instalações', active: false, symbol: 'drop' },
@@ -1950,6 +1950,9 @@ export default function App() {
   const [confirmPassword, setConfirmPassword] = useState('')
   const [age, setAge] = useState('')
   const [neighborhood, setNeighborhood] = useState('')
+  const [professionalNeighborhoodId, setProfessionalNeighborhoodId] = useState(null)
+  const [professionalNeighborhoodSuggestions, setProfessionalNeighborhoodSuggestions] = useState([])
+  const [services, setServices] = useState(defaultServices)
   const [bio, setBio] = useState('')
   const [yearsExperience, setYearsExperience] = useState('')
   const [avatarFile, setAvatarFile] = useState(null)
@@ -2027,6 +2030,17 @@ export default function App() {
 
   useEffect(() => {
     let active = true
+    async function loadServiceCategories() {
+      const { data, error } = await supabase.from('service_categories').select('id, name, launch_available, is_active').eq('is_active', true).eq('launch_available', true).order('name')
+      if (error) { console.error('Não foi possível carregar as categorias:', error); return }
+      if (active && data) setServices(data.map(item => ({ id: item.id, name: item.name, description: item.id === 1 ? 'Instalações, reparos e segurança elétrica' : 'Instalação e manutenção de climatização', active: true, symbol: item.id === 1 ? 'bolt' : 'snow' })))
+    }
+    loadServiceCategories()
+    return () => { active = false }
+  }, [])
+
+  useEffect(() => {
+    let active = true
     async function loadNeighborhoods() {
       const { data, error } = await supabase
         .from('neighborhoods')
@@ -2042,6 +2056,14 @@ export default function App() {
     loadNeighborhoods()
     return () => { active = false }
   }, [])
+
+  function handleProfessionalNeighborhoodChange(value) {
+    setNeighborhood(value)
+    setProfessionalNeighborhoodId(null)
+    const normalize = text => text.normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLocaleLowerCase('pt-BR').trim()
+    const query = normalize(value)
+    setProfessionalNeighborhoodSuggestions(query.length < 2 ? [] : neighborhoods.filter(item => normalize(item.name).includes(query)).slice(0, 8))
+  }
 
   function handleRequestLocationChange(value) {
     setRequestAddress(value)
@@ -2174,6 +2196,7 @@ export default function App() {
         ...(account !== 'client' ? {
           age: String(age),
           neighborhood: neighborhood.trim(),
+          ...(professionalNeighborhoodId ? { neighborhood_id: String(professionalNeighborhoodId) } : {}),
           bio: bio.trim(),
           years_experience: String(yearsExperience),
           ...(selectedCategory ? { service_category_id: String(selectedCategory.id) } : {}),
@@ -2380,7 +2403,7 @@ export default function App() {
                       <label>Idade<input type="number" min="18" max="100" value={age} onChange={e => setAge(e.target.value)} placeholder="Sua idade" required/></label>
                       <label>Tempo de experiência<select value={yearsExperience} onChange={e => setYearsExperience(e.target.value)} required><option value="">Selecione</option><option value="0">Menos de 1 ano</option><option value="1">1 a 2 anos</option><option value="3">3 a 5 anos</option><option value="6">6 a 10 anos</option><option value="11">Mais de 10 anos</option></select></label>
                     </div>
-                    <label>Bairro onde mora<input value={neighborhood} onChange={e => setNeighborhood(e.target.value)} placeholder="Ex.: Vila Mariana" required/></label>
+                    <div className="request-location-field"><label htmlFor="professional-neighborhood">Bairro onde mora</label><input id="professional-neighborhood" value={neighborhood} onChange={e => handleProfessionalNeighborhoodChange(e.target.value)} placeholder="Digite seu bairro" autoComplete="off" autoCapitalize="words" required/>{professionalNeighborhoodSuggestions.length > 0 && <div className="request-location-suggestions" role="listbox" aria-label="Sugestões de bairros">{professionalNeighborhoodSuggestions.map(item => <button type="button" role="option" key={item.id} onMouseDown={e => e.preventDefault()} onClick={() => { setNeighborhood(item.name); setProfessionalNeighborhoodId(item.id); setProfessionalNeighborhoodSuggestions([]) }}>{item.name}</button>)}</div>}<small>Digite e selecione um bairro da lista para vincular seu perfil à região correta.</small></div>
                     <label>Fale um pouco sobre seu trabalho<textarea value={bio} onChange={e => setBio(e.target.value)} placeholder="Conte sua experiência, especialidades e como trabalha..." rows="4" maxLength="700"/></label>
                     <label>Fotos de serviços realizados (opcional)<input type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={e => setPortfolioFiles(Array.from(e.target.files || []).slice(0,6))}/><small>Até 6 fotos. Serão exibidas no seu perfil.</small></label>
                     <label>Certificados e cursos (opcional)<input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" multiple onChange={e => setCertificateFiles(Array.from(e.target.files || []).slice(0,5))}/><small>Até 5 arquivos. Os documentos ficam privados e só serão exibidos após validação e sua autorização.</small></label>
