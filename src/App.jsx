@@ -2011,12 +2011,15 @@ function ClientPortalDemo() {
  const [notice,setNotice]=useState('')
  const [finalPrice,setFinalPrice]=useState('220')
  const skipPortalHistoryRef=useRef(false)
+ const lastPortalPageRef=useRef(null)
  useEffect(()=>{
+  lastPortalPageRef.current=page
   const initial={...(window.history.state||{}),__scPortalPage:page}
   window.history.replaceState(initial,'',window.location.href)
   const handlePortalPop=event=>{
    if(typeof event.state?.__scPortalPage==='string'){
     skipPortalHistoryRef.current=true
+    lastPortalPageRef.current=event.state.__scPortalPage
     setPage(event.state.__scPortalPage)
     setNotice('')
     window.scrollTo(0,0)
@@ -2027,6 +2030,8 @@ function ClientPortalDemo() {
  },[])
  useEffect(()=>{
   if(skipPortalHistoryRef.current){skipPortalHistoryRef.current=false;return}
+  if(lastPortalPageRef.current===page)return
+  lastPortalPageRef.current=page
   const state={...(window.history.state||{}),__scPortalPage:page}
   window.history.pushState(state,'',window.location.href)
  },[page])
@@ -2141,6 +2146,7 @@ export default function App() {
   const [clientRequest, setClientRequest] = useState(null) 
 
   const skipAppHistoryRef = useRef(false)
+  const lastAppHistoryRef = useRef(null)
   const appHistorySnapshot = () => ({
     __scApp: true,
     currentPage,
@@ -2150,12 +2156,15 @@ export default function App() {
     selectedCategory,
   })
   useEffect(() => {
-    const initialState = { ...(window.history.state || {}), ...appHistorySnapshot() }
+    const initialSnapshot = appHistorySnapshot()
+    lastAppHistoryRef.current = JSON.stringify(initialSnapshot)
+    const initialState = { ...(window.history.state || {}), ...initialSnapshot }
     window.history.replaceState(initialState, '', window.location.href)
     const handleAppPop = event => {
       const state = event.state
       if (!state?.__scApp) return
       skipAppHistoryRef.current = true
+      lastAppHistoryRef.current = JSON.stringify({ __scApp: true, currentPage: state.currentPage || 'home', authMode: state.authMode ?? null, requestOpen: Boolean(state.requestOpen), requestStep: state.requestStep || 'details', selectedCategory: state.selectedCategory ?? null })
       setCurrentPage(state.currentPage || 'home')
       setAuthMode(state.authMode ?? null)
       setRequestOpen(Boolean(state.requestOpen))
@@ -2173,8 +2182,12 @@ export default function App() {
       skipAppHistoryRef.current = false
       return
     }
+    const snapshot = appHistorySnapshot()
+    const serialized = JSON.stringify(snapshot)
+    if (lastAppHistoryRef.current === serialized) return
+    lastAppHistoryRef.current = serialized
     window.history.pushState(
-      { ...(window.history.state || {}), ...appHistorySnapshot() },
+      { ...(window.history.state || {}), ...snapshot },
       '',
       window.location.href
     )
