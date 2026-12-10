@@ -105,6 +105,27 @@ export default function App() {
 
       if (error) throw error
 
+      // Avisa a administração sobre o novo cadastro. A confirmação de endereço
+      // continua sendo gerenciada pelo Supabase Auth.
+      try {
+        const notification = await fetch('/api/notify', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            event: 'signup',
+            name: fullName.trim(),
+            email: email.trim(),
+            phone: phone.trim(),
+            accountType: account
+          })
+        })
+        if (!notification.ok) {
+          console.warn('Cadastro concluído, mas a notificação administrativa não foi enviada.')
+        }
+      } catch (notificationError) {
+        console.warn('Não foi possível enviar a notificação administrativa:', notificationError)
+      }
+
       if (data.user && !data.session) {
         setMessage(
           'Cadastro realizado! Enviamos um link de confirmação para seu e-mail. Abra a mensagem e confirme seu endereço para ativar o acesso.'
