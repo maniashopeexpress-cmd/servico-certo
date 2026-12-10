@@ -1914,6 +1914,13 @@ function formatPhone(value) {
   return `(${digits.slice(0, 2)}) ${digits.slice(2, 7)}-${digits.slice(7)}`
 }
 
+function getRequestPhotoMimeType(file) {
+  const mime = (file?.type || '').toLowerCase()
+  if (['image/jpeg', 'image/png', 'image/webp', 'image/heic', 'image/heif'].includes(mime)) return mime
+  const extension = (file?.name || '').split('.').pop()?.toLowerCase()
+  return ({ jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', heic: 'image/heic', heif: 'image/heif' })[extension] || ''
+}
+
 function openRequestPhotoDb() {
   return new Promise((resolve, reject) => {
     const request = window.indexedDB.open('servico-certo-local', 1)
@@ -2025,6 +2032,18 @@ export default function App() {
   const [requestNotice, setRequestNotice] = useState('')
   const [clientRequest, setClientRequest] = useState(null)
 
+  function handleRequestPhotoSelection(event) {
+    const files = Array.from(event.target.files || [])
+    if (!files.length) return
+    if (files.length > 5) { setRequestNotice('Você pode anexar no máximo 5 fotos.'); event.target.value = ''; return }
+    const invalid = files.find(file => !getRequestPhotoMimeType(file) || file.size > 5 * 1024 * 1024)
+    if (invalid) { setRequestNotice('Cada foto deve ser JPG, PNG, WebP ou HEIC/HEIF de até 5 MB.'); event.target.value = ''; return }
+    setRequestPhotos(files)
+    setRequestWantsPhotos('yes')
+    setRequestNotice('')
+    event.target.value = ''
+  }
+
   async function persistPendingServiceRequest(user, draft) {
     if (!user?.id || !draft?.submissionKey || !draft?.categoryId || !draft?.neighborhood_id) {
       throw new Error('Os dados do pedido estão incompletos. Mantenha esta tela aberta e tente novamente.')
@@ -2034,10 +2053,11 @@ export default function App() {
     const photoPaths = []
     for (let index = 0; index < pendingPhotos.length; index += 1) {
       const file = pendingPhotos[index]
-      if (!file.type?.startsWith('image/') || file.size > 5 * 1024 * 1024) throw new Error('Cada foto deve ser uma imagem de até 5 MB.')
+      const photoMime = getRequestPhotoMimeType(file)
+      if (!photoMime || file.size > 5 * 1024 * 1024) throw new Error('Cada foto deve ser JPG, PNG, WebP ou HEIC/HEIF de até 5 MB.')
       const safeName = file.name.normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').replace(/[^a-zA-Z0-9._-]/g, '-').slice(-80)
       const path = user.id + '/' + draft.submissionKey + '/' + index + '-' + safeName
-      const { error: uploadError } = await supabase.storage.from('service-request-photos').upload(path, file, { upsert: true, contentType: file.type })
+      const { error: uploadError } = await supabase.storage.from('service-request-photos').upload(path, file, { upsert: true, contentType: photoMime })
       if (uploadError) throw new Error('Não foi possível anexar a foto ' + file.name + ': ' + uploadError.message)
       photoPaths.push(path)
     }
@@ -2485,16 +2505,16 @@ export default function App() {
                   <textarea value={requestDescription} onChange={e => setRequestDescription(e.target.value)} placeholder="Ex.: preciso instalar um chuveiro ou verificar uma tomada..." rows="4" maxLength="1200" required/>
                 </label>
                 <div className="request-upload">
-                  <label htmlFor="request-photos"><b>Imagens do serviço</b><small>Toque para escolher fotos da galeria ou tirar uma foto. Até 5 imagens, com até 5 MB cada.</small></label>
-                  <input id="request-photos" type="file" accept="image/*" multiple onChange={event => {
-                    const files = Array.from(event.target.files || [])
-                    if (files.length > 5) { setRequestNotice('Você pode anexar no máximo 5 fotos.'); event.target.value = ''; return }
-                    const invalid = files.find(file => !file.type.startsWith('image/') || file.size > 5 * 1024 * 1024)
-                    if (invalid) { setRequestNotice('Cada foto deve ser uma imagem de até 5 MB.'); event.target.value = ''; return }
-                    setRequestPhotos(files)
-                    setRequestWantsPhotos(files.length ? 'yes' : '')
-                    setRequestNotice('')
-                  }}/>
+                  <b>Imagens do serviço</b>
+                  <small>Escolha de onde deseja anexar: câmera, galeria ou meus arquivos. Até 5 imagens, com até 5 MB cada. Formatos: JPG, PNG, WebP e HEIC/HEIF.</small>
+                  <div className="request-photo-sources">
+                    <button type="button" onClick={() => document.getElementById('request-photos-camera')?.click()}>Câmera</button>
+                    <button type="button" onClick={() => document.getElementById('request-photos-gallery')?.click()}>Galeria</button>
+                    <button type="button" onClick={() => document.getElementById('request-photos-files')?.click()}>Meus arquivos</button>
+                  </div>
+                  <input id="request-photos-camera" aria-label="Tirar foto com a câmera" type="file" accept="image/*" capture="environment" style={{display:'none'}} onChange={handleRequestPhotoSelection}/>
+                  <input id="request-photos-gallery" aria-label="Escolher fotos da galeria" type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.jpg,.jpeg,.png,.webp,.heic,.heif" multiple style={{display:'none'}} onChange={handleRequestPhotoSelection}/>
+                  <input id="request-photos-files" aria-label="Escolher imagens nos meus arquivos" type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.jpg,.jpeg,.png,.webp,.heic,.heif" multiple style={{display:'none'}} onChange={handleRequestPhotoSelection}/>
                   {requestPhotos.length > 0 && <small>{requestPhotos.length} foto(s) selecionada(s): {requestPhotos.map(file => file.name).join(', ')}</small>}
                 </div>
                 <div className="request-two-cols">
