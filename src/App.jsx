@@ -2507,7 +2507,8 @@ export default function App() {
                 <div className="request-upload">
                   <b>Adicionar foto <small>(opcional)</small></b>
                   <small>Você pode anexar até 5 imagens, com até 5 MB cada. JPG, PNG, WebP e HEIC/HEIF.</small>
-                  <input id="request-photos" aria-label="Adicionar fotos do serviço (opcional)" type="file" accept="image/*" multiple onChange={handleRequestPhotoSelection}/>
+                  <button type="button" onClick={() => document.getElementById('request-photos')?.click()}>Adicionar foto</button>
+                  <input id="request-photos" aria-label="Adicionar fotos do serviço (opcional)" type="file" accept="image/*" multiple style={{display:'none'}} onChange={handleRequestPhotoSelection}/>
                   {requestPhotos.length > 0 && <small>{requestPhotos.length} foto(s) selecionada(s): {requestPhotos.map(file => file.name).join(', ')}</small>}
                 </div>
                 <div className="request-two-cols">
