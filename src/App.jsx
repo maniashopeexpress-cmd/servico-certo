@@ -2209,7 +2209,7 @@ export default function App() {
                 </div>
                 <div className="request-two-cols">
                   <label>Seu nome completo<input type="text" name="request-person-label" value={requestName} onChange={e => setRequestName(e.target.value)} placeholder="Digite seu nome completo" autoComplete="off" required/></label>
-                  <label>Celular (opcional)<input type="text" inputMode="tel" name="request-phone-entry" value={requestPhone} onChange={e => setRequestPhone(formatPhone(e.target.value))} placeholder="Digite seu celular" autoComplete="off" autoCapitalize="off" spellCheck={false}/></label>
+                  <label>Celular (opcional)<input type="text" inputMode="text" name="request-phone-entry" value={requestPhone} onChange={e => setRequestPhone(formatPhone(e.target.value))} placeholder="Digite seu celular" autoComplete="tel" autoCapitalize="off" spellCheck={false}/></label>
                 </div>
                 <div className="request-location-field">
                   <label htmlFor="request-location">Bairro onde será realizado o serviço <span>Digite o bairro e escolha uma sugestão</span></label>
@@ -2219,7 +2219,7 @@ export default function App() {
                   </div>}
                   <small id="request-location-help">Digite as primeiras letras do bairro e selecione uma das sugestões. Você poderá informar o endereço completo depois.</small>
                 </div>
-                <label>Seu e-mail <span>Para acompanhar a solicitação</span><input type="text" inputMode="text" name="request-extra-field" value={requestEmail} onChange={e => setRequestEmail(e.target.value)} placeholder="seuemail@exemplo.com" autoComplete="new-password" autoCapitalize="none" spellCheck={false} data-lpignore="true" data-1p-ignore="true" required/></label>
+                <label>Seu e-mail <span>Para acompanhar a solicitação</span><input type="text" inputMode="email" name="service-contact-address" id="service-contact-address" value={requestEmail} onChange={e => setRequestEmail(e.target.value)} placeholder="seuemail@exemplo.com" autoComplete="off" autoCapitalize="none" autoCorrect="on" spellCheck={true} data-lpignore="true" data-1p-ignore="true" required/></label>
                 {requestNotice && <div className="request-notice" role="status">{requestNotice}</div>}
                 <button className="request-submit" type="submit" disabled={requestBusy}>{requestBusy ? 'Enviando...' : 'Continuar e acompanhar solicitação'} <Icon name="arrow" size={18}/></button>
               </form>
@@ -2313,7 +2313,7 @@ export default function App() {
                     <label>Certificados e cursos (opcional)<input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" multiple onChange={e => setCertificateFiles(Array.from(e.target.files || []).slice(0,5))}/><small>Até 5 arquivos. Os documentos ficam privados e só serão exibidos após validação e sua autorização.</small></label>
                   </>}
                 </>}
-                <label>E-mail<input type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="seuemail@exemplo.com" autoComplete="email" required/></label>
+                <label>E-mail<input type="text" inputMode="email" name="account-contact-address" id="account-contact-address" value={email} onChange={e => setEmail(e.target.value)} placeholder="seuemail@exemplo.com" autoComplete="off" autoCapitalize="none" autoCorrect="on" spellCheck={true} data-lpignore="true" data-1p-ignore="true" required/></label>
                 <label>Senha<input type="password" value={password} onChange={e => setPassword(e.target.value)} placeholder="Mínimo de 6 caracteres" autoComplete={authMode === 'signup' ? 'new-password' : 'current-password'} minLength={6} required/></label>
                 {authMode === 'signup' && <label>Confirmar senha<input type="password" value={confirmPassword} onChange={e => setConfirmPassword(e.target.value)} placeholder="Digite novamente" autoComplete="new-password" minLength={6} required/></label>}
                 <button className="access-primary" type="submit" disabled={loading}>{loading ? 'Aguarde...' : authMode === 'signup' ? 'Finalizar cadastro' : 'Entrar'} <Icon name="arrow" size={18}/></button>
