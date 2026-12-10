@@ -2154,7 +2154,7 @@ export default function App() {
   async function handleSignup(event) {
     event.preventDefault()
     setMessage('')
-    if (!fullName.trim()) return showMessage('Informe seu nome completo.')
+    if (!fullName.trim()) return showMessage('Informe seu nome.')
     const phoneDigits = phone.replace(/\D/g, '')
     if (phoneDigits.length !== 11) return showMessage('Informe um celular válido com DDD.')
     if (account !== 'client' && (!age || Number(age) < 18 || Number(age) > 100)) return showMessage('Informe uma idade válida (18 a 100 anos).')
@@ -2370,7 +2370,7 @@ export default function App() {
               <div className="auth-panel-heading"><span className="section-kicker">{authMode === 'signup' ? 'NOVO CADASTRO' : 'BEM-VINDO DE VOLTA'}</span><h3>{authMode === 'signup' ? 'Crie seu acesso.' : 'Entre na sua conta.'}</h3><p>{authMode === 'signup' ? 'Seus dados ficam protegidos e sua conta é única.' : 'Acesse sua área do Serviço Certo.'}</p></div>
               <form className="auth-form" onSubmit={authMode === 'signup' ? handleSignup : handleLogin}>
                 {authMode === 'signup' && <>
-                  <label>Nome completo<input value={fullName} onChange={e => setFullName(e.target.value)} placeholder="Seu nome" autoComplete="name" autoCapitalize="words" required/></label>
+                  <label>Nome<input value={fullName} onChange={e => setFullName(e.target.value)} placeholder="Seu nome" autoComplete="name" autoCapitalize="words" required/></label>
                   <label>Celular / WhatsApp<input type="tel" name="phone" value={phone} onChange={e => setPhone(formatPhone(e.target.value))} placeholder="(11) 99999-9999" autoComplete="tel" inputMode="tel" maxLength={15} required/></label>
                   {(account === 'professional' || account === 'both') && <>
                     <div className="form-subtitle">Seu perfil profissional</div>
