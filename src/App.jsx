@@ -167,6 +167,10 @@ export default function App() {
             <div className="eyebrow"><span className="eyebrow-line"></span> CUIDADO COM A SUA CASA, DO JEITO CERTO</div>
             <h1>O profissional certo.<br/><em>Sem complicação.</em></h1>
             <p className="hero-description">Encontre profissionais para cuidar da sua casa. Compare, converse e combine tudo em um só lugar.</p>
+            <div className="hero-intent-actions">
+              <button onClick={() => openAuth('signup', 'client', null)}>Quero contratar <Icon name="arrow" size={16}/></button>
+              <button onClick={() => openAuth('signup', 'professional', null)}>Quero trabalhar <Icon name="arrow" size={16}/></button>
+            </div>
             <div className="hero-category-options" aria-label="Serviços disponíveis">
               <span>Serviços disponíveis</span>
               {services.filter(service => service.active).map(service => (
