@@ -762,3 +762,43 @@ html,body,.app-shell{background:#fff;color:#252a2b;color-scheme:light}
 .client-demo-accept{border:0;background:#f5f6f2;color:#39413c;padding:13px 16px;font-weight:800;font-size:12px;text-align:center}
 @media(max-width:850px){.client-demo-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){.client-demo-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.client-demo-stats>button{padding:13px}.client-demo-stats>button span{font-size:10px}.client-demo-stats>button b{font-size:25px}.client-demo-stats>button small{font-size:9px}.client-demo-cards{grid-template-columns:1fr}.client-demo-request-click{align-items:flex-start}.client-demo-request-click>b{white-space:normal}.client-demo-prof-actions{display:grid;grid-template-columns:1fr}.client-demo-secondary{margin-left:0}}
+
+
+/* Portal do cliente: padrão mínimo de legibilidade acordado (14px; 12px só identificadores) */
+.client-demo p,
+.client-demo button,
+.client-demo label,
+.client-demo input,
+.client-demo select,
+.client-demo textarea,
+.client-demo .client-demo-muted,
+.client-demo .client-demo-banner,
+.client-demo .client-demo-request p,
+.client-demo .client-demo-card p,
+.client-demo .client-demo-panel p,
+.client-demo .client-demo-chat p,
+.client-demo .client-demo-empty,
+.client-demo .client-demo-detail-grid span,
+.client-demo .client-demo-detail-grid b,
+.client-demo .client-demo-stats>button span,
+.client-demo .client-demo-stats>button small,
+.client-demo .client-demo-person p,
+.client-demo .client-demo-confirm,
+.client-demo .client-demo-appointment small,
+.client-demo .client-demo-prof-actions button,
+.client-demo .client-demo-inline-actions button,
+.client-demo .client-demo-request-click>b,
+.client-demo .client-demo-card-click>span,
+.client-demo .client-demo-back,
+.client-demo .client-demo-breadcrumb button,
+.client-demo .client-demo-parent-link button { font-size:14px !important; }
+.client-demo .client-demo-welcome small,
+.client-demo .client-demo-request small,
+.client-demo .client-demo-panel>small,
+.client-demo .client-demo-request-heading>small { font-size:12px !important; }
+.client-demo .client-demo-disclaimer { font-size:14px !important; }
+@media(max-width:600px){
+ .client-demo .client-demo-stats>button span,
+ .client-demo .client-demo-stats>button small,
+ .client-demo .client-demo-disclaimer { font-size:14px !important; }
+}
