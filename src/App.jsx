@@ -88,7 +88,7 @@ export default function App() {
       try {
         const { data: { session } } = await supabase.auth.getSession()
         if (!active || !session?.user) return
-        const savedDraft = sessionStorage.getItem('servico-certo-pending-request')
+        const savedDraft = localStorage.getItem('servico-certo-pending-request')
         if (!savedDraft) return
         const draft = JSON.parse(savedDraft)
         const { error } = await supabase.auth.updateUser({
@@ -99,7 +99,7 @@ export default function App() {
         setClientRequest(draft)
         setRequestStep('complete')
         setRequestOpen(true)
-        sessionStorage.removeItem('servico-certo-pending-request')
+        localStorage.removeItem('servico-certo-pending-request')
         window.history.replaceState({}, document.title, window.location.pathname + window.location.search)
       } catch (error) {
         console.error('Não foi possível concluir a solicitação pelo link de acesso:', error)
@@ -203,7 +203,7 @@ export default function App() {
       createdAt: new Date().toISOString(),
     }
     try {
-      sessionStorage.setItem('servico-certo-pending-request', JSON.stringify(draft))
+      localStorage.setItem('servico-certo-pending-request', JSON.stringify(draft))
       const { error } = await supabase.auth.signInWithOtp({
         email: draft.email,
         options: {
@@ -237,14 +237,14 @@ export default function App() {
         type: 'email',
       })
       if (error) throw error
-      const draft = JSON.parse(sessionStorage.getItem('servico-certo-pending-request') || 'null')
+      const draft = JSON.parse(localStorage.getItem('servico-certo-pending-request') || 'null')
       if (!draft || !data.user) throw new Error('Não encontramos os dados da solicitação. Volte e tente novamente.')
       const { error: updateError } = await supabase.auth.updateUser({
         data: { last_service_request: draft },
       })
       if (updateError) throw updateError
       setClientRequest(draft)
-      sessionStorage.removeItem('servico-certo-pending-request')
+      localStorage.removeItem('servico-certo-pending-request')
       setRequestStep('complete')
       setRequestNotice('')
     } catch (error) {
