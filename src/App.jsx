@@ -1983,27 +1983,46 @@ export default function App() {
   const [requestNotice, setRequestNotice] = useState('')
   const [clientRequest, setClientRequest] = useState(null)
 
+  async function persistPendingServiceRequest(user, draft) {
+    if (!user?.id || !draft?.submissionKey || !draft?.categoryId || !draft?.neighborhood_id) {
+      throw new Error('Os dados do pedido estão incompletos. Mantenha esta tela aberta e tente novamente.')
+    }
+    const { data: requestId, error } = await supabase.rpc('create_service_request', {
+      p_submission_key: draft.submissionKey,
+      p_category_id: Number(draft.categoryId),
+      p_neighborhood_id: Number(draft.neighborhood_id),
+      p_title: draft.category + ' — ' + draft.location,
+      p_description: draft.description,
+    })
+    if (error) throw error
+    if (!requestId) throw new Error('O banco não confirmou a gravação do pedido.')
+    const completedDraft = { ...draft, requestId, status: 'pending_review' }
+    setClientRequest(completedDraft)
+    localStorage.removeItem('servico-certo-pending-request')
+    setRequestStep('complete')
+    setRequestNotice('')
+    setRequestOpen(true)
+    window.history.replaceState({}, document.title, window.location.pathname + window.location.search)
+    return completedDraft
+  }
+
   useEffect(() => {
     let active = true
     async function finishMagicLinkRequest() {
       try {
         const { data: { session } } = await supabase.auth.getSession()
         if (!active || !session?.user) return
-        const savedDraft = localStorage.getItem('servico-certo-pending-request')
-        if (!savedDraft) return
-        const draft = JSON.parse(savedDraft)
-        const { error } = await supabase.auth.updateUser({
-          data: { last_service_request: draft },
-        })
-        if (error) throw error
-        if (!active) return
-        setClientRequest(draft)
-        setRequestStep('complete')
-        setRequestOpen(true)
-        localStorage.removeItem('servico-certo-pending-request')
-        window.history.replaceState({}, document.title, window.location.pathname + window.location.search)
+        const rawDraft = localStorage.getItem('servico-certo-pending-request')
+        if (!rawDraft) return
+        const draft = JSON.parse(rawDraft)
+        if (draft.email?.toLowerCase() !== session.user.email?.toLowerCase()) return
+        await persistPendingServiceRequest(session.user, draft)
       } catch (error) {
-        console.error('Não foi possível concluir a solicitação pelo link de acesso:', error)
+        console.error('Não foi possível concluir a solicitação após autenticação:', error)
+        if (active) {
+          setRequestNotice('Seu acesso foi confirmado, mas ainda estamos tentando registrar o pedido. Não feche esta tela.')
+          setRequestOpen(true)
+        }
       }
     }
     finishMagicLinkRequest()
@@ -2149,7 +2168,15 @@ export default function App() {
     }
     setRequestBusy(true)
     setRequestNotice('')
+    const selectedService = services.find(item => item.name === requestCategory)
+    if (!selectedService?.id) {
+      setRequestNotice('Não encontramos essa categoria. Atualize a página e selecione novamente.')
+      setRequestBusy(false)
+      return
+    }
     const draft = {
+      submissionKey: window.crypto?.randomUUID ? window.crypto.randomUUID() : `${Date.now()}-${Math.random().toString(16).slice(2)}`,
+      categoryId: selectedService.id,
       category: requestCategory || 'Serviço geral',
       description: requestDescription.trim(),
       name: requestName.trim(),
@@ -2199,32 +2226,7 @@ export default function App() {
       if (error) throw error
       const draft = JSON.parse(localStorage.getItem('servico-certo-pending-request') || 'null')
       if (!draft || !data.user) throw new Error('Não encontramos os dados da solicitação. Volte e tente novamente.')
-      const { data: category, error: categoryError } = await supabase
-        .from('service_categories')
-        .select('id')
-        .eq('name', draft.category)
-        .eq('is_active', true)
-        .eq('launch_available', true)
-        .single()
-      if (categoryError || !category) throw new Error('Não encontramos essa categoria disponível. Volte e selecione novamente.')
-      const { data: savedRequest, error: requestError } = await supabase
-        .from('service_requests')
-        .insert({
-          client_id: data.user.id,
-          category_id: category.id,
-          neighborhood_id: draft.neighborhood_id,
-          title: `${draft.category} — ${draft.location}`,
-          description: draft.description,
-          status: 'pending_review',
-        })
-        .select('id')
-        .single()
-      if (requestError) throw requestError
-      const completedDraft = { ...draft, requestId: savedRequest.id, status: 'pending_review' }
-      setClientRequest(completedDraft)
-      localStorage.removeItem('servico-certo-pending-request')
-      setRequestStep('complete')
-      setRequestNotice('')
+      await persistPendingServiceRequest(data.user, draft)
     } catch (error) {
       setRequestNotice(error.message || 'Não foi possível confirmar o código. Tente novamente.')
     } finally {
