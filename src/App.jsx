@@ -390,11 +390,11 @@ export default function App() {
                 </div>
                 <div className="request-two-cols">
                   <label>Seu nome completo<input value={requestName} onChange={e => setRequestName(e.target.value)} placeholder="Digite seu nome completo" autoComplete="name" required/></label>
-                  <label>Celular (opcional)<input type="tel" name="tel" value={requestPhone} onChange={e => setRequestPhone(formatPhone(e.target.value))} placeholder="(11) 99999-9999" autoComplete="tel" inputMode="tel"/></label>
+                  <label>Celular (opcional)<input type="tel" name="phone" value={requestPhone} onChange={e => setRequestPhone(formatPhone(e.target.value))} placeholder="(11) 99999-9999" autoComplete="tel"/></label>
                 </div>
                 <div className="request-location-field">
                   <label htmlFor="request-location">Onde será realizado o serviço? <span>Informe o CEP ou comece a digitar o bairro</span></label>
-                  <input id="request-location" value={requestAddress} onChange={e => handleRequestLocationChange(e.target.value)} onBlur={lookupRequestCep} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); lookupRequestCep() } }} placeholder="00000-000 ou digite o bairro" autoComplete="postal-code" inputMode={requestAddress.length === 0 || /[^\d\s-]/.test(requestAddress) ? "text" : "numeric"} aria-describedby="request-location-help"/>
+                  <input id="request-location" value={requestAddress} onChange={e => handleRequestLocationChange(e.target.value)} onBlur={lookupRequestCep} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); lookupRequestCep() } }} placeholder="00000-000 ou digite o bairro" name="postal-code" autoComplete="postal-code" inputMode={requestAddress.length === 0 || /[^\d\s-]/.test(requestAddress) ? "text" : "numeric"} autoCapitalize="off" spellCheck={false} aria-describedby="request-location-help"/>
                   {requestLocationLoading && <small>Buscando endereço pelo CEP...</small>}
                   {requestLocationSuggestions.length > 0 && <div className="request-location-suggestions" role="listbox" aria-label="Sugestões de bairros">
                     {requestLocationSuggestions.map(item => <button type="button" role="option" key={item} onMouseDown={e => e.preventDefault()} onClick={() => {setRequestAddress(item + ', São Paulo - SP');setRequestLocationSuggestions([])}}>{item}</button>)}
@@ -480,7 +480,7 @@ export default function App() {
               <form className="auth-form" onSubmit={authMode === 'signup' ? handleSignup : handleLogin}>
                 {authMode === 'signup' && <>
                   <label>Nome completo<input value={fullName} onChange={e => setFullName(e.target.value)} placeholder="Seu nome" autoComplete="name" autoCapitalize="words" required/></label>
-                  <label>Celular / WhatsApp<input type="tel" name="tel" value={phone} onChange={e => setPhone(formatPhone(e.target.value))} placeholder="(11) 99999-9999" autoComplete="tel" inputMode="tel" maxLength={15} required/></label>
+                  <label>Celular / WhatsApp<input type="tel" name="phone" value={phone} onChange={e => setPhone(formatPhone(e.target.value))} placeholder="(11) 99999-9999" autoComplete="tel" inputMode="tel" maxLength={15} required/></label>
                   {(account === 'professional' || account === 'both') && <>
                     <div className="form-subtitle">Seu perfil profissional</div>
                     <label>Profissão / especialidade<select value={selectedCategory?.id || ''} onChange={e => setSelectedCategory(services.find(s => s.active && s.id === Number(e.target.value)) || null)} required><option value="">Selecione sua especialidade</option>{services.filter(s => s.active).map(s => <option key={s.id} value={s.id}>{s.name}</option>)}</select></label>
