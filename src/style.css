@@ -641,3 +641,14 @@ html,body,.app-shell{background:#fff;color:#252a2b;color-scheme:light}
  .request-inline .request-form input,.request-inline .request-form select,.request-inline .request-form textarea{font-size:16px}
  .request-inline .request-submit{font-size:15px}
 }
+
+/* CEP e autocomplete de bairro no pedido */
+.request-location-field{position:relative;display:flex;flex-direction:column;gap:8px}
+.request-inline .request-location-field>label{font-size:16px;line-height:1.5;color:#303a34;font-weight:750}
+.request-location-field>label span{display:block;font-size:14px;color:#737c75;font-weight:500}
+.request-location-field>input{width:100%;min-height:52px;padding:12px 14px;border:1px solid #dfe3dc;background:#fff;color:#303a34;font-size:16px}
+.request-location-field>small{font-size:13px;line-height:1.55;color:#737c75}
+.request-location-suggestions{position:relative;z-index:5;display:flex;flex-direction:column;max-height:210px;overflow-y:auto;border:1px solid #dfe3dc;background:#fff;box-shadow:0 8px 20px #20282012}
+.request-location-suggestions button{width:100%;min-height:44px;padding:10px 14px;border:0;border-bottom:1px solid #eef0eb;background:#fff;color:#303a34;text-align:left;font-size:16px}
+.request-location-suggestions button:hover,.request-location-suggestions button:focus{background:#fff4ed;color:#a94722}
+@media(max-width:700px){.request-location-field>input{font-size:16px;min-height:52px}.request-location-suggestions button{font-size:16px;min-height:46px}}
