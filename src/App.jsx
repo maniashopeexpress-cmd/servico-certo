@@ -2261,6 +2261,17 @@ export default function App() {
     try {
       await savePendingRequestPhotos(draft.submissionKey, requestPhotos)
       localStorage.setItem('servico-certo-pending-request', JSON.stringify(draft))
+      const { error: intakeError } = await supabase.rpc('create_pending_service_request', {
+        p_submission_key: draft.submissionKey,
+        p_category_id: Number(draft.categoryId),
+        p_neighborhood_id: Number(draft.neighborhood_id),
+        p_title: draft.category + ' — ' + draft.location,
+        p_description: draft.description,
+        p_client_name: draft.name,
+        p_client_email: draft.email,
+        p_client_phone: draft.phone,
+      })
+      if (intakeError) throw intakeError
       const { error } = await supabase.auth.signInWithOtp({
         email: draft.email,
         options: {
@@ -2421,8 +2432,9 @@ export default function App() {
             {adminRequests.map(request=><article key={request.id} style={{padding:22,border:'1px solid #e2e8f0',borderRadius:18,background:'#fff',boxShadow:'0 8px 24px rgba(15,23,42,.05)'}}>
               <div style={{display:'flex',justifyContent:'space-between',gap:12,flexWrap:'wrap',alignItems:'center'}}>
                 <strong>Pedido #{request.id} · {request.category_name||request.title}</strong>
-                <span style={{fontSize:12,fontWeight:700,padding:'6px 10px',borderRadius:999,background:request.status==='pending_review'?'#fff7ed':'#f1f5f9',color:request.status==='pending_review'?'#c2410c':'#475569'}}>{({pending_review:'Aguardando análise',needs_changes:'Aguardando ajustes',open:'Publicado',reserved:'Reservado',rejected:'Recusado',archived:'Arquivado',in_progress:'Em andamento',completed:'Concluído',cancelled:'Cancelado'})[request.status]||request.status}</span>
+                <span style={{fontSize:12,fontWeight:700,padding:'6px 10px',borderRadius:999,background:request.status==='pending_review'?'#fff7ed':'#f1f5f9',color:request.status==='pending_review'?'#c2410c':'#475569'}}>{({email_unverified:'E-mail ainda não confirmado',pending_review:'Aguardando análise',needs_changes:'Aguardando ajustes',open:'Publicado',reserved:'Reservado',rejected:'Recusado',archived:'Arquivado',in_progress:'Em andamento',completed:'Concluído',cancelled:'Cancelado'})[request.status]||request.status}</span>
               </div>
+              {request.status==='email_unverified' && <p style={{margin:'12px 0',padding:'10px 12px',borderRadius:10,background:'#fff7ed',color:'#9a3412',fontSize:13}}>Solicitação recebida para testes. O cliente ainda precisa confirmar o e-mail. Ela permanece privada e não será encaminhada aos profissionais até a confirmação e sua aprovação.</p>}
               <p style={{margin:'12px 0',whiteSpace:'pre-wrap'}}>{request.description}</p>
               <div style={{fontSize:13,color:'#64748b',display:'grid',gap:5}}>
                 <span>Cliente: {request.client_name||'Não informado'}</span>
