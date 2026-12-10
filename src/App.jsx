@@ -1,6 +1,10 @@
 import { useState } from 'react'
 import { supabase } from './supabase'
 
+const saoPauloNeighborhoods = [
+  'Aclimação','Água Branca','Alto de Pinheiros','Anália Franco','Barra Funda','Bela Vista','Belém','Bom Retiro','Brooklin','Butantã','Cambuci','Campo Belo','Campo Grande','Carrão','Casa Verde','Centro','Chácara Santo Antônio','Consolação','Freguesia do Ó','Ipiranga','Itaim Bibi','Jabaquara','Jardim América','Jardim Anália Franco','Jardim Paulista','Lapa','Liberdade','Moema','Morumbi','Pacaembu','Paraíso','Perdizes','Pinheiros','Pompeia','Santana','Saúde','Tatuapé','Vila Buarque','Vila Clementino','Vila Formosa','Vila Mariana','Vila Matilde','Vila Prudente'
+]
+
 const services = [
   { id: 1, name: 'Eletricista', description: 'Instalações, reparos e segurança elétrica', active: true, symbol: 'bolt' },
   { id: 2, name: 'Ar-condicionado Split', description: 'Instalação e manutenção de climatização', active: true, symbol: 'snow' },
@@ -69,6 +73,8 @@ export default function App() {
   const [requestEmail, setRequestEmail] = useState('')
   const [requestPhone, setRequestPhone] = useState('')
   const [requestAddress, setRequestAddress] = useState('')
+  const [requestLocationSuggestions, setRequestLocationSuggestions] = useState([])
+  const [requestLocationLoading, setRequestLocationLoading] = useState(false)
   const [requestPhotos, setRequestPhotos] = useState([])
   const [requestWantsPhotos, setRequestWantsPhotos] = useState('')
   const [requestCode, setRequestCode] = useState('')
@@ -99,6 +105,44 @@ export default function App() {
     setRequestOpen(true)
   }
 
+  function handleRequestLocationChange(value) {
+    const digits = value.replace(/\\D/g, '')
+    if (digits.length > 0 && /^\\d+$/.test(value.replace(/[.\\-\\s]/g, ''))) {
+      const formatted = digits.slice(0, 8).replace(/(\\d{5})(\\d)/, '$1-$2')
+      setRequestAddress(formatted)
+      setRequestLocationSuggestions([])
+      return
+    }
+    setRequestAddress(value)
+    const query = value.trim().toLocaleLowerCase('pt-BR')
+    setRequestLocationSuggestions(query.length >= 2
+      ? saoPauloNeighborhoods.filter(item => item.toLocaleLowerCase('pt-BR').includes(query)).slice(0, 7)
+      : [])
+  }
+
+  async function lookupRequestCep() {
+    const cep = requestAddress.replace(/\\D/g, '')
+    if (cep.length !== 8) return
+    setRequestLocationLoading(true)
+    setRequestLocationSuggestions([])
+    try {
+      const response = await fetch('https://viacep.com.br/ws/' + cep + '/json/')
+      if (!response.ok) throw new Error('Falha ao consultar CEP')
+      const data = await response.json()
+      if (data.erro) {
+        setRequestNotice('Não encontramos esse CEP. Você pode informar o bairro manualmente.')
+        return
+      }
+      const parts = [data.bairro, data.localidade, data.uf].filter(Boolean)
+      setRequestAddress(parts.join(', ') + ' — CEP ' + cep.replace(/(\\d{5})(\\d{3})/, '$1-$2'))
+      setRequestNotice('Localização encontrada pelo CEP. Você poderá completar o endereço depois.')
+    } catch {
+      setRequestNotice('Não foi possível consultar o CEP agora. Você pode informar o bairro.')
+    } finally {
+      setRequestLocationLoading(false)
+    }
+  }
+
   async function submitServiceRequest(event) {
     event.preventDefault()
     if (!requestCategory) {
@@ -121,7 +165,7 @@ export default function App() {
       name: requestName.trim(),
       email: requestEmail.trim(),
       phone: requestPhone.trim(),
-      address: requestAddress.trim(),
+      location: requestAddress.trim(),
       photoNames: requestWantsPhotos === 'yes' ? requestPhotos.map(file => file.name) : [],
       createdAt: new Date().toISOString(),
     }
@@ -308,7 +352,15 @@ export default function App() {
                   <label>Seu nome<input value={requestName} onChange={e => setRequestName(e.target.value)} placeholder="Como podemos chamar você?"/></label>
                   <label>Celular (opcional)<input type="tel" value={requestPhone} onChange={e => setRequestPhone(formatPhone(e.target.value))} placeholder="(11) 99999-9999" inputMode="numeric"/></label>
                 </div>
-                <label>Onde será o serviço? <span>Opcional nesta etapa</span><input value={requestAddress} onChange={e => setRequestAddress(e.target.value)} placeholder="CEP, bairro ou endereço"/></label>
+                <div className="request-location-field">
+                  <label htmlFor="request-location">Onde será realizado o serviço? <span>Informe o CEP ou comece a digitar o bairro</span></label>
+                  <input id="request-location" value={requestAddress} onChange={e => handleRequestLocationChange(e.target.value)} onBlur={lookupRequestCep} placeholder="Digite o CEP ou bairro" autoComplete="off" inputMode="text"/>
+                  {requestLocationLoading && <small>Buscando endereço pelo CEP...</small>}
+                  {requestLocationSuggestions.length > 0 && <div className="request-location-suggestions" role="listbox" aria-label="Sugestões de bairros">
+                    {requestLocationSuggestions.map(item => <button type="button" role="option" key={item} onMouseDown={e => e.preventDefault()} onClick={() => {setRequestAddress(item + ', São Paulo - SP');setRequestLocationSuggestions([])}}>{item}</button>)}
+                  </div>}
+                  <small>O CEP preenche bairro e cidade automaticamente. Se preferir, escolha o bairro nas sugestões. O endereço completo poderá ser informado depois.</small>
+                </div>
                 <label>Seu e-mail <span>Para acompanhar a solicitação</span><input type="email" value={requestEmail} onChange={e => setRequestEmail(e.target.value)} placeholder="seuemail@exemplo.com" autoComplete="email" required/></label>
                 {requestNotice && <div className="request-notice" role="status">{requestNotice}</div>}
                 <button className="request-submit" type="submit" disabled={requestBusy}>{requestBusy ? 'Enviando...' : 'Continuar e acompanhar solicitação'} <Icon name="arrow" size={18}/></button>
