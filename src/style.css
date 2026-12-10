@@ -539,3 +539,50 @@ html,body,.app-shell{background:#fff;color:#252a2b;color-scheme:light}
   .professional-invite button{font-size:15px;min-height:48px;padding:12px 14px}
   .footer-bottom{font-size:12px}
 }
+
+
+/* Solicitação rápida do cliente: começar sem cadastro e confirmar e-mail ao final */
+.request-backdrop{position:fixed;inset:0;z-index:120;background:rgba(22,27,24,.66);display:flex;align-items:center;justify-content:center;padding:20px;backdrop-filter:blur(3px)}
+.request-modal{position:relative;width:min(100%,650px);max-height:90vh;overflow-y:auto;background:#fff;padding:38px 42px;box-shadow:0 25px 90px #0004}
+.request-close{position:absolute;right:16px;top:14px;width:34px;height:34px;border:1px solid #e5e7e1;border-radius:50%;background:#fff;color:#505852;font-size:24px;line-height:1}
+.request-modal h2{font-family:Manrope,sans-serif;font-size:32px;line-height:1.15;letter-spacing:-1.4px;color:var(--ink);margin:13px 0 9px}
+.request-intro,.request-confirm>p{font-size:14px;line-height:1.7;color:#737c75;margin-bottom:24px}
+.request-form{display:flex;flex-direction:column;gap:16px}
+.request-form label{display:flex;flex-direction:column;gap:7px;color:#424b45;font-size:13px;font-weight:700}
+.request-form label>span{font-size:11px;color:#8a928c;font-weight:500}
+.request-form input,.request-form select,.request-form textarea{width:100%;min-height:46px;padding:11px 13px;border:1px solid #dfe3dc;background:#fff;color:var(--ink);font:inherit;font-size:14px;outline:none;border-radius:3px}
+.request-form textarea{min-height:112px;resize:vertical;line-height:1.55}
+.request-form input:focus,.request-form select:focus,.request-form textarea:focus{border-color:var(--orange);box-shadow:0 0 0 3px #e96b3215}
+.request-upload{border:1px dashed #d9ded6;background:#fafbf8;padding:16px;display:flex;flex-direction:column;gap:10px}
+.request-upload>div:first-child{display:flex;flex-direction:column;gap:5px}
+.request-upload b{font-size:13px;color:var(--ink)}
+.request-upload small{font-size:12px;line-height:1.55;color:#78817a}
+.upload-button{position:relative;display:inline-flex!important;align-items:center;justify-content:center;align-self:flex-start;gap:8px;padding:11px 15px;border:1px solid #e6b69f;background:#fff5ef;color:#a94722!important;font-size:12px!important;font-weight:800!important;cursor:pointer}
+.upload-button input{position:absolute;inset:0;opacity:0;cursor:pointer;min-height:100%;padding:0}
+.request-files{display:flex;flex-wrap:wrap;gap:7px}
+.request-files span{display:flex;align-items:center;gap:7px;padding:6px 8px;background:#eef2ec;color:#465249;font-size:11px}
+.request-files button{border:0;background:transparent;color:#a94722;font-size:17px}
+.request-two-cols{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.request-submit{width:100%;min-height:54px;display:flex;align-items:center;justify-content:center;gap:13px;background:var(--orange);color:white;border:0;border-radius:3px;padding:13px 18px;font-size:14px;font-weight:800;transition:.2s}
+.request-submit:hover{background:var(--orange-dark)}
+.request-submit:disabled{opacity:.65;cursor:wait}
+.request-notice{padding:12px 14px;background:#fff4ed;border:1px solid #f0d3c4;color:#8f4528;font-size:12px;line-height:1.6}
+.request-confirm{padding:24px 0 8px;text-align:center}
+.request-confirm .section-kicker{justify-content:center}
+.request-confirm h2{margin:14px 0}
+.request-confirm-icon{display:grid;place-items:center;width:58px;height:58px;margin:0 auto 22px;border-radius:50%;background:#edf4ec;color:#4e7954}
+.request-confirm>p{max-width:470px;margin:0 auto 22px}
+.request-confirm .request-form{text-align:left;max-width:430px;margin:0 auto}
+.request-summary{max-width:470px;margin:0 auto 20px;padding:16px;text-align:left;background:#f7f8f4;border:1px solid #e4e8df}
+.request-summary b{font-size:14px;color:var(--ink)}
+.request-summary p{margin:7px 0;font-size:13px;line-height:1.6;color:#5f6961}
+.request-summary small{font-size:12px;color:#7b847d}
+@media(max-width:700px){
+ .request-backdrop{padding:0;align-items:flex-end}
+ .request-modal{width:100%;max-height:94vh;padding:31px 19px calc(24px + env(safe-area-inset-bottom));}
+ .request-modal h2{font-size:27px;padding-right:25px}
+ .request-intro,.request-confirm>p{font-size:13px}
+ .request-two-cols{grid-template-columns:1fr}
+ .request-form{gap:14px}
+ .request-submit{min-height:56px;font-size:13px}
+}
