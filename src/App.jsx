@@ -162,7 +162,7 @@ export default function App() {
     setMessage('')
     setMessageType('')
 
-    const token = otp.replace(/\\D/g, '')
+    const token = otp.replace(/\D/g, '')
     if (token.length !== 6) {
       setMessage('Digite os 6 números do código recebido.')
       setMessageType('error')
@@ -434,7 +434,7 @@ export default function App() {
                     <input
                       type="text"
                       value={otp}
-                      onChange={e => setOtp(e.target.value.replace(/\\D/g, '').slice(0, 6))}
+                      onChange={e => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
                       placeholder="000000"
                       inputMode="numeric"
                       autoComplete="one-time-code"
