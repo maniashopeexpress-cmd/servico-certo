@@ -1941,6 +1941,10 @@ export default function App() {
   }, [])
   const [selectedCategory, setSelectedCategory] = useState(null)
   const [currentPage, setCurrentPage] = useState('home')
+  const [isAdmin, setIsAdmin] = useState(false)
+  const [adminRequests, setAdminRequests] = useState([])
+  const [adminLoading, setAdminLoading] = useState(false)
+  const [adminError, setAdminError] = useState('')
   const [account, setAccount] = useState('client')
   const [authMode, setAuthMode] = useState(null)
   const [fullName, setFullName] = useState('')
@@ -2006,7 +2010,47 @@ export default function App() {
     return () => { active = false }
   }, [])
 
-  function showMessage(text, type = 'error') {
+  useEffect(() => {
+    let alive = true
+    const checkAdmin = async session => {
+      if (!session?.user) { if (alive) { setIsAdmin(false); setAdminRequests([]) }; return }
+      const { data, error } = await supabase.rpc('is_current_user_admin')
+      if (!alive) return
+      setIsAdmin(!error && data === true)
+    }
+    supabase.auth.getSession().then(({ data }) => checkAdmin(data.session))
+    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => { checkAdmin(session) })
+    return () => { alive = false; listener.subscription.unsubscribe() }
+  }, [])
+
+  async function loadAdminRequests() {
+    setAdminLoading(true)
+    setAdminError('')
+    try {
+      const { data, error } = await supabase.rpc('admin_list_service_requests')
+      if (error) throw error
+      setAdminRequests(data || [])
+    } catch (error) {
+      setAdminError(`Não foi possível carregar os pedidos: ${error.message}`)
+    } finally {
+      setAdminLoading(false)
+    }
+  }
+
+  async function moderateRequest(requestId, action) {
+    const labels = { publish: 'aprovar e publicar', reject: 'recusar', archive: 'arquivar', reserve: 'reservar para atendimento próprio', request_changes: 'solicitar ajustes' }
+    const needsReason = ['reject', 'request_changes'].includes(action)
+    const reason = needsReason ? window.prompt(`Motivo para ${labels[action]} (obrigatório):`) : null
+    if (needsReason && !reason?.trim()) return
+    if (!window.confirm(`Confirma ${labels[action]} o pedido #${requestId}?`)) return
+    const { error } = await supabase.rpc('admin_moderate_service_request', {
+      p_request_id: requestId, p_action: action, p_reason: reason || null,
+    })
+    if (error) { setAdminError(`Não foi possível atualizar o pedido: ${error.message}`); return }
+    await loadAdminRequests()
+  }
+
+  function showMessage(text, type = 'error')
     setMessage(text)
     setMessageType(type)
   }
@@ -2274,12 +2318,42 @@ export default function App() {
           {currentPage === 'home' ? <><a className="nav-link active" href="#inicio">Início</a><a className="nav-link" href="#categorias">Serviços</a><a className="nav-link" href="#como-funciona">Como funciona</a></> : <button className="nav-link" onClick={() => {setCurrentPage('home');window.scrollTo(0,0)}}>Voltar para clientes</button>}
         </nav>
         <div className="header-actions">
+          {isAdmin && <button className="nav-link" onClick={() => { setCurrentPage('admin'); loadAdminRequests(); window.scrollTo(0,0) }}>Administração</button>}
           <button className="header-cta" onClick={() => openAuth('login')}>Entrar <Icon name="arrow" size={16}/></button>
         </div>
       </header>
 
       <main>
-        {currentPage === 'home' ? <>
+        {currentPage === 'admin' ? <section className="admin-page" style={{maxWidth:1080,margin:'0 auto',padding:'56px 24px 100px',minHeight:'70vh'}}>
+          <span className="section-kicker">PAINEL RESTRITO</span>
+          <h1 style={{fontSize:'clamp(2rem, 5vw, 3.4rem)',margin:'12px 0'}}>Moderação de solicitações</h1>
+          <p style={{color:'#64748b',marginBottom:24}}>Os pedidos ficam privados até sua aprovação. Aqui você controla o que será publicado para os profissionais.</p>
+          <div style={{display:'flex',gap:12,alignItems:'center',flexWrap:'wrap',marginBottom:24}}>
+            <button className="access-primary" onClick={loadAdminRequests} disabled={adminLoading}>{adminLoading?'Atualizando...':'Atualizar pedidos'}</button>
+            <span style={{color:'#64748b'}}>{adminRequests.length} pedido(s) no total</span>
+          </div>
+          {adminError && <div className="auth-message error" role="alert">{adminError}</div>}
+          {adminLoading && adminRequests.length===0 ? <p>Carregando solicitações...</p> : adminRequests.length===0 ? <div style={{padding:24,border:'1px solid #e2e8f0',borderRadius:16}}>Nenhum pedido recebido até agora.</div> : <div style={{display:'grid',gap:16}}>
+            {adminRequests.map(request=><article key={request.id} style={{padding:22,border:'1px solid #e2e8f0',borderRadius:18,background:'#fff',boxShadow:'0 8px 24px rgba(15,23,42,.05)'}}>
+              <div style={{display:'flex',justifyContent:'space-between',gap:12,flexWrap:'wrap',alignItems:'center'}}>
+                <strong>Pedido #{request.id} · {request.category_name||request.title}</strong>
+                <span style={{fontSize:12,fontWeight:700,padding:'6px 10px',borderRadius:999,background:request.status==='pending_review'?'#fff7ed':'#f1f5f9',color:request.status==='pending_review'?'#c2410c':'#475569'}}>{({pending_review:'Aguardando análise',needs_changes:'Aguardando ajustes',open:'Publicado',reserved:'Reservado',rejected:'Recusado',archived:'Arquivado',in_progress:'Em andamento',completed:'Concluído',cancelled:'Cancelado'})[request.status]||request.status}</span>
+              </div>
+              <p style={{margin:'12px 0',whiteSpace:'pre-wrap'}}>{request.description}</p>
+              <div style={{fontSize:13,color:'#64748b',display:'grid',gap:5}}>
+                <span>Cliente: {request.client_name||'Não informado'} · {request.client_phone||'Sem telefone'}</span>
+                <span>Região: {request.neighborhood_name||'Não informada'} · Recebido: {new Date(request.created_at).toLocaleString('pt-BR')}</span>
+              </div>
+              {['pending_review','needs_changes','open'].includes(request.status)&&<div style={{display:'flex',gap:8,flexWrap:'wrap',marginTop:18}}>
+                <button className="access-primary" onClick={()=>moderateRequest(request.id,'publish')}>Aprovar e publicar</button>
+                <button className="nav-link" onClick={()=>moderateRequest(request.id,'reserve')}>Reservar</button>
+                <button className="nav-link" onClick={()=>moderateRequest(request.id,'request_changes')}>Pedir ajustes</button>
+                <button className="nav-link" onClick={()=>moderateRequest(request.id,'archive')}>Arquivar</button>
+                <button className="nav-link" onClick={()=>moderateRequest(request.id,'reject')}>Recusar</button>
+              </div>}
+            </article>)}
+          </div>}
+        </section> : currentPage === 'home' ? <>
         <section className="hero-section">
           <div className="hero-copy">
             <div className="eyebrow"><span className="eyebrow-line"></span> CUIDADO COM A SUA CASA, DO JEITO CERTO</div>
