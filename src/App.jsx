@@ -2485,8 +2485,8 @@ export default function App() {
                   <textarea value={requestDescription} onChange={e => setRequestDescription(e.target.value)} placeholder="Ex.: preciso instalar um chuveiro ou verificar uma tomada..." rows="4" maxLength="1200" required/>
                 </label>
                 <div className="request-upload">
-                  <label htmlFor="request-photos"><b>Fotos do serviço</b><small>Anexe até 5 imagens (JPG, PNG, WebP ou HEIC), com até 5 MB cada. As fotos ficam privadas e visíveis à equipe de análise.</small></label>
-                  <input id="request-photos" type="file" accept="image/jpeg,image/png,image/webp,image/heic" multiple onChange={event => {
+                  <label htmlFor="request-photos"><b>Imagens do serviço</b><small>Toque para escolher fotos da galeria ou tirar uma foto. Até 5 imagens, com até 5 MB cada.</small></label>
+                  <input id="request-photos" type="file" accept="image/*" multiple onChange={event => {
                     const files = Array.from(event.target.files || [])
                     if (files.length > 5) { setRequestNotice('Você pode anexar no máximo 5 fotos.'); event.target.value = ''; return }
                     const invalid = files.find(file => !file.type.startsWith('image/') || file.size > 5 * 1024 * 1024)
