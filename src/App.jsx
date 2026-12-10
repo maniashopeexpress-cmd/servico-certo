@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { supabase } from './supabase'
 
 const featuredSaoPauloNeighborhoods = [
@@ -2010,6 +2010,26 @@ function ClientPortalDemo() {
  const [visitTime,setVisitTime]=useState('14:00')
  const [notice,setNotice]=useState('')
  const [finalPrice,setFinalPrice]=useState('220')
+ const skipPortalHistoryRef=useRef(false)
+ useEffect(()=>{
+  const initial={...(window.history.state||{}),__scPortalPage:page}
+  window.history.replaceState(initial,'',window.location.href)
+  const handlePortalPop=event=>{
+   if(typeof event.state?.__scPortalPage==='string'){
+    skipPortalHistoryRef.current=true
+    setPage(event.state.__scPortalPage)
+    setNotice('')
+    window.scrollTo(0,0)
+   }
+  }
+  window.addEventListener('popstate',handlePortalPop)
+  return ()=>window.removeEventListener('popstate',handlePortalPop)
+ },[])
+ useEffect(()=>{
+  if(skipPortalHistoryRef.current){skipPortalHistoryRef.current=false;return}
+  const state={...(window.history.state||{}),__scPortalPage:page}
+  window.history.pushState(state,'',window.location.href)
+ },[page])
  const [items,setItems]=useState([
   {id:1,name:'João Ferreira',rating:'4,9',reviews:42,price:180,kind:'Valor fechado',status:'Proposta recebida',date:'',time:'',client:false,pro:false,detail:'Instalação do chuveiro, revisão das conexões e teste de funcionamento.',phone:'Disponível após contratação'},
   {id:2,name:'Carlos Mendes',rating:'4,7',reviews:28,price:null,kind:'A avaliar após visita',status:'Proposta recebida',date:'',time:'',client:false,pro:false,detail:'Preciso verificar a instalação e a capacidade do circuito antes de fechar o preço.',phone:'Disponível após contratação'}
@@ -2118,7 +2138,47 @@ export default function App() {
   const [requestCode, setRequestCode] = useState('')
   const [requestBusy, setRequestBusy] = useState(false)
   const [requestNotice, setRequestNotice] = useState('')
-  const [clientRequest, setClientRequest] = useState(null)
+  const [clientRequest, setClientRequest] = useState(null) 
+
+  const skipAppHistoryRef = useRef(false)
+  const appHistorySnapshot = () => ({
+    __scApp: true,
+    currentPage,
+    authMode,
+    requestOpen,
+    requestStep,
+    selectedCategory,
+  })
+  useEffect(() => {
+    const initialState = { ...(window.history.state || {}), ...appHistorySnapshot() }
+    window.history.replaceState(initialState, '', window.location.href)
+    const handleAppPop = event => {
+      const state = event.state
+      if (!state?.__scApp) return
+      skipAppHistoryRef.current = true
+      setCurrentPage(state.currentPage || 'home')
+      setAuthMode(state.authMode ?? null)
+      setRequestOpen(Boolean(state.requestOpen))
+      setRequestStep(state.requestStep || 'details')
+      setSelectedCategory(state.selectedCategory ?? null)
+      setMessage('')
+      setMessageType('')
+      window.scrollTo(0, 0)
+    }
+    window.addEventListener('popstate', handleAppPop)
+    return () => window.removeEventListener('popstate', handleAppPop)
+  }, [])
+  useEffect(() => {
+    if (skipAppHistoryRef.current) {
+      skipAppHistoryRef.current = false
+      return
+    }
+    window.history.pushState(
+      { ...(window.history.state || {}), ...appHistorySnapshot() },
+      '',
+      window.location.href
+    )
+  }, [currentPage, authMode, requestOpen, requestStep, selectedCategory])
 
   function handleRequestPhotoSelection(event) {
     const files = Array.from(event.target.files || [])
