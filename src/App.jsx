@@ -2018,9 +2018,10 @@ function ClientPortalDemo() {
   window.history.replaceState(initial,'',window.location.href)
   const handlePortalPop=event=>{
    if(typeof event.state?.__scPortalPage==='string'){
-    skipPortalHistoryRef.current=true
-    lastPortalPageRef.current=event.state.__scPortalPage
-    setPage(event.state.__scPortalPage)
+    const nextPage=event.state.__scPortalPage
+    if(lastPortalPageRef.current!==nextPage)skipPortalHistoryRef.current=true
+    lastPortalPageRef.current=nextPage
+    setPage(nextPage)
     setNotice('')
     window.scrollTo(0,0)
    }
@@ -2163,8 +2164,10 @@ export default function App() {
     const handleAppPop = event => {
       const state = event.state
       if (!state?.__scApp) return
-      skipAppHistoryRef.current = true
-      lastAppHistoryRef.current = JSON.stringify({ __scApp: true, currentPage: state.currentPage || 'home', authMode: state.authMode ?? null, requestOpen: Boolean(state.requestOpen), requestStep: state.requestStep || 'details', selectedCategory: state.selectedCategory ?? null })
+      const targetSnapshot = { __scApp: true, currentPage: state.currentPage || 'home', authMode: state.authMode ?? null, requestOpen: Boolean(state.requestOpen), requestStep: state.requestStep || 'details', selectedCategory: state.selectedCategory ?? null }
+      const targetSerialized = JSON.stringify(targetSnapshot)
+      if (lastAppHistoryRef.current !== targetSerialized) skipAppHistoryRef.current = true
+      lastAppHistoryRef.current = targetSerialized
       setCurrentPage(state.currentPage || 'home')
       setAuthMode(state.authMode ?? null)
       setRequestOpen(Boolean(state.requestOpen))
