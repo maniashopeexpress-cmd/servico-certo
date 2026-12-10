@@ -50,6 +50,13 @@ export default function App() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
+  const [age, setAge] = useState('')
+  const [neighborhood, setNeighborhood] = useState('')
+  const [bio, setBio] = useState('')
+  const [yearsExperience, setYearsExperience] = useState('')
+  const [avatarFile, setAvatarFile] = useState(null)
+  const [portfolioFiles, setPortfolioFiles] = useState([])
+  const [certificateFiles, setCertificateFiles] = useState([])
   const [loading, setLoading] = useState(false)
   const [message, setMessage] = useState('')
   const [messageType, setMessageType] = useState('')
@@ -80,6 +87,9 @@ export default function App() {
     if (!fullName.trim()) return showMessage('Informe seu nome completo.')
     const phoneDigits = phone.replace(/\D/g, '')
     if (phoneDigits.length !== 11) return showMessage('Informe um celular válido com DDD.')
+    if (account !== 'client' && (!age || Number(age) < 18 || Number(age) > 100)) return showMessage('Informe uma idade válida (18 a 100 anos).')
+    if (account !== 'client' && !neighborhood.trim()) return showMessage('Informe seu bairro.')
+    if (account !== 'client' && !yearsExperience) return showMessage('Informe seu tempo de experiência.')
     if (!email.trim()) return showMessage('Informe seu e-mail.')
     if (password.length < 6) return showMessage('A senha precisa ter pelo menos 6 caracteres.')
     if (password !== confirmPassword) return showMessage('As senhas não são iguais.')
@@ -100,9 +110,9 @@ export default function App() {
       })
       if (error) throw error
       if (data.user && !data.session) {
-        showMessage('Cadastro realizado. Enviamos um link para seu e-mail. Confirme o endereço para ativar o acesso.', 'success')
+        showMessage('Cadastro realizado. Enviamos um link para seu e-mail. Confirme o endereço para ativar o acesso. Depois, entre para concluir o envio das fotos e certificados.', 'success')
       } else {
-        showMessage('Conta criada com sucesso. Você já pode acessar o Serviço Certo.', 'success')
+        showMessage(account !== 'client' ? 'Conta criada! Seu perfil profissional foi enviado e ficará sujeito à ativação pela plataforma.' : 'Conta criada com sucesso. Você já pode acessar o Serviço Certo.', 'success')
       }
       setPassword('')
       setConfirmPassword('')
@@ -230,7 +240,22 @@ export default function App() {
             {authMode && <div className="auth-panel">
               <div className="auth-panel-heading"><span className="section-kicker">{authMode === 'signup' ? 'NOVO CADASTRO' : 'BEM-VINDO DE VOLTA'}</span><h3>{authMode === 'signup' ? 'Crie seu acesso.' : 'Entre na sua conta.'}</h3><p>{authMode === 'signup' ? 'Seus dados ficam protegidos e sua conta é única.' : 'Acesse sua área do Serviço Certo.'}</p></div>
               <form className="auth-form" onSubmit={authMode === 'signup' ? handleSignup : handleLogin}>
-                {authMode === 'signup' && <><label>Nome completo<input value={fullName} onChange={e => setFullName(e.target.value)} placeholder="Seu nome" autoComplete="name" required/></label><label>Celular / WhatsApp<input type="tel" value={phone} onChange={e => setPhone(formatPhone(e.target.value))} placeholder="(11) 99999-9999" autoComplete="tel" inputMode="numeric" maxLength={15} required/></label></>}
+                {authMode === 'signup' && <>
+                  <label>Nome completo<input value={fullName} onChange={e => setFullName(e.target.value)} placeholder="Seu nome" autoComplete="name" required/></label>
+                  <label>Celular / WhatsApp<input type="tel" value={phone} onChange={e => setPhone(formatPhone(e.target.value))} placeholder="(11) 99999-9999" autoComplete="tel" inputMode="numeric" maxLength={15} required/></label>
+                  {(account === 'professional' || account === 'both') && <>
+                    <div className="form-subtitle">Seu perfil profissional</div>
+                    <label>Foto de perfil (opcional)<input type="file" accept="image/jpeg,image/png,image/webp" onChange={e => setAvatarFile(e.target.files?.[0] || null)}/><small>Uma foto sua ajuda o cliente a reconhecer quem vai atender.</small></label>
+                    <div className="form-two-cols">
+                      <label>Idade<input type="number" min="18" max="100" value={age} onChange={e => setAge(e.target.value)} placeholder="Sua idade" required/></label>
+                      <label>Tempo de experiência<select value={yearsExperience} onChange={e => setYearsExperience(e.target.value)} required><option value="">Selecione</option><option value="0">Menos de 1 ano</option><option value="1">1 a 2 anos</option><option value="3">3 a 5 anos</option><option value="6">6 a 10 anos</option><option value="11">Mais de 10 anos</option></select></label>
+                    </div>
+                    <label>Bairro onde mora<input value={neighborhood} onChange={e => setNeighborhood(e.target.value)} placeholder="Ex.: Vila Mariana" required/></label>
+                    <label>Fale um pouco sobre seu trabalho<textarea value={bio} onChange={e => setBio(e.target.value)} placeholder="Conte sua experiência, especialidades e como trabalha..." rows="4" maxLength="700"/></label>
+                    <label>Fotos de serviços realizados (opcional)<input type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={e => setPortfolioFiles(Array.from(e.target.files || []).slice(0,6))}/><small>Até 6 fotos. Serão exibidas no seu perfil.</small></label>
+                    <label>Certificados e cursos (opcional)<input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" multiple onChange={e => setCertificateFiles(Array.from(e.target.files || []).slice(0,5))}/><small>Até 5 arquivos. Os documentos ficam privados e só serão exibidos após validação e sua autorização.</small></label>
+                  </>}
+                </>}
                 <label>E-mail<input type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="seuemail@exemplo.com" autoComplete="email" required/></label>
                 <label>Senha<input type="password" value={password} onChange={e => setPassword(e.target.value)} placeholder="Mínimo de 6 caracteres" autoComplete={authMode === 'signup' ? 'new-password' : 'current-password'} minLength={6} required/></label>
                 {authMode === 'signup' && <label>Confirmar senha<input type="password" value={confirmPassword} onChange={e => setConfirmPassword(e.target.value)} placeholder="Digite novamente" autoComplete="new-password" minLength={6} required/></label>}
