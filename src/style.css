@@ -820,3 +820,42 @@ html,body,.app-shell{background:#fff;color:#252a2b;color-scheme:light}
 .client-demo-client-score>strong{font:800 22px Manrope,sans-serif;color:#303833}
 .client-demo-client-score>strong span{font:600 14px Inter,sans-serif;color:#66716a}
 .client-demo-client-score>small{font-size:12px;color:#77817a;line-height:1.5}
+
+/* Projeto 2 — identidade clean mantendo fluxos, cadastro e componentes existentes */
+.site-header{height:70px;padding:0 clamp(18px,5vw,64px);gap:22px;background:#fff;border-bottom:1px solid #edf0ed;box-shadow:0 2px 14px rgba(25,40,31,.035)}
+.brand{font-size:23px;letter-spacing:-1.1px}.brand-mark{width:32px;height:32px;border-radius:10px}
+.header-actions{gap:10px}
+.clean-client-login,.clean-pro-login{min-height:40px;padding:0 16px;border:1px solid #e5eae5;border-radius:10px;background:#fff;color:#35443a;font:inherit;font-size:13px;font-weight:750;cursor:pointer}
+.clean-pro-login{background:#fff4ed;border-color:#f2d5c5;color:#b44d25}
+.clean-hero{max-width:1120px;margin:0 auto;padding:45px 28px 24px;display:grid;grid-template-columns:1fr .7fr;gap:35px;align-items:center}
+.clean-hero-copy{padding:10px 0}.clean-eyebrow{color:#c65a2c;font-size:11px;font-weight:850;letter-spacing:1.3px}
+.clean-hero h1{margin:13px 0;color:#29392f;font-size:clamp(34px,4.5vw,51px);line-height:1.06;letter-spacing:-2px}
+.clean-hero h1 em{color:#d56838;font-style:normal}.clean-hero-copy>p{max-width:430px;color:#69766d;font-size:15px;line-height:1.6}
+.clean-how-link{display:inline-flex;align-items:center;gap:8px;margin-top:8px;padding:0;border:0;background:none;color:#c65a2c;font-size:13px;font-weight:800;cursor:pointer}
+.clean-hero-art{min-height:170px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;border-radius:20px;background:linear-gradient(135deg,#fff5ee,#f4f7f2);color:#78847a;font-size:13px}
+.clean-art-icon{display:grid;place-items:center;width:86px;height:86px;border-radius:25px;background:#fff;color:#d56838;box-shadow:0 10px 30px #a8b5a522}
+.clean-categories{max-width:1120px;margin:0 auto;padding:22px 28px 34px}
+.clean-section-heading{margin-bottom:15px}.clean-section-heading h2{margin:7px 0 0;color:#29392f;font-size:23px;letter-spacing:-.8px}
+.clean-category-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.clean-category-card{display:flex;align-items:center;gap:12px;min-height:73px;padding:11px 14px;border:1px solid #e9eee9;border-radius:13px;background:#fff;text-align:left;cursor:pointer}
+.clean-category-icon{flex:0 0 42px;display:grid;place-items:center;width:42px;height:42px;border-radius:12px;background:#f7f8f5;color:#c65a2c}
+.clean-category-card>span:nth-child(2){display:flex;flex:1;min-width:0;flex-direction:column;gap:4px}.clean-category-card b{color:#35443a;font-size:13px}.clean-category-card small{color:#7d8880;font-size:11px}
+.clean-category-card>svg{color:#a2aaa4}.clean-bottom-cta{display:flex;align-items:center;justify-content:space-between;margin-top:15px;padding:13px 15px;border-radius:13px;background:#f7f8f5;color:#66736a;font-size:13px}
+.clean-bottom-cta button{display:flex;align-items:center;gap:7px;padding:10px 13px;border:0;border-radius:9px;background:#e96e37;color:#fff;font-size:12px;font-weight:800;cursor:pointer}
+.how-section{padding-top:34px;padding-bottom:38px}.how-intro h2{font-size:29px}
+.professional-invite{margin-top:0}
+.clean-mobile-nav{display:none}
+@media(max-width:760px){
+ .site-header{height:62px;padding:0 15px}.desktop-nav{display:none}.header-actions{margin-left:auto}
+ .clean-client-login,.clean-pro-login{min-height:36px;padding:0 11px;font-size:12px}
+ .clean-hero{display:flex;flex-direction:column;align-items:stretch;gap:15px;padding:28px 17px 14px}
+ .clean-hero h1{font-size:36px;letter-spacing:-1.6px;margin:9px 0}
+ .clean-hero-copy>p{font-size:14px}.clean-hero-art{min-height:110px;flex-direction:row;gap:12px;border-radius:14px}.clean-art-icon{width:58px;height:58px;border-radius:16px}.clean-art-icon svg{width:29px;height:29px}
+ .clean-categories{padding:15px 17px 25px}.clean-section-heading h2{font-size:20px}
+ .clean-category-grid{grid-template-columns:1fr;gap:8px}.clean-category-card{min-height:63px;padding:9px 11px}.clean-category-icon{width:38px;height:38px;flex-basis:38px}
+ .clean-bottom-cta{gap:10px}.clean-bottom-cta button{min-height:40px}
+ .how-section{padding:28px 17px}.how-steps{grid-template-columns:1fr;gap:12px}
+ .clean-mobile-nav{position:fixed;z-index:120;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(4,1fr);padding:7px 5px calc(7px + env(safe-area-inset-bottom));border-top:1px solid #e8ece8;background:rgba(255,255,255,.97);backdrop-filter:blur(12px)}
+ .clean-mobile-nav button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:47px;border:0;background:transparent;color:#647168;font-size:10px;font-weight:700}
+ .clean-mobile-nav button svg{color:#c65a2c}body{padding-bottom:68px}
+}
