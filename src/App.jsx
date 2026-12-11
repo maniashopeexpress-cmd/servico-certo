@@ -2909,7 +2909,7 @@ export default function App() {
         </section>}
       </main>
 
-      <footer className="site-footer"><div className="footer-main"><a className="brand footer-brand" href="#inicio"><span className="brand-mark"><Icon name="check" size={19}/></span><span>serviço<span className="brand-accent">certo</span></span></a><p>Conectando quem precisa a quem sabe fazer.</p>{currentPage !== 'client-demo' && }</div><div className="footer-bottom"><span>© 2026 Serviço Certo. Todos os direitos reservados.</span><span>Feito para facilitar a vida.</span></div></footer>
+      <footer className="site-footer"><div className="footer-main"><a className="brand footer-brand" href="#inicio"><span className="brand-mark"><Icon name="check" size={19}/></span><span>serviço<span className="brand-accent">certo</span></span></a><p>Conectando quem precisa a quem sabe fazer.</p></div><div className="footer-bottom"><span>© 2026 Serviço Certo. Todos os direitos reservados.</span><span>Feito para facilitar a vida.</span></div></footer>
 
       <nav className="mobile-nav clean-mobile-nav" aria-label="Navegação inferior"><button onClick={()=>{setCurrentPage('home');window.scrollTo(0,0)}}><Icon name="house" size={19}/>Início</button><button onClick={()=>document.getElementById('categorias')?.scrollIntoView({behavior:'smooth'})}><Icon name="grid-2x2" size={19}/>Serviços</button><button onClick={()=>openServiceRequest('')}><Icon name="clipboard-list" size={19}/>Orçamento</button><button onClick={()=>{setCurrentPage('professional');window.scrollTo(0,0)}}><Icon name="briefcase-business" size={19}/>Profissional</button></nav>
     </div>
