@@ -2777,8 +2777,8 @@ export default function App() {
                   <div className="request-field-title">Categoria selecionada</div>
                   {requestCategory ? <button type="button" className="request-selected-category" aria-expanded={requestCategoryExpanded} onClick={() => setRequestCategoryExpanded(value => !value)}>
                     <span><b>Você selecionou {requestCategory}</b><small>{services.find(s => s.name === requestCategory)?.description || 'Serviços desta categoria'}</small></span>
-                    <span>{requestCategoryExpanded ? 'Fechar' : 'Alterar'} <Icon name="chevron" size={16}/></span>
-                  </button> : <p className="request-category-hint">Escolha uma categoria para continuar.</p>}
+                    <span>{requestCategoryExpanded ? 'Fechar' : 'Alterar'} <Icon name="arrow" size={16}/></span>
+                  </button> : <button type="button" className="request-selected-category" onClick={() => setRequestCategoryExpanded(true)}><b>Escolher categoria</b><span>Selecionar <Icon name="arrow" size={16}/></span></button>}
                   {requestCategoryExpanded && <div className="request-category-change" role="list">
                     {services.filter(s => s.active).map(s => <button type="button" key={s.id} className={requestCategory === s.name ? 'selected' : ''} onClick={() => {setRequestCategory(s.name);setRequestCategoryExpanded(false)}}>
                       <b>{s.name}</b><small>{s.description}</small>
