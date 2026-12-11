@@ -940,3 +940,10 @@ html,body,.app-shell{background:#fff;color:#252a2b;color-scheme:light}
 .request-category-change b{font-size:13px}
 .request-category-change small,.request-category-hint{font-size:12px;line-height:1.4;color:#748078}
 @media(max-width:760px){.photo-category-card{aspect-ratio:1.18}.photo-category-name{font-size:14px}.photo-category-details{padding:10px}.photo-category-details p{font-size:13px}}
+
+
+/* Projeto 2 — profissão em faixa translúcida dentro da foto */
+.photo-category-card{position:relative;isolation:isolate}
+.photo-category-card::after{content:"";position:absolute;z-index:1;left:0;right:0;bottom:0;height:34%;background:linear-gradient(180deg,rgba(12,20,15,0),rgba(12,20,15,.76));pointer-events:none}
+.photo-category-name{position:absolute;z-index:2;left:0;right:0;bottom:0;margin:0;padding:13px 12px 11px;color:#fff;font-size:15px;line-height:1.2;font-weight:800;text-align:left;text-shadow:0 1px 3px rgba(0,0,0,.45)}
+@media(max-width:760px){.photo-category-name{padding:11px 10px 9px;font-size:14px}}
