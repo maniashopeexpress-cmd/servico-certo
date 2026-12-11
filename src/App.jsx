@@ -1876,12 +1876,12 @@ const saoPauloNeighborhoods = [
 
 const defaultServices = [
   { id: 1, name: 'Eletricista', description: 'Instalações, quadros, tomadas, iluminação e manutenção elétrica', active: true, symbol: 'bolt', image: 'https://images.unsplash.com/photo-1621905251189-08b45d6a269e?auto=format&fit=crop&w=900&q=85' },
-  { id: 2, name: 'Ar-condicionado', description: 'Instalação, limpeza, higienização e manutenção', active: true, symbol: 'snow', image: 'https://images.unsplash.com/photo-1631545806609-4b6e5a3a1b9b?auto=format&fit=crop&w=900&q=85' },
+  { id: 2, name: 'Ar-condicionado', description: 'Instalação, limpeza, higienização e manutenção', active: true, symbol: 'snow', image: 'https://www.kutayteknik.com/Themes/Kutayteknik/Content/images/klima_montaji_duvar.png' },
   { id: 3, name: 'Encanador', description: 'Torneiras, vazamentos, sifões, descargas e tubulações', active: true, symbol: 'drop', image: 'https://images.unsplash.com/photo-1607472586893-edb57bdc0e39?auto=format&fit=crop&w=900&q=85' },
   { id: 4, name: 'Pintor', description: 'Pintura residencial, retoques e acabamentos', active: true, symbol: 'paint', image: 'https://images.unsplash.com/photo-1562259949-e8e7689d7828?auto=format&fit=crop&w=900&q=85' },
   { id: 5, name: 'Marceneiro', description: 'Reparos, montagem, ajustes e móveis planejados', active: true, symbol: 'wood', image: 'https://images.unsplash.com/photo-1530124566582-a618bc2615dc?auto=format&fit=crop&w=900&q=85' },
   { id: 6, name: 'Carpinteiro', description: 'Reparos em portas, estruturas leves e peças de madeira não estruturais', active: true, symbol: 'hammer', image: 'https://images.unsplash.com/photo-1504148455328-c376907d081c?auto=format&fit=crop&w=900&q=85' },
-  { id: 7, name: 'Chaveiro', description: 'Fechaduras, abertura de portas e cópias de chaves', active: true, symbol: 'key', image: 'https://images.unsplash.com/photo-1581141849291-1125c7e6c2c5?auto=format&fit=crop&w=900&q=85' },
+  { id: 7, name: 'Chaveiro', description: 'Fechaduras, abertura de portas e cópias de chaves', active: true, symbol: 'key', image: 'https://www.abreportas.pt/images/abertura-portas-algarve.webp' },
   { id: 8, name: 'Vidraceiro', description: 'Box de banheiro, espelhos, vidros e portas', active: true, symbol: 'glass', image: 'https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=900&q=85' },
 ]
 
@@ -2838,8 +2838,8 @@ export default function App() {
               <div key={service.id} className={`photo-category-item ${expandedCategory === service.name ? 'is-expanded' : ''}`}>
                 <button type="button" className="photo-category-card" onClick={()=>setExpandedCategory(current => current === service.name ? '' : service.name)} aria-expanded={expandedCategory === service.name} aria-label={`Ver serviços de ${service.name}`}>
                   <img src={service.image} alt={`Profissional realizando serviço de ${service.name}`} loading="lazy"/>
+                  <span className="photo-category-name">{service.name}</span>
                 </button>
-                <h3 className="photo-category-name">{service.name}</h3>
                 {expandedCategory === service.name && <div className="photo-category-details">
                   <p>{service.description}</p>
                   <button type="button" onClick={()=>chooseCategory(service)}>Selecionar <Icon name="arrow" size={15}/></button>
