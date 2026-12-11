@@ -1875,14 +1875,14 @@ const saoPauloNeighborhoods = [
 ]
 
 const defaultServices = [
-  { id: 1, name: 'Eletricista', description: 'Instalações, quadros, tomadas, iluminação e manutenção elétrica', active: true, symbol: 'bolt', image: 'https://images.unsplash.com/photo-1621905251189-08b45d6a269e?auto=format&fit=crop&w=640&q=65&fm=webp' },
-  { id: 2, name: 'Ar-condicionado', description: 'Instalação, limpeza, higienização e manutenção', active: true, symbol: 'snow', image: 'https://refrimaq.org/wp-content/uploads/2025/06/instalacao-tecnico-ar-condicionado-split-nivelado-1024x683.webp' },
-  { id: 3, name: 'Encanador', description: 'Torneiras, vazamentos, sifões, descargas e tubulações', active: true, symbol: 'drop', image: 'https://images.unsplash.com/photo-1607472586893-edb57bdc0e39?auto=format&fit=crop&w=640&q=65&fm=webp' },
-  { id: 4, name: 'Pintor', description: 'Pintura residencial, retoques e acabamentos', active: true, symbol: 'paint', image: 'https://images.unsplash.com/photo-1562259949-e8e7689d7828?auto=format&fit=crop&w=640&q=65&fm=webp' },
-  { id: 5, name: 'Marceneiro', description: 'Móveis planejados, montagem, ajustes, reparos em portas e peças de madeira, além de serviços de carpintaria', active: true, symbol: 'wood', image: 'https://images.weserv.nl/?url=static.asianpaints.com%2Fcontent%2Fdam%2Fasianpaintsbeautifulhomes%2Fblogs%2Ffitted-wardrobe-design%2Fbuilt-in-wardrobe-designs.jpg&w=800&q=75&output=webp' },
-  { id: 6, name: 'Pedreiro', description: 'Pequenos reparos de alvenaria, reboco, assentamento de pisos e revestimentos e manutenção residencial', active: true, symbol: 'hammer', image: 'https://images.unsplash.com/photo-1503387762-592deb58ef4e?auto=format&fit=crop&w=640&q=65&fm=webp' },
-  { id: 7, name: 'Chaveiro', description: 'Fechaduras, abertura de portas e cópias de chaves', active: true, symbol: 'key', image: 'https://www.abreportas.pt/images/abertura-portas-algarve.webp' },
-  { id: 8, name: 'Vidraceiro', description: 'Box de banheiro, espelhos, vidros e portas', active: true, symbol: 'glass', image: 'https://static.wixstatic.com/media/b16e48_f5fa79baa9824b5292669bbe24dab72d~mv2.jpg/v1/fill/w_569%2Ch_431%2Cal_c%2Cq_80%2Cusm_0.66_1.00_0.01%2Cenc_avif%2Cquality_auto/OPUS_Sliding_Door_edited.jpg' },
+  { id: 1, name: 'Eletricista', description: 'Instalações, quadros, tomadas, iluminação e manutenção elétrica', active: true, symbol: 'bolt', image: '/images/categories/eletricista.svg' },
+  { id: 2, name: 'Ar-condicionado', description: 'Instalação, limpeza, higienização e manutenção', active: true, symbol: 'snow', image: '/images/categories/ar-condicionado.svg' },
+  { id: 3, name: 'Encanador', description: 'Torneiras, vazamentos, sifões, descargas e tubulações', active: true, symbol: 'drop', image: '/images/categories/encanador.svg' },
+  { id: 4, name: 'Pintor', description: 'Pintura residencial, retoques e acabamentos', active: true, symbol: 'paint', image: '/images/categories/pintor.svg' },
+  { id: 5, name: 'Marceneiro', description: 'Móveis planejados, montagem, ajustes, reparos em portas e peças de madeira, além de serviços de carpintaria', active: true, symbol: 'wood', image: '/images/categories/marceneiro.svg' },
+  { id: 6, name: 'Pedreiro', description: 'Pequenos reparos de alvenaria, reboco, assentamento de pisos e revestimentos e manutenção residencial', active: true, symbol: 'hammer', image: '/images/categories/pedreiro.svg' },
+  { id: 7, name: 'Chaveiro', description: 'Fechaduras, abertura de portas e cópias de chaves', active: true, symbol: 'key', image: '/images/categories/chaveiro.svg' },
+  { id: 8, name: 'Vidraceiro', description: 'Box de banheiro, espelhos, vidros e portas', active: true, symbol: 'glass', image: '/images/categories/vidraceiro.svg' },
 ]
 
 function Icon({ name, size = 22, strokeWidth = 1.7 }) {
