@@ -1875,14 +1875,14 @@ const saoPauloNeighborhoods = [
 ]
 
 const defaultServices = [
-  { id: 1, name: 'Eletricista', description: 'Instalações, reparos e segurança elétrica', active: true, symbol: 'bolt' },
-  { id: 2, name: 'Ar-condicionado Split', description: 'Instalação e manutenção de climatização', active: true, symbol: 'snow' },
-  { id: 3, name: 'Encanador', description: 'Reparos hidráulicos e instalações', active: false, symbol: 'drop' },
-  { id: 4, name: 'Pintor', description: 'Pintura e acabamento residencial', active: false, symbol: 'paint' },
-  { id: 5, name: 'Marceneiro', description: 'Móveis, ajustes e reparos', active: false, symbol: 'wood' },
-  { id: 6, name: 'Carpinteiro', description: 'Serviços e reparos em madeira', active: false, symbol: 'hammer' },
-  { id: 7, name: 'Chaveiro', description: 'Fechaduras e segurança', active: false, symbol: 'key' },
-  { id: 8, name: 'Vidraceiro', description: 'Vidros, box e espelhos', active: false, symbol: 'glass' },
+  { id: 1, name: 'Eletricista', description: 'Instalações, reparos e segurança elétrica', active: true, symbol: 'bolt', image: 'https://images.unsplash.com/photo-1621905251189-08b45d6a269e?auto=format&fit=crop&w=900&q=85' },
+  { id: 2, name: 'Ar-condicionado', description: 'Instalação e manutenção de climatização', active: true, symbol: 'snow', image: 'https://images.unsplash.com/photo-1631545806609-4b6e5a3a1b9b?auto=format&fit=crop&w=900&q=85' },
+  { id: 3, name: 'Encanador', description: 'Reparos hidráulicos e instalações', active: true, symbol: 'drop', image: 'https://images.unsplash.com/photo-1607472586893-edb57bdc0e39?auto=format&fit=crop&w=900&q=85' },
+  { id: 4, name: 'Pintor', description: 'Pintura e acabamento residencial', active: true, symbol: 'paint', image: 'https://images.unsplash.com/photo-1562259949-e8e7689d7828?auto=format&fit=crop&w=900&q=85' },
+  { id: 5, name: 'Marceneiro', description: 'Móveis, ajustes e reparos', active: true, symbol: 'wood', image: 'https://images.unsplash.com/photo- woodworking?auto=format&fit=crop&w=900&q=85' },
+  { id: 6, name: 'Carpinteiro', description: 'Serviços e reparos em madeira', active: true, symbol: 'hammer', image: 'https://images.unsplash.com/photo-1504148455328-c376907d081c?auto=format&fit=crop&w=900&q=85' },
+  { id: 7, name: 'Chaveiro', description: 'Fechaduras e segurança', active: true, symbol: 'key', image: 'https://images.unsplash.com/photo-1581141849291-1125c7e6c2c5?auto=format&fit=crop&w=900&q=85' },
+  { id: 8, name: 'Vidraceiro', description: 'Vidros, box e espelhos', active: true, symbol: 'glass', image: 'https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=900&q=85' },
 ]
 
 function Icon({ name, size = 22, strokeWidth = 1.7 }) {
@@ -2819,6 +2819,22 @@ export default function App() {
           </section>
         </div>}
 
+        <section className="clean-categories" id="categorias">
+          <div className="clean-section-heading"><div><span className="clean-eyebrow">NOSSAS ESPECIALIDADES</span><h2>O que você precisa?</h2></div></div>
+          <div className="photo-category-grid">
+            {services.filter(service=>service.active).slice(0,8).map(service=>(
+              <button key={service.id} className="photo-category-card" onClick={()=>chooseCategory(service)} aria-label={`Ver profissionais de ${service.name}`}>
+                <img src={service.image} alt={`Serviços de ${service.name}`} loading="lazy"/>
+                <span className="photo-category-shade"></span>
+                <span className="photo-category-label"><b>{service.name}</b><small>{service.description}</small></span>
+                <span className="photo-category-arrow"><Icon name="arrow" size={18}/></span>
+              </button>
+            ))}
+          </div>
+          <div className="clean-bottom-cta"><span>Precisa de um serviço?</span><button onClick={()=>openServiceRequest('')}>Pedir orçamento <Icon name="arrow" size={16}/></button></div>
+        </section>
+
+
         <section className="how-section" id="como-funciona">
           <div className="how-intro"><h2>Resolver ficou <em>mais fácil.</em></h2><p>Da primeira mensagem até a avaliação, tudo organizado para você ter mais clareza em cada etapa.</p></div>
           <div className="how-steps">
@@ -2832,19 +2848,6 @@ export default function App() {
           <div><Icon name="shield" size={21}/><span><b>Mais transparência</b><small>Histórico da conversa e proposta</small></span></div>
           <div><Icon name="chat" size={21}/><span><b>Tudo em um só lugar</b><small>Converse sem sair da plataforma</small></span></div>
           <div><Icon name="star" size={21}/><span><b>Reputação que importa</b><small>Avaliações após o serviço</small></span></div>
-        </section>
-
-        <section className="clean-categories" id="categorias">
-          <div className="clean-section-heading"><div><span className="clean-eyebrow">NOSSAS ESPECIALIDADES</span><h2>O que você precisa?</h2></div></div>
-          <div className="clean-category-grid">
-            {services.filter(service=>service.active).slice(0,8).map(service=>(
-              <button key={service.id} className="clean-category-card" onClick={()=>chooseCategory(service)}>
-                <span className="clean-category-icon"><Icon name={service.symbol} size={22}/></span>
-                <span><b>{service.name}</b><small>{service.description}</small></span><Icon name="chevron-right" size={18}/>
-              </button>
-            ))}
-          </div>
-          <div className="clean-bottom-cta"><span>Precisa de um serviço?</span><button onClick={()=>openServiceRequest('')}>Pedir orçamento <Icon name="arrow" size={16}/></button></div>
         </section>
 
         <section className="professional-invite"><span>É profissional?</span><button onClick={() => {setCurrentPage('professional');window.scrollTo(0,0)}}>Conheça a área para profissionais <Icon name="arrow" size={17}/></button></section>
