@@ -2142,6 +2142,8 @@ export default function App() {
   const [requestOpen, setRequestOpen] = useState(false)
   const [requestStep, setRequestStep] = useState('details')
   const [requestCategory, setRequestCategory] = useState('')
+  const [expandedCategory, setExpandedCategory] = useState('')
+  const [requestCategoryExpanded, setRequestCategoryExpanded] = useState(false)
   const [requestDescription, setRequestDescription] = useState('')
   const [requestName, setRequestName] = useState('')
   const [requestEmail, setRequestEmail] = useState('')
@@ -2772,14 +2774,16 @@ export default function App() {
               <p className="request-intro">Preencha seus dados para continuar.</p>
               <form className="request-form" autoComplete="off" onSubmit={submitServiceRequest}>
                 <div className="request-category-field">
-                  <div className="request-field-title">Qual serviço você precisa? <span>Escolha uma opção</span></div>
-                  <div className="request-category-scroll" role="radiogroup" aria-label="Categorias de serviço">
-                    {services.filter(s => s.active).map(s => (
-                      <button type="button" key={s.id} role="radio" aria-checked={requestCategory === s.name} className={requestCategory === s.name ? 'request-category-option selected' : 'request-category-option'} onClick={() => setRequestCategory(s.name)}>
-                        <span>{s.name}</span><small>{s.description}</small>{requestCategory === s.name && <Icon name="check" size={18}/>}
-                      </button>
-                    ))}
-                  </div>
+                  <div className="request-field-title">Categoria selecionada</div>
+                  {requestCategory ? <button type="button" className="request-selected-category" aria-expanded={requestCategoryExpanded} onClick={() => setRequestCategoryExpanded(value => !value)}>
+                    <span><b>Você selecionou {requestCategory}</b><small>{services.find(s => s.name === requestCategory)?.description || 'Serviços desta categoria'}</small></span>
+                    <span>{requestCategoryExpanded ? 'Fechar' : 'Alterar'} <Icon name="chevron" size={16}/></span>
+                  </button> : <p className="request-category-hint">Escolha uma categoria para continuar.</p>}
+                  {requestCategoryExpanded && <div className="request-category-change" role="list">
+                    {services.filter(s => s.active).map(s => <button type="button" key={s.id} className={requestCategory === s.name ? 'selected' : ''} onClick={() => {setRequestCategory(s.name);setRequestCategoryExpanded(false)}}>
+                      <b>{s.name}</b><small>{s.description}</small>
+                    </button>)}
+                  </div>}
                 </div>
                 <label>Descreva o serviço <span>Obrigatório</span>
                   <textarea value={requestDescription} onChange={e => setRequestDescription(e.target.value)} placeholder="Ex.: preciso instalar um chuveiro ou verificar uma tomada..." rows="4" maxLength="1200" required/>
@@ -2831,12 +2835,16 @@ export default function App() {
           <div className="clean-section-heading"><div><span className="clean-eyebrow">ESCOLHA UMA CATEGORIA</span><h2>Selecione o que você precisa</h2></div></div>
           <div className="photo-category-grid">
             {services.filter(service=>service.active).slice(0,8).map(service=>(
-              <button key={service.id} className="photo-category-card" onClick={()=>chooseCategory(service)} aria-label={`Ver profissionais de ${service.name}`}>
-                <img src={service.image} alt={`Serviços de ${service.name}`} loading="lazy"/>
-                <span className="photo-category-shade"></span>
-                <span className="photo-category-label"><b>{service.name}</b><small>{service.description}</small></span>
-                <span className="photo-category-arrow"><Icon name="arrow" size={18}/></span>
-              </button>
+              <div key={service.id} className={`photo-category-item ${expandedCategory === service.name ? 'is-expanded' : ''}`}>
+                <button type="button" className="photo-category-card" onClick={()=>setExpandedCategory(current => current === service.name ? '' : service.name)} aria-expanded={expandedCategory === service.name} aria-label={`Ver serviços de ${service.name}`}>
+                  <img src={service.image} alt={`Profissional realizando serviço de ${service.name}`} loading="lazy"/>
+                </button>
+                <h3 className="photo-category-name">{service.name}</h3>
+                {expandedCategory === service.name && <div className="photo-category-details">
+                  <p>{service.description}</p>
+                  <button type="button" onClick={()=>chooseCategory(service)}>Selecionar <Icon name="arrow" size={15}/></button>
+                </div>}
+              </div>
             ))}
           </div>
           <div className="clean-bottom-cta clean-bottom-cta-centered"><button onClick={()=>openServiceRequest('')}>Solicitar orçamento <Icon name="arrow" size={16}/></button></div>
