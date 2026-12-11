@@ -2706,7 +2706,8 @@ export default function App() {
         </nav>
         <div className="header-actions">
           {isAdmin && <button className="nav-link" onClick={() => { setCurrentPage('admin'); loadAdminRequests(); window.scrollTo(0,0) }}>Administração</button>}
-          <button className="client-demo-shortcut" onClick={() => {setCurrentPage('client-demo');window.scrollTo(0,0)}}>Portal do cliente · Teste</button><button className="header-cta" onClick={() => openAuth('login')}>Entrar <Icon name="arrow" size={16}/></button>
+          <button className="clean-client-login" onClick={() => openAuth('login','client',null)}>Entrar</button>
+          <button className="clean-pro-login" onClick={() => {setCurrentPage('professional');window.scrollTo(0,0)}}>Sou profissional</button>
         </div>
       </header>
 
@@ -2744,15 +2745,14 @@ export default function App() {
             </article>)}
           </div>}
         </section> : currentPage === 'home' ? <>
-        <section className="hero-section">
-          <div className="hero-copy">
-            <div className="eyebrow"><span className="eyebrow-line"></span> CUIDADO COM A SUA CASA, DO JEITO CERTO</div>
-            <h1>O profissional certo.<br/><em>Sem complicação.</em></h1>
-            <p className="hero-description">Encontre profissionais para cuidar da sua casa. Compare, converse e combine tudo em um só lugar.</p>
-            {!requestOpen && <div className="hero-intent-actions">
-              <button onClick={() => openServiceRequest('')}>Preciso contratar um serviço <Icon name="arrow" size={18}/></button>
-            </div>}
+        <section className="clean-hero" id="inicio">
+          <div className="clean-hero-copy">
+            <span className="clean-eyebrow">SERVIÇOS PARA SUA CASA</span>
+            <h1>Encontre o profissional<br/><em>certo para você.</em></h1>
+            <p>Escolha uma especialidade, conheça profissionais e solicite seu orçamento.</p>
+            <button className="clean-how-link" onClick={()=>document.getElementById('como-funciona')?.scrollIntoView({behavior:'smooth'})}>Como funciona <Icon name="arrow-down" size={16}/></button>
           </div>
+          <div className="clean-hero-art"><div className="clean-art-icon"><Icon name="house" size={42}/></div><span>Seu próximo serviço começa aqui.</span></div>
         </section>
 
         {requestOpen && <div className="request-modal-backdrop" onClick={() => setRequestOpen(false)}>
@@ -2834,23 +2834,17 @@ export default function App() {
           <div><Icon name="star" size={21}/><span><b>Reputação que importa</b><small>Avaliações após o serviço</small></span></div>
         </section>
 
-        <section className="categories-section" id="categorias">
-          <div className="section-topline"><span className="section-kicker">ENCONTRE UM ESPECIALISTA</span><span className="section-index">01 / CATEGORIAS</span></div>
-          <div className="section-title-row">
-            <div><h2>O que sua casa <em>precisa hoje?</em></h2><p>Escolha uma especialidade e encontre quem entende do assunto.</p></div>
-            
-          </div>
-          <div className="category-grid">
-            {services.filter(service => service.active).map(service => (
-              <button key={service.id} className={`category-card ${service.active ? 'is-active' : 'is-coming'}`} onClick={() => chooseCategory(service)} disabled={!service.active}>
-                <span className="category-symbol"><Icon name={service.symbol} size={25}/></span>
-                <span className="category-copy"><strong>{service.name}</strong><small>{service.description}</small></span>
-                <span className="category-arrow">{service.active ? <Icon name="arrow" size={19}/> : 'Em breve'}</span>
-                {service.active && <span className="category-available">DISPONÍVEL</span>}
+        <section className="clean-categories" id="categorias">
+          <div className="clean-section-heading"><div><span className="clean-eyebrow">NOSSAS ESPECIALIDADES</span><h2>O que você precisa?</h2></div></div>
+          <div className="clean-category-grid">
+            {services.filter(service=>service.active).slice(0,8).map(service=>(
+              <button key={service.id} className="clean-category-card" onClick={()=>chooseCategory(service)}>
+                <span className="clean-category-icon"><Icon name={service.symbol} size={22}/></span>
+                <span><b>{service.name}</b><small>{service.description}</small></span><Icon name="chevron-right" size={18}/>
               </button>
             ))}
           </div>
-          <div className="categories-foot"><span>Estas são as especialidades disponíveis no lançamento.</span><span>Novas categorias serão incluídas quando estiverem prontas.</span></div>
+          <div className="clean-bottom-cta"><span>Precisa de um serviço?</span><button onClick={()=>openServiceRequest('')}>Pedir orçamento <Icon name="arrow" size={16}/></button></div>
         </section>
 
         <section className="professional-invite"><span>É profissional?</span><button onClick={() => {setCurrentPage('professional');window.scrollTo(0,0)}}>Conheça a área para profissionais <Icon name="arrow" size={17}/></button></section>
@@ -2913,7 +2907,7 @@ export default function App() {
 
       <footer className="site-footer"><div className="footer-main"><a className="brand footer-brand" href="#inicio"><span className="brand-mark"><Icon name="check" size={19}/></span><span>serviço<span className="brand-accent">certo</span></span></a><p>Conectando quem precisa a quem sabe fazer.</p>{currentPage !== 'client-demo' && <div className="footer-access-links"><button type="button" className="back-top footer-client-link" onClick={() => {setCurrentPage('home');openAuth('login','client',null);window.scrollTo(0,0)}}>Sou cliente →</button><button type="button" className="back-top footer-pro-link" onClick={() => {setCurrentPage('professional');window.scrollTo(0,0)}}>Sou profissional →</button></div>}</div><div className="footer-bottom"><span>© 2026 Serviço Certo. Todos os direitos reservados.</span><span>Feito para facilitar a vida.</span></div></footer>
 
-      <nav className="mobile-nav" aria-label="Navegação inferior"><button onClick={() => {setCurrentPage('home');window.scrollTo(0,0)}}><span>⌂</span>Início</button>{currentPage !== 'client-demo' && <button onClick={() => currentPage === 'home' ? document.getElementById('categorias')?.scrollIntoView({behavior:'smooth'}) : openAuth('signup','professional',null)}><Icon name="bolt" size={19}/>{currentPage === 'home' ? 'Serviços' : 'Cadastro'}</button>}<button onClick={() => {setCurrentPage('home');openAuth('login','client',null);window.scrollTo(0,0)}}><Icon name="user" size={19}/>Sou cliente</button></nav>
+      <nav className="mobile-nav clean-mobile-nav" aria-label="Navegação inferior"><button onClick={()=>{setCurrentPage('home');window.scrollTo(0,0)}}><Icon name="house" size={19}/>Início</button><button onClick={()=>document.getElementById('categorias')?.scrollIntoView({behavior:'smooth'})}><Icon name="grid-2x2" size={19}/>Serviços</button><button onClick={()=>openServiceRequest('')}><Icon name="clipboard-list" size={19}/>Orçamento</button><button onClick={()=>{setCurrentPage('professional');window.scrollTo(0,0)}}><Icon name="briefcase-business" size={19}/>Profissional</button></nav>
     </div>
   )
 }
