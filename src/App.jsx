@@ -1875,12 +1875,12 @@ const saoPauloNeighborhoods = [
 ]
 
 const defaultServices = [
-  { id: 1, name: 'Eletricista', description: 'Instalações, quadros, tomadas, iluminação e manutenção elétrica', active: true, symbol: 'bolt', image: 'https://images.unsplash.com/photo-1621905251189-08b45d6a269e?auto=format&fit=crop&w=900&q=85' },
-  { id: 2, name: 'Ar-condicionado', description: 'Instalação, limpeza, higienização e manutenção', active: true, symbol: 'snow', image: 'https://www.kutayteknik.com/Themes/Kutayteknik/Content/images/klima_montaji_duvar.png' },
-  { id: 3, name: 'Encanador', description: 'Torneiras, vazamentos, sifões, descargas e tubulações', active: true, symbol: 'drop', image: 'https://images.unsplash.com/photo-1607472586893-edb57bdc0e39?auto=format&fit=crop&w=900&q=85' },
-  { id: 4, name: 'Pintor', description: 'Pintura residencial, retoques e acabamentos', active: true, symbol: 'paint', image: 'https://images.unsplash.com/photo-1562259949-e8e7689d7828?auto=format&fit=crop&w=900&q=85' },
-  { id: 5, name: 'Marceneiro', description: 'Móveis planejados, montagem, ajustes, reparos em portas e peças de madeira, além de serviços de carpintaria', active: true, symbol: 'wood', image: 'https://static.asianpaints.com/content/dam/asianpaintsbeautifulhomes/blogs/fitted-wardrobe-design/built-in-wardrobe-designs.jpg' },
-  { id: 6, name: 'Pedreiro', description: 'Pequenos reparos de alvenaria, reboco, assentamento de pisos e revestimentos e manutenção residencial', active: true, symbol: 'hammer', image: 'https://images.unsplash.com/photo-1503387762-592deb58ef4e?auto=format&fit=crop&w=900&q=85' },
+  { id: 1, name: 'Eletricista', description: 'Instalações, quadros, tomadas, iluminação e manutenção elétrica', active: true, symbol: 'bolt', image: 'https://images.unsplash.com/photo-1621905251189-08b45d6a269e?auto=format&fit=crop&w=720&q=75' },
+  { id: 2, name: 'Ar-condicionado', description: 'Instalação, limpeza, higienização e manutenção', active: true, symbol: 'snow', image: 'https://images.weserv.nl/?url=www.kutayteknik.com%2FThemes%2FKutayteknik%2FContent%2Fimages%2Fklima_montaji_duvar.png&w=800&q=75&output=webp' },
+  { id: 3, name: 'Encanador', description: 'Torneiras, vazamentos, sifões, descargas e tubulações', active: true, symbol: 'drop', image: 'https://images.unsplash.com/photo-1607472586893-edb57bdc0e39?auto=format&fit=crop&w=720&q=75' },
+  { id: 4, name: 'Pintor', description: 'Pintura residencial, retoques e acabamentos', active: true, symbol: 'paint', image: 'https://images.unsplash.com/photo-1562259949-e8e7689d7828?auto=format&fit=crop&w=720&q=75' },
+  { id: 5, name: 'Marceneiro', description: 'Móveis planejados, montagem, ajustes, reparos em portas e peças de madeira, além de serviços de carpintaria', active: true, symbol: 'wood', image: 'https://images.weserv.nl/?url=static.asianpaints.com%2Fcontent%2Fdam%2Fasianpaintsbeautifulhomes%2Fblogs%2Ffitted-wardrobe-design%2Fbuilt-in-wardrobe-designs.jpg&w=800&q=75&output=webp' },
+  { id: 6, name: 'Pedreiro', description: 'Pequenos reparos de alvenaria, reboco, assentamento de pisos e revestimentos e manutenção residencial', active: true, symbol: 'hammer', image: 'https://images.unsplash.com/photo-1503387762-592deb58ef4e?auto=format&fit=crop&w=720&q=75' },
   { id: 7, name: 'Chaveiro', description: 'Fechaduras, abertura de portas e cópias de chaves', active: true, symbol: 'key', image: 'https://www.abreportas.pt/images/abertura-portas-algarve.webp' },
   { id: 8, name: 'Vidraceiro', description: 'Box de banheiro, espelhos, vidros e portas', active: true, symbol: 'glass', image: 'https://static.wixstatic.com/media/b16e48_f5fa79baa9824b5292669bbe24dab72d~mv2.jpg/v1/fill/w_569%2Ch_431%2Cal_c%2Cq_80%2Cusm_0.66_1.00_0.01%2Cenc_avif%2Cquality_auto/OPUS_Sliding_Door_edited.jpg' },
 ]
@@ -2834,10 +2834,10 @@ export default function App() {
         <section className="clean-categories" id="categorias">
           <div className="clean-section-heading"><div><span className="clean-eyebrow">ESCOLHA UMA CATEGORIA</span><h2>Selecione o que você precisa</h2></div></div>
           <div className="photo-category-grid">
-            {services.filter(service=>service.active).slice(0,8).map(service=>(
+            {services.filter(service=>service.active).slice(0,8).map((service,index)=>(
               <div key={service.id} className={`photo-category-item ${expandedCategory === service.name ? 'is-expanded' : ''}`}>
                 <button type="button" className="photo-category-card" onClick={()=>setExpandedCategory(current => current === service.name ? '' : service.name)} aria-expanded={expandedCategory === service.name} aria-label={`Ver serviços de ${service.name}`}>
-                  <img src={service.image} alt={`Profissional realizando serviço de ${service.name}`} loading="lazy"/>
+                  <img src={service.image} alt={`Profissional realizando serviço de ${service.name}`} loading={index === 0 ? "eager" : "lazy"} decoding="async" fetchPriority={index === 0 ? "high" : "auto"} width="800" height="600"/>
                   <span className="photo-category-name">{service.name}</span>
                 </button>
                 {expandedCategory === service.name && <div className="photo-category-details">
