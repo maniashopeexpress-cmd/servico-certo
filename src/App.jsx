@@ -1875,14 +1875,14 @@ const saoPauloNeighborhoods = [
 ]
 
 const defaultServices = [
-  { id: 1, name: 'Eletricista', description: 'Instalações, reparos e segurança elétrica', active: true, symbol: 'bolt', image: 'https://images.unsplash.com/photo-1621905251189-08b45d6a269e?auto=format&fit=crop&w=900&q=85' },
-  { id: 2, name: 'Ar-condicionado', description: 'Instalação e manutenção de climatização', active: true, symbol: 'snow', image: 'https://images.unsplash.com/photo-1631545806609-4b6e5a3a1b9b?auto=format&fit=crop&w=900&q=85' },
-  { id: 3, name: 'Encanador', description: 'Reparos hidráulicos e instalações', active: true, symbol: 'drop', image: 'https://images.unsplash.com/photo-1607472586893-edb57bdc0e39?auto=format&fit=crop&w=900&q=85' },
-  { id: 4, name: 'Pintor', description: 'Pintura e acabamento residencial', active: true, symbol: 'paint', image: 'https://images.unsplash.com/photo-1562259949-e8e7689d7828?auto=format&fit=crop&w=900&q=85' },
-  { id: 5, name: 'Marceneiro', description: 'Móveis, ajustes e reparos', active: true, symbol: 'wood', image: 'https://images.unsplash.com/photo-1530124566582-a618bc2615dc?auto=format&fit=crop&w=900&q=85' },
-  { id: 6, name: 'Carpinteiro', description: 'Serviços e reparos em madeira', active: true, symbol: 'hammer', image: 'https://images.unsplash.com/photo-1504148455328-c376907d081c?auto=format&fit=crop&w=900&q=85' },
-  { id: 7, name: 'Chaveiro', description: 'Fechaduras e segurança', active: true, symbol: 'key', image: 'https://images.unsplash.com/photo-1581141849291-1125c7e6c2c5?auto=format&fit=crop&w=900&q=85' },
-  { id: 8, name: 'Vidraceiro', description: 'Vidros, box e espelhos', active: true, symbol: 'glass', image: 'https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=900&q=85' },
+  { id: 1, name: 'Eletricista', description: 'Instalações, quadros, tomadas, iluminação e manutenção elétrica', active: true, symbol: 'bolt', image: 'https://images.unsplash.com/photo-1621905251189-08b45d6a269e?auto=format&fit=crop&w=900&q=85' },
+  { id: 2, name: 'Ar-condicionado', description: 'Instalação, limpeza, higienização e manutenção', active: true, symbol: 'snow', image: 'https://images.unsplash.com/photo-1631545806609-4b6e5a3a1b9b?auto=format&fit=crop&w=900&q=85' },
+  { id: 3, name: 'Encanador', description: 'Torneiras, vazamentos, sifões, descargas e tubulações', active: true, symbol: 'drop', image: 'https://images.unsplash.com/photo-1607472586893-edb57bdc0e39?auto=format&fit=crop&w=900&q=85' },
+  { id: 4, name: 'Pintor', description: 'Pintura residencial, retoques e acabamentos', active: true, symbol: 'paint', image: 'https://images.unsplash.com/photo-1562259949-e8e7689d7828?auto=format&fit=crop&w=900&q=85' },
+  { id: 5, name: 'Marceneiro', description: 'Reparos, montagem, ajustes e móveis planejados', active: true, symbol: 'wood', image: 'https://images.unsplash.com/photo-1530124566582-a618bc2615dc?auto=format&fit=crop&w=900&q=85' },
+  { id: 6, name: 'Carpinteiro', description: 'Reparos em portas, estruturas leves e peças de madeira não estruturais', active: true, symbol: 'hammer', image: 'https://images.unsplash.com/photo-1504148455328-c376907d081c?auto=format&fit=crop&w=900&q=85' },
+  { id: 7, name: 'Chaveiro', description: 'Fechaduras, abertura de portas e cópias de chaves', active: true, symbol: 'key', image: 'https://images.unsplash.com/photo-1581141849291-1125c7e6c2c5?auto=format&fit=crop&w=900&q=85' },
+  { id: 8, name: 'Vidraceiro', description: 'Box de banheiro, espelhos, vidros e portas', active: true, symbol: 'glass', image: 'https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=900&q=85' },
 ]
 
 function Icon({ name, size = 22, strokeWidth = 1.7 }) {
@@ -2352,20 +2352,23 @@ export default function App() {
   }
 
   function openServiceRequest(category = '') {
-    setRequestCategory(category)
-    setRequestWantsPhotos('')
-    setRequestPhotos([])
-    setRequestStep('details')
-    setRequestNotice('')
-    setRequestOpen(true)
+    const service = services.find(item => item.name === category) || selectedCategory || null
+    openAuth('signup', 'client', service)
+    window.scrollTo(0, 0)
   }
 
   useEffect(() => {
     let active = true
     async function loadServiceCategories() {
-      const { data, error } = await supabase.from('service_categories').select('id, name, launch_available, is_active').eq('is_active', true).eq('launch_available', true).order('name')
+      const { data, error } = await supabase.from('service_categories').select('id, name, launch_available, is_active').eq('is_active', true).order('name')
       if (error) { console.error('Não foi possível carregar as categorias:', error); return }
-      if (active && data) setServices(data.map(item => ({ id: item.id, name: item.name, description: item.id === 1 ? 'Instalações, reparos e segurança elétrica' : 'Instalação e manutenção de climatização', active: true, symbol: item.id === 1 ? 'bolt' : 'snow' })))
+      if (active && data) {
+        const normalize = value => (value || '').normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLocaleLowerCase('pt-BR').replace(/[^a-z0-9]/g, '')
+        setServices(defaultServices.map(service => {
+          const match = data.find(item => normalize(item.name) === normalize(service.name) || (service.id === 2 && normalize(item.name).includes('arcondicionado')))
+          return { ...service, id: match?.id ?? service.id, dbAvailable: Boolean(match), active: true }
+        }))
+      }
     }
     loadServiceCategories()
     return () => { active = false }
@@ -2561,7 +2564,8 @@ export default function App() {
 
   function chooseCategory(service) {
     if (!service.active) return
-    openServiceRequest(service.name)
+    openAuth('signup', 'client', service)
+    window.scrollTo(0, 0)
   }
 
   async function handleSignup(event) {
@@ -2584,6 +2588,7 @@ export default function App() {
     if (!email.trim()) return showMessage('Informe seu e-mail.')
     if (password.length < 6) return showMessage('A senha precisa ter pelo menos 6 caracteres.')
     if (password !== confirmPassword) return showMessage('As senhas não são iguais.')
+    if (account === 'client' && !selectedCategory) return showMessage('Escolha o serviço que você precisa.')
     if (account !== 'client' && !selectedCategory) return showMessage('Escolha uma categoria profissional.')
 
     setLoading(true)
@@ -2592,6 +2597,7 @@ export default function App() {
         full_name: fullName.trim(),
         phone: phoneDigits,
         account_type: account,
+        ...(account === 'client' && selectedCategory ? { service_interest: selectedCategory.name } : {}),
         ...(account !== 'client' ? {
           age: String(age),
           neighborhood: neighborhood.trim(),
@@ -2745,14 +2751,12 @@ export default function App() {
             </article>)}
           </div>}
         </section> : currentPage === 'home' ? <>
-        <section className="clean-hero" id="inicio">
+        <section className="clean-hero clean-hero-simple" id="inicio">
           <div className="clean-hero-copy">
-            <span className="clean-eyebrow">SERVIÇOS PARA SUA CASA</span>
-            <h1>Encontre o profissional<br/><em>certo para você.</em></h1>
-            <p>Escolha uma especialidade, conheça profissionais e solicite seu orçamento.</p>
-            <button className="clean-how-link" onClick={()=>document.getElementById('como-funciona')?.scrollIntoView({behavior:'smooth'})}>Como funciona <Icon name="arrow-down" size={16}/></button>
+            <span className="clean-eyebrow">SERVIÇO CERTO</span>
+            <h1>Unindo quem precisa<br/><em>a quem sabe fazer.</em></h1>
+            <p>Encontre profissionais para cuidar da sua casa com praticidade e confiança.</p>
           </div>
-          <div className="clean-hero-art"><div className="clean-art-icon"><Icon name="house" size={42}/></div><span>Seu próximo serviço começa aqui.</span></div>
         </section>
 
         {requestOpen && <div className="request-modal-backdrop" onClick={() => setRequestOpen(false)}>
@@ -2820,7 +2824,7 @@ export default function App() {
         </div>}
 
         <section className="clean-categories" id="categorias">
-          <div className="clean-section-heading"><div><span className="clean-eyebrow">NOSSAS ESPECIALIDADES</span><h2>O que você precisa?</h2></div></div>
+          <div className="clean-section-heading"><div><span className="clean-eyebrow">ESCOLHA UMA CATEGORIA</span><h2>Selecione o que você precisa</h2></div></div>
           <div className="photo-category-grid">
             {services.filter(service=>service.active).slice(0,8).map(service=>(
               <button key={service.id} className="photo-category-card" onClick={()=>chooseCategory(service)} aria-label={`Ver profissionais de ${service.name}`}>
@@ -2831,24 +2835,9 @@ export default function App() {
               </button>
             ))}
           </div>
-          <div className="clean-bottom-cta"><span>Precisa de um serviço?</span><button onClick={()=>openServiceRequest('')}>Pedir orçamento <Icon name="arrow" size={16}/></button></div>
+          <div className="clean-bottom-cta clean-bottom-cta-centered"><button onClick={()=>openServiceRequest('')}>Solicitar orçamento <Icon name="arrow" size={16}/></button></div>
         </section>
 
-
-        <section className="how-section" id="como-funciona">
-          <div className="how-intro"><h2>Resolver ficou <em>mais fácil.</em></h2><p>Da primeira mensagem até a avaliação, tudo organizado para você ter mais clareza em cada etapa.</p></div>
-          <div className="how-steps">
-            <article><img className="how-photo" src="https://images.unsplash.com/photo-1621905251189-08b45d6a269e?auto=format&fit=crop&w=700&q=80" alt="Profissional realizando manutenção elétrica"/><span className="how-number">01</span><div className="how-icon"><Icon name="bolt" size={23}/></div><h3>Encontre</h3><p>Escolha o serviço e encontre profissionais da especialidade.</p></article>
-            <article><img className="how-photo" src="https://images.unsplash.com/photo-1581092160562-40aa08e78837?auto=format&fit=crop&w=700&q=80" alt="Profissional técnico realizando manutenção em equipamento"/><span className="how-number">02</span><div className="how-icon"><Icon name="chat" size={23}/></div><h3>Converse</h3><p>Explique o que precisa, receba propostas e combine pelo chat.</p></article>
-            <article><img className="how-photo" src="https://images.unsplash.com/photo-1504307651254-35680f356dfd?auto=format&fit=crop&w=700&q=80" alt="Profissional trabalhando em serviço residencial"/><span className="how-number">03</span><div className="how-icon"><Icon name="star" size={23}/></div><h3>Avalie</h3><p>Depois do serviço concluído, registre sua experiência.</p></article>
-          </div>
-        </section>
-
-        <section className="trust-strip" aria-label="Benefícios">
-          <div><Icon name="shield" size={21}/><span><b>Mais transparência</b><small>Histórico da conversa e proposta</small></span></div>
-          <div><Icon name="chat" size={21}/><span><b>Tudo em um só lugar</b><small>Converse sem sair da plataforma</small></span></div>
-          <div><Icon name="star" size={21}/><span><b>Reputação que importa</b><small>Avaliações após o serviço</small></span></div>
-        </section>
 
         <section className="professional-invite"><span>É profissional?</span><button onClick={() => {setCurrentPage('professional');window.scrollTo(0,0)}}>Conheça a área para profissionais <Icon name="arrow" size={17}/></button></section>
 
@@ -2867,7 +2856,8 @@ export default function App() {
             <div className="auth-modal" role="dialog" aria-modal="true" aria-label={authMode === 'signup' ? 'Cadastro no Serviço Certo' : 'Entrar no Serviço Certo'} onClick={e => e.stopPropagation()}>
               <button className="auth-modal-close" aria-label="Fechar" onClick={() => {setAuthMode(null);setMessage('');setMessageType('')}}>×</button>
               <div className="auth-panel">
-              <div className="auth-panel-heading"><span className="section-kicker">{authMode === 'signup' ? 'NOVO CADASTRO' : 'BEM-VINDO DE VOLTA'}</span><h3>{authMode === 'signup' ? 'Crie seu acesso.' : 'Entre na sua conta.'}</h3><p>{authMode === 'signup' ? 'Seus dados ficam protegidos e sua conta é única.' : 'Acesse sua área do Serviço Certo.'}</p></div>
+              <div className="auth-panel-heading"><span className="section-kicker">{authMode === 'signup' ? 'COMO FUNCIONA' : 'BEM-VINDO DE VOLTA'}</span><h3>{authMode === 'signup' ? 'Seu serviço começa aqui.' : 'Entre na sua conta.'}</h3><p>{authMode === 'signup' ? 'Você escolhe o serviço, cria seu cadastro e profissionais da especialidade poderão entrar em contato para conversar e enviar um orçamento. Depois, vocês combinam os detalhes.' : 'Acesse sua área do Serviço Certo.'}</p></div>
+              {authMode === 'signup' && account === 'client' && !pendingVerification && <div className="signup-briefing"><b>É simples assim:</b><ol><li>Escolha o serviço que precisa.</li><li>Faça seu cadastro gratuito.</li><li>Receba contatos e propostas de profissionais.</li><li>Converse, combine e acompanhe tudo por aqui.</li></ol></div>}
               {pendingVerification ? <form className="auth-form" onSubmit={handleVerifyOtp}>
                 <div className="form-subtitle">CONFIRME SEU E-MAIL</div>
                 <p className="form-help">Enviamos um código de 6 dígitos para <b>{email}</b>. Confira também a caixa de spam.</p>
@@ -2878,9 +2868,13 @@ export default function App() {
                 {authMode === 'signup' && <>
                   <label>Nome<input value={fullName} onChange={e => setFullName(e.target.value)} placeholder="Seu nome" autoComplete="name" autoCapitalize="words" required/></label>
                   <label>Celular / WhatsApp<input type="tel" name="phone" value={phone} onChange={e => handleSignupPhoneChange(e.target.value)} placeholder="(11) 99999-9999" autoComplete="tel" inputMode="tel" maxLength={15} required aria-invalid={Boolean(phoneError)} aria-describedby="signup-phone-help"/></label>{phoneError && <small id="signup-phone-help" role="alert" style={{color:"var(--danger, #c62828)"}}>{phoneError}</small>}{!phoneError && <small id="signup-phone-help">Informe um celular com DDD, com 9 dígitos começando por 9.</small>}
+                  {account === 'client' && <>
+                    <div className="form-subtitle">Qual serviço você procura?</div>
+                    <label>Categoria de serviço<select value={selectedCategory?.name || ''} onChange={e => setSelectedCategory(services.find(s => s.name === e.target.value) || null)} required><option value="">Selecione uma opção</option>{services.filter(s => s.active).map(s => <option key={s.name} value={s.name}>{s.name}</option>)}</select></label>
+                  </>}
                   {(account === 'professional' || account === 'both') && <>
                     <div className="form-subtitle">Seu perfil profissional</div>
-                    <label>Profissão / especialidade<select value={selectedCategory?.id || ''} onChange={e => setSelectedCategory(services.find(s => s.active && s.id === Number(e.target.value)) || null)} required><option value="">Selecione sua especialidade</option>{services.filter(s => s.active).map(s => <option key={s.id} value={s.id}>{s.name}</option>)}</select></label>
+                    <label>Profissão / especialidade<select value={selectedCategory?.id || ''} onChange={e => setSelectedCategory(services.find(s => s.dbAvailable && s.id === Number(e.target.value)) || null)} required><option value="">Selecione sua especialidade</option>{services.filter(s => s.active && s.dbAvailable).map(s => <option key={s.id} value={s.id}>{s.name}</option>)}</select></label>
                     <div className="form-two-cols">
                       <label>Idade<input type="number" min="18" max="100" value={age} onChange={e => setAge(e.target.value)} placeholder="Sua idade" required/></label>
                       <label>Tempo de experiência<select value={yearsExperience} onChange={e => setYearsExperience(e.target.value)} required><option value="">Selecione</option><option value="0">Menos de 1 ano</option><option value="1">1 a 2 anos</option><option value="3">3 a 5 anos</option><option value="6">6 a 10 anos</option><option value="11">Mais de 10 anos</option></select></label>
