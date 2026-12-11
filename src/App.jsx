@@ -2119,6 +2119,7 @@ export default function App() {
   const [account, setAccount] = useState('client')
   const [authMode, setAuthMode] = useState(null)
   const [fullName, setFullName] = useState('')
+  const [referralCode, setReferralCode] = useState(() => new URLSearchParams(window.location.search).get('indique')?.trim().toUpperCase() || '')
   const [phone, setPhone] = useState('')
   const [phoneError, setPhoneError] = useState('')
   const [email, setEmail] = useState('')
@@ -2600,6 +2601,7 @@ export default function App() {
         full_name: fullName.trim(),
         phone: phoneDigits,
         account_type: account,
+        ...(referralCode.trim() ? { referral_code_entered: referralCode.trim().toUpperCase() } : {}),
         ...(account !== 'client' ? {
           age: String(age),
           neighborhood: neighborhood.trim(),
@@ -2879,6 +2881,7 @@ export default function App() {
                 {authMode === 'signup' && <>
                   <label>Nome<input value={fullName} onChange={e => setFullName(e.target.value)} placeholder="Seu nome" autoComplete="name" autoCapitalize="words" required/></label>
                   <label>Celular / WhatsApp<input type="tel" name="phone" value={phone} onChange={e => handleSignupPhoneChange(e.target.value)} placeholder="(11) 99999-9999" autoComplete="tel" inputMode="tel" maxLength={15} required aria-invalid={Boolean(phoneError)} aria-describedby="signup-phone-help"/></label>{phoneError && <small id="signup-phone-help" role="alert" style={{color:"var(--danger, #c62828)"}}>{phoneError}</small>}{!phoneError && <small id="signup-phone-help">Informe um celular com DDD, com 9 dígitos começando por 9.</small>}
+                  <label>Código de indicação (opcional)<input value={referralCode} onChange={e => setReferralCode(e.target.value.toUpperCase().replace(/[^A-Z0-9-]/g, "").slice(0, 24))} placeholder="Digite o código de quem indicou" autoCapitalize="characters" maxLength={24}/></label><small className="form-help">Se alguém compartilhou o Serviço Certo com você, informe o código recebido.</small>
                   {(account === 'professional' || account === 'both') && <>
                     <div className="form-subtitle">Seu perfil profissional</div>
                     <label>Profissão / especialidade<select value={selectedCategory?.id || ''} onChange={e => setSelectedCategory(services.find(s => s.dbAvailable && s.id === Number(e.target.value)) || null)} required><option value="">Selecione sua especialidade</option>{services.filter(s => s.active && s.dbAvailable).map(s => <option key={s.id} value={s.id}>{s.name}</option>)}</select></label>
