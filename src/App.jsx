@@ -2352,9 +2352,12 @@ export default function App() {
   }
 
   function openServiceRequest(category = '') {
-    const service = services.find(item => item.name === category) || selectedCategory || null
-    openAuth('signup', 'client', service)
-    window.scrollTo(0, 0)
+    setRequestCategory(category)
+    setRequestWantsPhotos('')
+    setRequestPhotos([])
+    setRequestStep('details')
+    setRequestNotice('')
+    setRequestOpen(true)
   }
 
   useEffect(() => {
@@ -2564,8 +2567,7 @@ export default function App() {
 
   function chooseCategory(service) {
     if (!service.active) return
-    openAuth('signup', 'client', service)
-    window.scrollTo(0, 0)
+    openServiceRequest(service.name)
   }
 
   async function handleSignup(event) {
@@ -2588,7 +2590,6 @@ export default function App() {
     if (!email.trim()) return showMessage('Informe seu e-mail.')
     if (password.length < 6) return showMessage('A senha precisa ter pelo menos 6 caracteres.')
     if (password !== confirmPassword) return showMessage('As senhas não são iguais.')
-    if (account === 'client' && !selectedCategory) return showMessage('Escolha o serviço que você precisa.')
     if (account !== 'client' && !selectedCategory) return showMessage('Escolha uma categoria profissional.')
 
     setLoading(true)
@@ -2597,7 +2598,6 @@ export default function App() {
         full_name: fullName.trim(),
         phone: phoneDigits,
         account_type: account,
-        ...(account === 'client' && selectedCategory ? { service_interest: selectedCategory.name } : {}),
         ...(account !== 'client' ? {
           age: String(age),
           neighborhood: neighborhood.trim(),
@@ -2763,9 +2763,13 @@ export default function App() {
           <section className="request-modal-client" id="solicitar-servico" aria-label="Solicitar um serviço" role="dialog" aria-modal="true" onClick={e => e.stopPropagation()}>
             <button type="button" className="request-close" onClick={() => setRequestOpen(false)} aria-label="Fechar solicitação">×</button>
             {requestStep === 'details' && <>
-              <span className="section-kicker">QUERO CONTRATAR</span>
-              <h2>Conte o que você precisa.</h2>
-              <p className="request-intro">Comece sua solicitação sem criar uma senha. Depois, confirme seu e-mail para continuar.</p>
+              <span className="section-kicker">SOLICITAR ORÇAMENTO</span>
+              <h2>Vamos encontrar o profissional certo.</h2>
+              <div className="request-briefing">
+                <b>Como funciona</b>
+                <p>Você escolhe a categoria e conta o que precisa. Sua solicitação será encaminhada para profissionais da especialidade, que poderão entrar em contato para conversar e enviar um orçamento. Depois, você combina os detalhes com quem preferir.</p>
+              </div>
+              <p className="request-intro">Preencha seus dados para continuar.</p>
               <form className="request-form" autoComplete="off" onSubmit={submitServiceRequest}>
                 <div className="request-category-field">
                   <div className="request-field-title">Qual serviço você precisa? <span>Escolha uma opção</span></div>
@@ -2856,8 +2860,7 @@ export default function App() {
             <div className="auth-modal" role="dialog" aria-modal="true" aria-label={authMode === 'signup' ? 'Cadastro no Serviço Certo' : 'Entrar no Serviço Certo'} onClick={e => e.stopPropagation()}>
               <button className="auth-modal-close" aria-label="Fechar" onClick={() => {setAuthMode(null);setMessage('');setMessageType('')}}>×</button>
               <div className="auth-panel">
-              <div className="auth-panel-heading"><span className="section-kicker">{authMode === 'signup' ? 'COMO FUNCIONA' : 'BEM-VINDO DE VOLTA'}</span><h3>{authMode === 'signup' ? 'Seu serviço começa aqui.' : 'Entre na sua conta.'}</h3><p>{authMode === 'signup' ? 'Você escolhe o serviço, cria seu cadastro e profissionais da especialidade poderão entrar em contato para conversar e enviar um orçamento. Depois, vocês combinam os detalhes.' : 'Acesse sua área do Serviço Certo.'}</p></div>
-              {authMode === 'signup' && account === 'client' && !pendingVerification && <div className="signup-briefing"><b>É simples assim:</b><ol><li>Escolha o serviço que precisa.</li><li>Faça seu cadastro gratuito.</li><li>Receba contatos e propostas de profissionais.</li><li>Converse, combine e acompanhe tudo por aqui.</li></ol></div>}
+              <div className="auth-panel-heading"><span className="section-kicker">{authMode === 'signup' ? 'NOVO CADASTRO' : 'BEM-VINDO DE VOLTA'}</span><h3>{authMode === 'signup' ? 'Crie seu acesso.' : 'Entre na sua conta.'}</h3><p>{authMode === 'signup' ? 'Seus dados ficam protegidos e sua conta é única.' : 'Acesse sua área do Serviço Certo.'}</p></div>
               {pendingVerification ? <form className="auth-form" onSubmit={handleVerifyOtp}>
                 <div className="form-subtitle">CONFIRME SEU E-MAIL</div>
                 <p className="form-help">Enviamos um código de 6 dígitos para <b>{email}</b>. Confira também a caixa de spam.</p>
@@ -2868,10 +2871,6 @@ export default function App() {
                 {authMode === 'signup' && <>
                   <label>Nome<input value={fullName} onChange={e => setFullName(e.target.value)} placeholder="Seu nome" autoComplete="name" autoCapitalize="words" required/></label>
                   <label>Celular / WhatsApp<input type="tel" name="phone" value={phone} onChange={e => handleSignupPhoneChange(e.target.value)} placeholder="(11) 99999-9999" autoComplete="tel" inputMode="tel" maxLength={15} required aria-invalid={Boolean(phoneError)} aria-describedby="signup-phone-help"/></label>{phoneError && <small id="signup-phone-help" role="alert" style={{color:"var(--danger, #c62828)"}}>{phoneError}</small>}{!phoneError && <small id="signup-phone-help">Informe um celular com DDD, com 9 dígitos começando por 9.</small>}
-                  {account === 'client' && <>
-                    <div className="form-subtitle">Qual serviço você procura?</div>
-                    <label>Categoria de serviço<select value={selectedCategory?.name || ''} onChange={e => setSelectedCategory(services.find(s => s.name === e.target.value) || null)} required><option value="">Selecione uma opção</option>{services.filter(s => s.active).map(s => <option key={s.name} value={s.name}>{s.name}</option>)}</select></label>
-                  </>}
                   {(account === 'professional' || account === 'both') && <>
                     <div className="form-subtitle">Seu perfil profissional</div>
                     <label>Profissão / especialidade<select value={selectedCategory?.id || ''} onChange={e => setSelectedCategory(services.find(s => s.dbAvailable && s.id === Number(e.target.value)) || null)} required><option value="">Selecione sua especialidade</option>{services.filter(s => s.active && s.dbAvailable).map(s => <option key={s.id} value={s.id}>{s.name}</option>)}</select></label>
