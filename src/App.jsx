@@ -1879,7 +1879,7 @@ const defaultServices = [
   { id: 2, name: 'Ar-condicionado', description: 'Instalação e manutenção de climatização', active: true, symbol: 'snow', image: 'https://images.unsplash.com/photo-1631545806609-4b6e5a3a1b9b?auto=format&fit=crop&w=900&q=85' },
   { id: 3, name: 'Encanador', description: 'Reparos hidráulicos e instalações', active: true, symbol: 'drop', image: 'https://images.unsplash.com/photo-1607472586893-edb57bdc0e39?auto=format&fit=crop&w=900&q=85' },
   { id: 4, name: 'Pintor', description: 'Pintura e acabamento residencial', active: true, symbol: 'paint', image: 'https://images.unsplash.com/photo-1562259949-e8e7689d7828?auto=format&fit=crop&w=900&q=85' },
-  { id: 5, name: 'Marceneiro', description: 'Móveis, ajustes e reparos', active: true, symbol: 'wood', image: 'https://images.unsplash.com/photo- woodworking?auto=format&fit=crop&w=900&q=85' },
+  { id: 5, name: 'Marceneiro', description: 'Móveis, ajustes e reparos', active: true, symbol: 'wood', image: 'https://images.unsplash.com/photo-1530124566582-a618bc2615dc?auto=format&fit=crop&w=900&q=85' },
   { id: 6, name: 'Carpinteiro', description: 'Serviços e reparos em madeira', active: true, symbol: 'hammer', image: 'https://images.unsplash.com/photo-1504148455328-c376907d081c?auto=format&fit=crop&w=900&q=85' },
   { id: 7, name: 'Chaveiro', description: 'Fechaduras e segurança', active: true, symbol: 'key', image: 'https://images.unsplash.com/photo-1581141849291-1125c7e6c2c5?auto=format&fit=crop&w=900&q=85' },
   { id: 8, name: 'Vidraceiro', description: 'Vidros, box e espelhos', active: true, symbol: 'glass', image: 'https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=900&q=85' },
