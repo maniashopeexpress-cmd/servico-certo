@@ -917,3 +917,26 @@ html,body,.app-shell{background:#fff;color:#252a2b;color-scheme:light}
  .request-briefing{padding:12px 13px}
  .request-briefing p{font-size:12px}
 }
+
+
+/* Ajuste de vitrine: foto limpa, título abaixo e detalhes em fluxo normal */
+.photo-category-grid{align-items:start}
+.photo-category-item{min-width:0;display:flex;flex-direction:column;gap:0}
+.photo-category-card{position:relative;display:block;width:100%;min-height:0;aspect-ratio:4/3;overflow:hidden;padding:0;border:0;border-radius:13px;background:#edf0ed;cursor:pointer;box-shadow:0 3px 12px #24362912}
+.photo-category-card>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0;transition:transform .25s ease}
+.photo-category-card:hover>img{transform:scale(1.035)}
+.photo-category-name{margin:9px 2px 0;color:#344238;font-size:15px;line-height:1.25;font-weight:800}
+.photo-category-details{display:grid;gap:10px;margin-top:9px;padding:12px;border:1px solid #e6ebe6;border-radius:11px;background:#f8faf8}
+.photo-category-details p{margin:0;color:#637067;font-size:13px;line-height:1.5}
+.photo-category-details button{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:38px;padding:8px 13px;border:0;border-radius:8px;background:#e96e37;color:#fff;font-size:13px;font-weight:800;cursor:pointer}
+.request-selected-category{width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 14px;border:1px solid #e5eae5;border-radius:10px;background:#f8faf8;text-align:left;color:#35443a;cursor:pointer}
+.request-selected-category>span:first-child{display:grid;gap:5px;min-width:0}
+.request-selected-category b{font-size:14px}
+.request-selected-category small{font-size:12px;line-height:1.4;color:#69766d}
+.request-selected-category>span:last-child{display:flex;align-items:center;gap:5px;white-space:nowrap;color:#c65a2c;font-size:12px;font-weight:800}
+.request-category-change{display:grid;gap:7px;margin-top:9px;max-height:260px;overflow:auto}
+.request-category-change button{display:grid;gap:4px;padding:10px 12px;border:1px solid #e5eae5;border-radius:9px;background:#fff;text-align:left;color:#35443a;cursor:pointer}
+.request-category-change button.selected{border-color:#e96e37;background:#fff8f4}
+.request-category-change b{font-size:13px}
+.request-category-change small,.request-category-hint{font-size:12px;line-height:1.4;color:#748078}
+@media(max-width:760px){.photo-category-card{aspect-ratio:1.18}.photo-category-name{font-size:14px}.photo-category-details{padding:10px}.photo-category-details p{font-size:13px}}
