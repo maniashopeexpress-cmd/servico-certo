@@ -2427,8 +2427,8 @@ export default function App() {
   }, [])
 
   function isValidCPF(value) {
-    const digits = String(value || '').replace(/\\D/g, '')
-    if (digits.length !== 11 || /^(\\d)\\1{10}$/.test(digits)) return false
+    const digits = String(value || '').replace(/\D/g, '')
+    if (digits.length !== 11 || /^(\\d)\1{10}$/.test(digits)) return false
     const calc = length => { let sum = 0; for (let i = 0; i < length; i++) sum += Number(digits[i]) * (length + 1 - i); const rest = (sum * 10) % 11; return rest === 10 ? 0 : rest }
     return calc(9) === Number(digits[9]) && calc(10) === Number(digits[10])
   }
@@ -2622,7 +2622,7 @@ export default function App() {
     if (phoneDigits.length !== 11) return showMessage('Informe um celular válido com DDD.')
     if (account !== 'client' && (!birthDate || new Date(birthDate) >= new Date() || (new Date().getFullYear() - new Date(birthDate).getFullYear()) < 18)) return showMessage('Informe uma data de nascimento válida. É necessário ter pelo menos 18 anos.')
     if (account !== 'client' && !isValidCPF(cpf)) return showMessage('CPF inválido. Confira os números informados.')
-    if (account !== 'client' && (!street.trim() || !addressNumber.trim() || !postalCode.replace(/\\D/g, ''))) return showMessage('Informe o endereço completo: rua, número e CEP.')
+    if (account !== 'client' && (!street.trim() || !addressNumber.trim() || !postalCode.replace(/\D/g, ''))) return showMessage('Informe o endereço completo: rua, número e CEP.')
     if (!termsAccepted) return showMessage('Para continuar, leia e aceite os Termos de Uso e a Política de Privacidade.')
     if (account !== 'client' && !neighborhood.trim()) return showMessage('Informe seu bairro.')
     if (account !== 'client' && !professionalNeighborhoodId) return showMessage('Selecione seu bairro na lista de sugestões.')
@@ -2643,8 +2643,8 @@ export default function App() {
         terms_version: '2026-12-11',
         ...(account !== 'client' ? {
           birth_date: birthDate,
-          cpf: cpf.replace(/\\D/g, ''),
-          address: { street: street.trim(), number: addressNumber.trim(), complement: addressComplement.trim(), postal_code: postalCode.replace(/\\D/g, ''), neighborhood: neighborhood.trim(), city: 'São Paulo', state: 'SP' },
+          cpf: cpf.replace(/\D/g, ''),
+          address: { street: street.trim(), number: addressNumber.trim(), complement: addressComplement.trim(), postal_code: postalCode.replace(/\D/g, ''), neighborhood: neighborhood.trim(), city: 'São Paulo', state: 'SP' },
           neighborhood: neighborhood.trim(),
           ...(professionalNeighborhoodId ? { neighborhood_id: String(professionalNeighborhoodId) } : {}),
           bio: bio.trim(),
@@ -2933,9 +2933,9 @@ export default function App() {
                     <div className="request-location-field"><label htmlFor="professional-neighborhood">Bairro onde mora</label><input id="professional-neighborhood" value={neighborhood} onChange={e => handleProfessionalNeighborhoodChange(e.target.value)} placeholder="Digite seu bairro" autoComplete="off" autoCapitalize="words" onBlur={handleProfessionalNeighborhoodBlur} required/>{professionalNeighborhoodSuggestions.length > 0 && <div className="request-location-suggestions" role="listbox" aria-label="Sugestões de bairros">{professionalNeighborhoodSuggestions.map(item => <button type="button" role="option" key={item.id} onMouseDown={e => e.preventDefault()} onClick={() => { setNeighborhood(item.name); setProfessionalNeighborhoodId(item.id); setProfessionalNeighborhoodSuggestions([]) }}>{item.name}</button>)}</div>}<small>Digite e selecione um bairro da lista para vincular seu perfil à região correta.</small></div>
                     <label>Fale um pouco sobre seu trabalho<textarea value={bio} onChange={e => setBio(e.target.value)} placeholder="Conte sua experiência, especialidades e como trabalha..." rows="4" maxLength="700"/></label>
                     <div className="form-subtitle">Documento e endereço</div>
-                    <label>CPF<input inputMode="numeric" value={cpf} onChange={e => setCpf(e.target.value.replace(/\\D/g,'').slice(0,11).replace(/(\\d{3})(\\d)/,'$1.$2').replace(/(\\d{3})\\.(\\d{3})(\\d)/,'$1.$2.$3').replace(/(\\d{3})\\.(\\d{3})\\.(\\d{3})(\\d{1,2})$/,'$1.$2.$3-$4'))} placeholder="000.000.000-00" maxLength={14} required/></label>
+                    <label>CPF<input inputMode="numeric" value={cpf} onChange={e => setCpf(e.target.value.replace(/\D/g,'').slice(0,11).replace(/(\\d{3})(\\d)/,'$1.$2').replace(/(\\d{3})\\.(\\d{3})(\\d)/,'$1.$2.$3').replace(/(\\d{3})\\.(\\d{3})\\.(\\d{3})(\\d{1,2})$/,'$1.$2.$3-$4'))} placeholder="000.000.000-00" maxLength={14} required/></label>
                     <label>Endereço (rua/avenida)<input value={street} onChange={e => setStreet(e.target.value)} autoComplete="street-address" placeholder="Nome da rua ou avenida" required/></label>
-                    <div className="form-two-cols"><label>Número<input value={addressNumber} onChange={e => setAddressNumber(e.target.value)} placeholder="Número" required/></label><label>CEP<input inputMode="numeric" value={postalCode} onChange={e => setPostalCode(e.target.value.replace(/\\D/g,'').slice(0,8).replace(/(\\d{5})(\\d)/,'$1-$2'))} placeholder="00000-000" maxLength={9} required/></label></div>
+                    <div className="form-two-cols"><label>Número<input value={addressNumber} onChange={e => setAddressNumber(e.target.value)} placeholder="Número" required/></label><label>CEP<input inputMode="numeric" value={postalCode} onChange={e => setPostalCode(e.target.value.replace(/\D/g,'').slice(0,8).replace(/(\\d{5})(\\d)/,'$1-$2'))} placeholder="00000-000" maxLength={9} required/></label></div>
                     <label>Complemento (opcional)<input value={addressComplement} onChange={e => setAddressComplement(e.target.value)} placeholder="Apto., bloco, casa..."/></label>
                     <div className="form-subtitle">Foto de perfil</div>
                     <label>Escolha ou tire uma foto<input type="file" accept="image/*" capture="user" onChange={handleAvatarChange}/></label>
