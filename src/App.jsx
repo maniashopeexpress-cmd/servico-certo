@@ -2127,6 +2127,14 @@ export default function App() {
   const [confirmPassword, setConfirmPassword] = useState('')
   const [pendingVerification, setPendingVerification] = useState(false)
   const [otp, setOtp] = useState('')
+  const [birthDate, setBirthDate] = useState('')
+  const [cpf, setCpf] = useState('')
+  const [street, setStreet] = useState('')
+  const [addressNumber, setAddressNumber] = useState('')
+  const [addressComplement, setAddressComplement] = useState('')
+  const [postalCode, setPostalCode] = useState('')
+  const [termsAccepted, setTermsAccepted] = useState(false)
+  const [avatarPreview, setAvatarPreview] = useState('')
   const [age, setAge] = useState('')
   const [neighborhood, setNeighborhood] = useState('')
   const [professionalNeighborhoodId, setProfessionalNeighborhoodId] = useState(null)
@@ -2418,6 +2426,32 @@ export default function App() {
     return () => { active = false }
   }, [])
 
+  function isValidCPF(value) {
+    const digits = String(value || '').replace(/\\D/g, '')
+    if (digits.length !== 11 || /^(\\d)\\1{10}$/.test(digits)) return false
+    const calc = length => { let sum = 0; for (let i = 0; i < length; i++) sum += Number(digits[i]) * (length + 1 - i); const rest = (sum * 10) % 11; return rest === 10 ? 0 : rest }
+    return calc(9) === Number(digits[9]) && calc(10) === Number(digits[10])
+  }
+
+  function handleAvatarChange(event) {
+    const file = event.target.files?.[0]
+    if (!file) return
+    if (!file.type.startsWith('image/')) return showMessage('Selecione uma imagem válida.')
+    if (file.size > 8 * 1024 * 1024) return showMessage('A foto deve ter no máximo 8 MB.')
+    const reader = new FileReader()
+    reader.onload = () => setAvatarPreview(String(reader.result || ''))
+    reader.readAsDataURL(file)
+  }
+
+  function handleProfessionalNeighborhoodBlur() {
+    window.setTimeout(() => {
+      if (!professionalNeighborhoodId) {
+        setNeighborhood('')
+        setProfessionalNeighborhoodSuggestions([])
+      }
+    }, 160)
+  }
+
   function handleProfessionalNeighborhoodChange(value) {
     setNeighborhood(value)
     setProfessionalNeighborhoodId(null)
@@ -2586,7 +2620,10 @@ export default function App() {
     setPhoneError('')
     const phoneDigits = getPhoneDigits(phone)
     if (phoneDigits.length !== 11) return showMessage('Informe um celular válido com DDD.')
-    if (account !== 'client' && (!age || Number(age) < 18 || Number(age) > 100)) return showMessage('Informe uma idade válida (18 a 100 anos).')
+    if (account !== 'client' && (!birthDate || new Date(birthDate) >= new Date() || (new Date().getFullYear() - new Date(birthDate).getFullYear()) < 18)) return showMessage('Informe uma data de nascimento válida. É necessário ter pelo menos 18 anos.')
+    if (account !== 'client' && !isValidCPF(cpf)) return showMessage('CPF inválido. Confira os números informados.')
+    if (account !== 'client' && (!street.trim() || !addressNumber.trim() || !postalCode.replace(/\\D/g, ''))) return showMessage('Informe o endereço completo: rua, número e CEP.')
+    if (!termsAccepted) return showMessage('Para continuar, leia e aceite os Termos de Uso e a Política de Privacidade.')
     if (account !== 'client' && !neighborhood.trim()) return showMessage('Informe seu bairro.')
     if (account !== 'client' && !professionalNeighborhoodId) return showMessage('Selecione seu bairro na lista de sugestões.')
     if (account !== 'client' && !yearsExperience) return showMessage('Informe seu tempo de experiência.')
@@ -2602,8 +2639,12 @@ export default function App() {
         phone: phoneDigits,
         account_type: account,
         ...(referralCode.trim() ? { referral_code_entered: referralCode.trim().toUpperCase() } : {}),
+        terms_accepted_at: new Date().toISOString(),
+        terms_version: '2026-12-11',
         ...(account !== 'client' ? {
-          age: String(age),
+          birth_date: birthDate,
+          cpf: cpf.replace(/\\D/g, ''),
+          address: { street: street.trim(), number: addressNumber.trim(), complement: addressComplement.trim(), postal_code: postalCode.replace(/\\D/g, ''), neighborhood: neighborhood.trim(), city: 'São Paulo', state: 'SP' },
           neighborhood: neighborhood.trim(),
           ...(professionalNeighborhoodId ? { neighborhood_id: String(professionalNeighborhoodId) } : {}),
           bio: bio.trim(),
@@ -2880,21 +2921,29 @@ export default function App() {
               </form> : <form className="auth-form" onSubmit={authMode === 'signup' ? handleSignup : handleLogin}>
                 {authMode === 'signup' && <>
                   <label>Nome<input value={fullName} onChange={e => setFullName(e.target.value)} placeholder="Seu nome" autoComplete="name" autoCapitalize="words" required/></label>
-                  <label>Celular / WhatsApp<input type="tel" name="phone" value={phone} onChange={e => handleSignupPhoneChange(e.target.value)} placeholder="(11) 99999-9999" autoComplete="tel" inputMode="tel" maxLength={15} required aria-invalid={Boolean(phoneError)} aria-describedby="signup-phone-help"/></label>{phoneError && <small id="signup-phone-help" role="alert" style={{color:"var(--danger, #c62828)"}}>{phoneError}</small>}{!phoneError && <small id="signup-phone-help">Informe um celular com DDD, com 9 dígitos começando por 9.</small>}
-                  <label>Código de indicação (opcional)<input value={referralCode} onChange={e => setReferralCode(e.target.value.toUpperCase().replace(/[^A-Z0-9-]/g, "").slice(0, 24))} placeholder="Digite o código de quem indicou" autoCapitalize="characters" maxLength={24}/></label><small className="form-help">Se alguém compartilhou o Serviço Certo com você, informe o código recebido.</small>
+                  <label>Celular / WhatsApp<input type="tel" name="phone" value={phone} onChange={e => handleSignupPhoneChange(e.target.value)} placeholder="(11) 99999-9999" autoComplete="tel" inputMode="tel" maxLength={15} required aria-invalid={Boolean(phoneError)}/></label>{phoneError && <small id="signup-phone-help" role="alert" style={{color:"var(--danger, #c62828)"}}>{phoneError}</small>}
+                  <label>Código de indicação (opcional)<input value={referralCode} onChange={e => setReferralCode(e.target.value.toUpperCase().replace(/[^A-Z0-9-]/g, "").slice(0, 24))} placeholder="Digite o código de quem indicou" autoCapitalize="characters" maxLength={24}/></label>
                   {(account === 'professional' || account === 'both') && <>
                     <div className="form-subtitle">Seu perfil profissional</div>
-                    <label>Profissão / especialidade<select value={selectedCategory?.id || ''} onChange={e => setSelectedCategory(services.find(s => s.dbAvailable && s.id === Number(e.target.value)) || null)} required><option value="">Selecione sua especialidade</option>{services.filter(s => s.active && s.dbAvailable).map(s => <option key={s.id} value={s.id}>{s.name}</option>)}</select></label>
+                    <label>Profissão / especialidade<select style={{colorScheme:'light',backgroundColor:'#fff',color:'#222'}} value={selectedCategory?.id || ''} onChange={e => setSelectedCategory(services.find(s => s.dbAvailable && s.id === Number(e.target.value)) || null)} required><option value="">Selecione sua especialidade</option>{services.filter(s => s.active && s.dbAvailable).map(s => <option key={s.id} value={s.id}>{s.name}</option>)}</select></label>
                     <div className="form-two-cols">
-                      <label>Idade<input type="number" min="18" max="100" value={age} onChange={e => setAge(e.target.value)} placeholder="Sua idade" required/></label>
-                      <label>Tempo de experiência<select value={yearsExperience} onChange={e => setYearsExperience(e.target.value)} required><option value="">Selecione</option><option value="0">Menos de 1 ano</option><option value="1">1 a 2 anos</option><option value="3">3 a 5 anos</option><option value="6">6 a 10 anos</option><option value="11">Mais de 10 anos</option></select></label>
+                      <label>Data de nascimento<input type="date" value={birthDate} onChange={e => setBirthDate(e.target.value)} max={new Date().toISOString().slice(0,10)} required/></label>
+                      <label>Tempo de experiência<select style={{colorScheme:'light',backgroundColor:'#fff',color:'#222'}} value={yearsExperience} onChange={e => setYearsExperience(e.target.value)} required><option value="">Selecione</option><option value="0">Menos de 1 ano</option><option value="1">1 a 2 anos</option><option value="3">3 a 5 anos</option><option value="6">6 a 10 anos</option><option value="11">Mais de 10 anos</option></select></label>
                     </div>
-                    <div className="request-location-field"><label htmlFor="professional-neighborhood">Bairro onde mora</label><input id="professional-neighborhood" value={neighborhood} onChange={e => handleProfessionalNeighborhoodChange(e.target.value)} placeholder="Digite seu bairro" autoComplete="off" autoCapitalize="words" required/>{professionalNeighborhoodSuggestions.length > 0 && <div className="request-location-suggestions" role="listbox" aria-label="Sugestões de bairros">{professionalNeighborhoodSuggestions.map(item => <button type="button" role="option" key={item.id} onMouseDown={e => e.preventDefault()} onClick={() => { setNeighborhood(item.name); setProfessionalNeighborhoodId(item.id); setProfessionalNeighborhoodSuggestions([]) }}>{item.name}</button>)}</div>}<small>Digite e selecione um bairro da lista para vincular seu perfil à região correta.</small></div>
+                    <div className="request-location-field"><label htmlFor="professional-neighborhood">Bairro onde mora</label><input id="professional-neighborhood" value={neighborhood} onChange={e => handleProfessionalNeighborhoodChange(e.target.value)} placeholder="Digite seu bairro" autoComplete="off" autoCapitalize="words" onBlur={handleProfessionalNeighborhoodBlur} required/>{professionalNeighborhoodSuggestions.length > 0 && <div className="request-location-suggestions" role="listbox" aria-label="Sugestões de bairros">{professionalNeighborhoodSuggestions.map(item => <button type="button" role="option" key={item.id} onMouseDown={e => e.preventDefault()} onClick={() => { setNeighborhood(item.name); setProfessionalNeighborhoodId(item.id); setProfessionalNeighborhoodSuggestions([]) }}>{item.name}</button>)}</div>}<small>Digite e selecione um bairro da lista para vincular seu perfil à região correta.</small></div>
                     <label>Fale um pouco sobre seu trabalho<textarea value={bio} onChange={e => setBio(e.target.value)} placeholder="Conte sua experiência, especialidades e como trabalha..." rows="4" maxLength="700"/></label>
-                    <div className="form-subtitle">Fotos e certificados</div><p className="form-help">O envio seguro de foto de perfil, portfólio e certificados será habilitado na próxima etapa. Seu cadastro e sua especialidade já poderão ser registrados.</p>
+                    <div className="form-subtitle">Documento e endereço</div>
+                    <label>CPF<input inputMode="numeric" value={cpf} onChange={e => setCpf(e.target.value.replace(/\\D/g,'').slice(0,11).replace(/(\\d{3})(\\d)/,'$1.$2').replace(/(\\d{3})\\.(\\d{3})(\\d)/,'$1.$2.$3').replace(/(\\d{3})\\.(\\d{3})\\.(\\d{3})(\\d{1,2})$/,'$1.$2.$3-$4'))} placeholder="000.000.000-00" maxLength={14} required/></label>
+                    <label>Endereço (rua/avenida)<input value={street} onChange={e => setStreet(e.target.value)} autoComplete="street-address" placeholder="Nome da rua ou avenida" required/></label>
+                    <div className="form-two-cols"><label>Número<input value={addressNumber} onChange={e => setAddressNumber(e.target.value)} placeholder="Número" required/></label><label>CEP<input inputMode="numeric" value={postalCode} onChange={e => setPostalCode(e.target.value.replace(/\\D/g,'').slice(0,8).replace(/(\\d{5})(\\d)/,'$1-$2'))} placeholder="00000-000" maxLength={9} required/></label></div>
+                    <label>Complemento (opcional)<input value={addressComplement} onChange={e => setAddressComplement(e.target.value)} placeholder="Apto., bloco, casa..."/></label>
+                    <div className="form-subtitle">Foto de perfil</div>
+                    <label>Escolha ou tire uma foto<input type="file" accept="image/*" capture="user" onChange={handleAvatarChange}/></label>
+                    {avatarPreview && <div className="profile-photo-preview"><img src={avatarPreview} alt="Prévia da foto de perfil" style={{width:112,height:112,objectFit:'cover',objectPosition:'center',borderRadius:'50%'}}/><small>Prévia centralizada. O envio e o recorte definitivo serão concluídos quando o armazenamento seguro de fotos estiver conectado.</small></div>}
                   </>}
                 </>}
                 <label>E-mail<input type="text" inputMode="text" name="account-contact-address" id="account-contact-address" value={email} onChange={e => setEmail(e.target.value)} placeholder="seuemail@exemplo.com" autoComplete="off" autoCapitalize="none" autoCorrect="on" spellCheck={true} data-lpignore="true" data-1p-ignore="true" required/></label>
+                {authMode === 'signup' && <label className="terms-accept"><input type="checkbox" checked={termsAccepted} onChange={e => setTermsAccepted(e.target.checked)} required/> Li e aceito os <a href="#termos-servico" target="_blank" rel="noreferrer">Termos de Uso</a> e a Política de Privacidade.</label>}
                 <label>Senha<input type="password" value={password} onChange={e => setPassword(e.target.value)} placeholder="Mínimo de 6 caracteres" autoComplete={authMode === 'signup' ? 'new-password' : 'current-password'} minLength={6} required/></label>
                 {authMode === 'signup' && <label>Confirmar senha<input type="password" value={confirmPassword} onChange={e => setConfirmPassword(e.target.value)} placeholder="Digite novamente" autoComplete="new-password" minLength={6} required/></label>}
                 <button className="access-primary" type="submit" disabled={loading}>{loading ? 'Aguarde...' : authMode === 'signup' ? 'Finalizar cadastro' : 'Entrar'} <Icon name="arrow" size={18}/></button>
@@ -2908,10 +2957,11 @@ export default function App() {
         </> : <section className="professional-page">
           <div className="pro-page-hero"><span className="section-kicker">PARA QUEM FAZ ACONTECER</span><h1>Mais clientes.<br/><em>Mais oportunidades.</em></h1><p>Cadastre-se no Serviço Certo para receber oportunidades de serviços compatíveis com sua categoria e região. Os pedidos são analisados pela equipe antes de serem disponibilizados aos profissionais.</p><button onClick={() => {setCurrentPage('home');openAuth('signup','professional',null)}}>Quero me cadastrar <Icon name="arrow" size={18}/></button><small>Cadastro gratuito nesta fase de lançamento.</small></div>
           <div className="pro-benefits"><article><span>01</span><h3>Receba oportunidades compatíveis</h3><p>Veja solicitações relacionadas à sua especialidade e às regiões que você atende.</p></article><article><span>02</span><h3>Pedidos com moderação</h3><p>As solicitações passam pela análise da equipe antes de serem liberadas aos profissionais.</p></article><article><span>03</span><h3>Negocie pela plataforma</h3><p>Converse pelo Serviço Certo e mantenha propostas e combinações organizadas no histórico.</p></article></div>
-          <div className="pro-page-bottom"><h2>Encontre oportunidades.<br/><em>Organize seus atendimentos.</em></h2><button onClick={() => openAuth('signup','professional',null)}>Sou profissional — fazer cadastro <Icon name="arrow" size={18}/></button></div>
+          <div className="pro-page-bottom"><h2>Encontre oportunidades.<br/><em>Organize seus atendimentos.</em></h2><button onClick={() => {setCurrentPage('home');window.scrollTo(0,0);openAuth('signup','professional',null)}}>Sou profissional — fazer cadastro <Icon name="arrow" size={18}/></button></div>
         </section>}
       </main>
 
+      <section id="termos-servico" className="site-terms" style={{maxWidth:1120,margin:'0 auto',padding:'28px 20px',fontSize:13,lineHeight:1.6,color:'var(--muted)'}}><h3>Termos de Uso — Serviço Certo</h3><p>O Serviço Certo atua como plataforma digital de aproximação e intermediação tecnológica entre pessoas que solicitam serviços e profissionais independentes cadastrados. A plataforma não executa os serviços, não é empregadora, sócia ou representante dos profissionais e não define, por si só, a execução, o preço final ou as condições do trabalho.</p><p>O profissional declara que os dados fornecidos são verdadeiros e atualizados, que possui capacidade técnica e autorizações legalmente exigidas para os serviços oferecidos e que responderá por sua conduta, propostas, contratação, execução, danos e obrigações fiscais e legais. O cliente deve avaliar as condições da contratação, confirmar escopo, preço, prazo e segurança antes de autorizar qualquer serviço.</p><p>A plataforma poderá moderar solicitações, suspender contas, solicitar informações adicionais e adotar medidas de segurança. A verificação cadastral não constitui garantia absoluta de identidade, antecedentes, capacidade técnica ou idoneidade. Não compartilhe senhas ou códigos de acesso e comunique imediatamente qualquer suspeita de fraude.</p><p>Os dados pessoais, inclusive CPF, data de nascimento e endereço, serão tratados para cadastro, prevenção a fraudes, segurança, cumprimento de obrigações legais e exercício regular de direitos, com acesso restrito e conforme a Política de Privacidade e a legislação aplicável. Dados privados do profissional não serão exibidos publicamente ao cliente; eventual compartilhamento ocorrerá apenas quando necessário à contratação e conforme as regras da plataforma.</p><p>O Serviço Certo não exclui nem limita responsabilidades que a legislação atribua à plataforma. Estes termos não substituem a análise jurídica e poderão ser atualizados antes do lançamento comercial.</p></section>
       <footer className="site-footer"><div className="footer-main"><a className="brand footer-brand" href="#inicio"><span className="brand-mark"><Icon name="check" size={19}/></span><span>serviço<span className="brand-accent">certo</span></span></a><p>Conectando quem precisa a quem sabe fazer.</p></div><div className="footer-bottom"><span>© 2026 Serviço Certo. Todos os direitos reservados.</span><span>Feito para facilitar a vida.</span></div></footer>
 
       <nav className="mobile-nav clean-mobile-nav" aria-label="Navegação inferior"><button onClick={()=>{setCurrentPage('home');window.scrollTo(0,0)}}><Icon name="house" size={19}/>Início</button><button onClick={()=>document.getElementById('categorias')?.scrollIntoView({behavior:'smooth'})}><Icon name="grid-2x2" size={19}/>Serviços</button><button onClick={()=>openServiceRequest('')}><Icon name="clipboard-list" size={19}/>Orçamento</button><button onClick={()=>{setCurrentPage('professional');window.scrollTo(0,0)}}><Icon name="briefcase-business" size={19}/>Profissional</button></nav>
