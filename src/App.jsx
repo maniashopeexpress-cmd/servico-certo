@@ -2124,6 +2124,9 @@ export default function App() {
   const [referralCode, setReferralCode] = useState(() => new URLSearchParams(window.location.search).get('indique')?.trim().toUpperCase() || '')
   const [phone, setPhone] = useState('')
   const [phoneError, setPhoneError] = useState('')
+  const [professionalSignupStep, setProfessionalSignupStep] = useState(0)
+  const [birthDateDisplay, setBirthDateDisplay] = useState('')
+  const [postalCodeLookup, setPostalCodeLookup] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
@@ -2460,6 +2463,72 @@ export default function App() {
     const normalize = text => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('pt-BR').trim()
     const query = normalize(value)
     setProfessionalNeighborhoodSuggestions(query.length < 2 ? [] : neighborhoods.filter(item => normalize(item.name).includes(query)).slice(0, 8))
+  }
+
+  function handleBirthDateChange(value) {
+    const digits = value.replace(/\D/g, '').slice(0, 8)
+    const formatted = digits.length > 4 ? digits.slice(0,2) + '/' + digits.slice(2,4) + '/' + digits.slice(4)
+      : digits.length > 2 ? digits.slice(0,2) + '/' + digits.slice(2) : digits
+    setBirthDateDisplay(formatted)
+    if (digits.length === 8) {
+      const day = digits.slice(0,2), month = digits.slice(2,4), year = digits.slice(4,8)
+      const iso = year + '-' + month + '-' + day
+      const parsed = new Date(iso + 'T00:00:00')
+      setBirthDate(!Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0,10) === iso ? iso : '')
+    } else setBirthDate('')
+  }
+
+  async function handlePostalCodeChange(value) {
+    const digits = value.replace(/\D/g, '').slice(0, 8)
+    setPostalCode(digits.length > 5 ? digits.slice(0,5) + '-' + digits.slice(5) : digits)
+    if (digits.length !== 8) {
+      setPostalCodeLookup('')
+      return
+    }
+    setPostalCodeLookup('Consultando CEP...')
+    try {
+      const response = await fetch('https://viacep.com.br/ws/' + digits + '/json/')
+      if (!response.ok) throw new Error('Falha na consulta')
+      const result = await response.json()
+      if (result.erro) throw new Error('CEP não encontrado')
+      setStreet(result.logradouro || '')
+      setNeighborhood(result.bairro || '')
+      const normalized = value => String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('pt-BR').trim()
+      const matched = neighborhoods.find(item => normalized(item.name) === normalized(result.bairro))
+      setProfessionalNeighborhoodId(matched ? matched.id : null)
+      setProfessionalNeighborhoodSuggestions([])
+      setPostalCodeLookup(matched || !result.bairro ? 'Endereço preenchido pelo CEP.' : 'Endereço preenchido pelo CEP. O bairro será associado conforme a região disponível.')
+    } catch (error) {
+      setPostalCodeLookup(error.message === 'CEP não encontrado' ? error.message : 'Não foi possível consultar o CEP. Confira os números e tente novamente.')
+    }
+  }
+
+  function handleProfessionalSignupStep(event) {
+    event.preventDefault()
+    setMessage('')
+    const phoneDigits = getPhoneDigits(phone)
+    if (professionalSignupStep === 0) {
+      if (validAreaCodes.length !== 67 || phoneNumberRules.length !== 134) return showMessage('Aguarde o carregamento das regras de telefone e tente novamente.')
+      const phoneValidationError = getBrazilianPhoneError(phone, validAreaCodes, phoneNumberRules, true)
+      if (phoneValidationError || phoneDigits.length !== 11) {
+        setPhoneError(phoneValidationError || 'Informe um celular válido com DDD.')
+        return showMessage(phoneValidationError || 'Informe um celular válido com DDD.')
+      }
+      setPhoneError('')
+    } else if (professionalSignupStep === 1 && !fullName.trim()) return showMessage('Informe seu nome.')
+    else if (professionalSignupStep === 2 && (!email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()))) return showMessage('Informe um e-mail válido.')
+    else if (professionalSignupStep === 3 && !selectedCategory) return showMessage('Escolha sua profissão ou especialidade.')
+    else if (professionalSignupStep === 3 && !yearsExperience) return showMessage('Informe seu tempo de experiência.')
+    else if (professionalSignupStep === 4 && !birthDate) return showMessage('Informe uma data válida no formato DD/MM/AAAA.')
+    else if (professionalSignupStep === 4 && !isValidCPF(cpf)) return showMessage('CPF inválido. Confira os números informados.')
+    else if (professionalSignupStep === 5 && (postalCode.replace(/\D/g, '').length !== 8 || !street.trim() || !addressNumber.trim())) return showMessage('Informe um CEP válido e o número do endereço.')
+    else if (professionalSignupStep === 6) {
+      if (!termsAccepted) return showMessage('Leia e aceite os documentos para continuar.')
+      if (password.length < 6) return showMessage('A senha precisa ter pelo menos 6 caracteres.')
+      if (password !== confirmPassword) return showMessage('As senhas não são iguais.')
+      return handleSignup(event)
+    }
+    setProfessionalSignupStep(step => Math.min(step + 1, 6))
   }
 
   function handleRequestPhoneChange(value) {
@@ -2920,7 +2989,7 @@ export default function App() {
                 <label>Código de confirmação<input type="text" value={otp} onChange={e => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))} placeholder="000000" inputMode="numeric" autoComplete="one-time-code" maxLength={6} required/></label>
                 <button className="access-primary" type="submit" disabled={loading}>{loading ? 'Verificando...' : 'Confirmar e-mail'} <Icon name="arrow" size={18}/></button>
                 <button type="button" className="auth-cancel" onClick={handleResendOtp} disabled={loading}>{loading ? 'Aguarde...' : 'Reenviar código'}</button>
-              </form> : <form className="auth-form" onSubmit={authMode === 'signup' ? handleSignup : handleLogin}>
+              </form> : <form className="auth-form" onSubmit={authMode === 'signup' && (account === 'professional' || account === 'both') ? handleProfessionalSignupStep : authMode === 'signup' ? handleSignup : handleLogin}>
                 {authMode === 'signup' && (account === 'professional' || account === 'both') && <div className="professional-signup-invite" style={{padding:'14px 16px',marginBottom:16,border:'1px solid #cfe8dc',borderRadius:12,background:'#f2faf6',color:'#204b38'}}><strong style={{display:'block',fontSize:16,marginBottom:5}}>Cansado de pagar caro por clientes?</strong><span>Também somos profissionais. Sabemos dos desafios de quem trabalha por conta própria.</span><strong style={{display:'block',marginTop:7}}>Preços justos. Oportunidades reais.</strong><small style={{display:'block',marginTop:7,color:'#28734f'}}>Desbloqueios grátis durante os testes. Cresça com a gente!</small></div>}
                 {authMode === 'signup' && <>
                   <label>Nome<input value={fullName} onChange={e => setFullName(e.target.value)} placeholder="Seu nome" autoComplete="name" autoCapitalize="words" required/></label>
