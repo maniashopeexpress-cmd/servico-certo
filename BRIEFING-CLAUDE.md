@@ -100,7 +100,7 @@ Crie uma interface contemporânea, refinada e responsiva, comparável a produtos
 - Acessibilidade: labels associados, foco visível, contraste adequado, navegação por teclado, mensagens de erro acessíveis.
 - Microinterações leves e rápidas; não usar animações pesadas que atrapalhem.
 - Não redesenhar por capricho áreas que não fazem parte do escopo nem remover funcionalidades existentes.
-- Não usar ilustrações vetoriais/clipart genéricas. O usuário decidiu deixar imagens da home para depois. **Não adicionar, buscar, gerar ou substituir imagens da home.**
+- **Remodelar também as imagens da home e as imagens já existentes no projeto.** O usuário autorizou expressamente essa etapa para a Versão Claude. Faça uma revisão visual geral da home, escolha imagens fotográficas reais/realistas, coerentes com os serviços e com aparência profissional; substitua imagens antigas, genéricas, inadequadas ou repetidas. Não usar ilustrações vetoriais, clipart ou imagens artificiais com aparência de banco genérico. Manter boa composição, cortes responsivos e carregamento otimizado. Não alterar imagens de perfil enviadas por usuários nem dados reais. Se precisar buscar imagens, use fontes licenciadas/permitidas e não use imagens protegidas sem autorização.
 - Fotos de perfil e fotos reais enviadas pelos usuários são diferentes de ilustrações promocionais; tratar uploads conforme a seção de fotos.
 - Evitar telas longas e excesso de campos de uma só vez.
 - Não usar textos apelativos exagerados nem prometer crescimento/contratação garantida.
@@ -196,7 +196,7 @@ A branch `versao-gpt` já contém uma primeira implementação front-end com set
 - Validar tipos e tamanho, mostrar progresso e falhas de upload.
 - Fotos de pedidos devem ser acessíveis somente conforme as regras de privacidade/autorização do pedido; não tornar buckets privados públicos.
 - Não adicionar fotos fictícias a pedidos reais ou demonstrações que possam ser confundidas com dados reais.
-- Não adicionar imagens vetoriais à home. A decisão atual é manter a home sem novas imagens.
+- Atualizar e harmonizar as imagens da home como parte da remodelação geral, priorizando fotografia realista e adequada ao Serviço Certo; evitar vetores/clipart e garantir responsividade.
 - Para foto profissional, não presumir que o bucket privado já está integrado: inspecionar código e estado real antes de afirmar persistência.
 
 ---
@@ -265,7 +265,7 @@ Inspecione o código e preserve as telas/funcionalidades existentes. Não invent
 - Não prometer “segurança total”, “garantia” ou “responsabilidade zero”.
 - Sem chat, sem mensagens internas, sem botão de enviar mensagem dentro da plataforma.
 - Contato externo por WhatsApp/telefone após liberação.
-- A home deve permanecer sem novas imagens por enquanto.
+- A home deve receber uma revisão visual das imagens existentes e substituição/atualização das que estiverem fracas, com fotografia realista, coerente com o negócio e responsiva.
 - Manter identidade do Serviço Certo e evitar redesenhar tudo de modo irreconhecível. Melhorar consistência e acabamento.
 
 ---
