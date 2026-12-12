@@ -2360,6 +2360,7 @@ export default function App() {
   }
 
   function openAuth(mode, type = account, category = selectedCategory) {
+    if (mode === 'signup') setProfessionalSignupStep(0)
     setAccount(type)
     setSelectedCategory(category)
     setAuthMode(mode)
@@ -2699,7 +2700,6 @@ export default function App() {
     if (account !== 'client' && (!street.trim() || !addressNumber.trim() || !postalCode.replace(/\D/g, ''))) return showMessage('Informe o endereço completo: rua, número e CEP.')
     if (!termsAccepted) return showMessage('Para continuar, leia e aceite os Termos de Uso e a Política de Privacidade.')
     if (account !== 'client' && !neighborhood.trim()) return showMessage('Informe seu bairro.')
-    if (account !== 'client' && !professionalNeighborhoodId) return showMessage('Selecione seu bairro na lista de sugestões.')
     if (account !== 'client' && !yearsExperience) return showMessage('Informe seu tempo de experiência.')
     if (!email.trim()) return showMessage('Informe seu e-mail.')
     if (password.length < 6) return showMessage('A senha precisa ter pelo menos 6 caracteres.')
