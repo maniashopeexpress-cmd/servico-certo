@@ -2620,7 +2620,10 @@ export default function App() {
     setPhoneError('')
     const phoneDigits = getPhoneDigits(phone)
     if (phoneDigits.length !== 11) return showMessage('Informe um celular válido com DDD.')
-    if (account !== 'client' && (!birthDate || new Date(birthDate) >= new Date() || (new Date().getFullYear() - new Date(birthDate).getFullYear()) < 18)) return showMessage('Informe uma data de nascimento válida. É necessário ter pelo menos 18 anos.')
+    const born = birthDate ? new Date(`${birthDate}T00:00:00`) : null
+    const today = new Date()
+    const calculatedAge = born ? today.getFullYear() - born.getFullYear() - (today < new Date(today.getFullYear(), born.getMonth(), born.getDate()) ? 1 : 0) : 0
+    if (account !== 'client' && (!born || Number.isNaN(born.getTime()) || calculatedAge < 18 || born > today)) return showMessage('Informe uma data de nascimento válida. É necessário ter pelo menos 18 anos.')
     if (account !== 'client' && !isValidCPF(cpf)) return showMessage('CPF inválido. Confira os números informados.')
     if (account !== 'client' && (!street.trim() || !addressNumber.trim() || !postalCode.replace(/\D/g, ''))) return showMessage('Informe o endereço completo: rua, número e CEP.')
     if (!termsAccepted) return showMessage('Para continuar, leia e aceite os Termos de Uso e a Política de Privacidade.')
@@ -2642,9 +2645,6 @@ export default function App() {
         terms_accepted_at: new Date().toISOString(),
         terms_version: '2026-12-11',
         ...(account !== 'client' ? {
-          birth_date: birthDate,
-          cpf: cpf.replace(/\D/g, ''),
-          address: { street: street.trim(), number: addressNumber.trim(), complement: addressComplement.trim(), postal_code: postalCode.replace(/\D/g, ''), neighborhood: neighborhood.trim(), city: 'São Paulo', state: 'SP' },
           neighborhood: neighborhood.trim(),
           ...(professionalNeighborhoodId ? { neighborhood_id: String(professionalNeighborhoodId) } : {}),
           bio: bio.trim(),
