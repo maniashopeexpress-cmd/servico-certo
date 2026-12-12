@@ -981,3 +981,9 @@ html,body,.app-shell{background:#fff;color:#252a2b;color-scheme:light}
  .pro-access-actions{width:100%;padding:0 4px}
  .pro-page-hero .pro-access-actions button{width:100%;min-height:54px;padding:14px 16px;font-size:14px}
 }
+
+
+/* Página profissional: cadastro em destaque e entrada logo abaixo */
+.pro-access-actions .pro-signup-prompt{margin:4px 0 0;text-align:center;font-size:16px;color:inherit}
+.pro-access-actions .pro-signup-prompt button{display:inline;width:auto;min-height:0;padding:0;border:0;background:transparent;color:#a94722;text-decoration:underline;font:inherit;font-weight:700;cursor:pointer}
+.pro-page-hero .pro-access-actions .pro-login-button{width:100%;min-height:54px}
