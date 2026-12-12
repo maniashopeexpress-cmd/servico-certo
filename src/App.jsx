@@ -2829,7 +2829,6 @@ export default function App() {
         <div className="header-actions">
           {isAdmin && <button className="nav-link" onClick={() => { setCurrentPage('admin'); loadAdminRequests(); window.scrollTo(0,0) }}>Administração</button>}
           <button className="clean-client-login" onClick={() => openAuth('login','client',null)}>Entrar</button>
-          <button className="clean-pro-login" onClick={() => {setCurrentPage('professional');window.scrollTo(0,0)}}>Sou profissional</button>
         </div>
       </header>
 
@@ -2965,7 +2964,7 @@ export default function App() {
         </section>
 
 
-        <section className="professional-invite"><span>É profissional?</span><button onClick={() => {setCurrentPage('professional');window.scrollTo(0,0)}}>Conheça a área para profissionais <Icon name="arrow" size={17}/></button></section>
+        <section className="professional-invite"><span>É profissional e quer receber oportunidades?</span><button onClick={() => {setCurrentPage("professional");window.scrollTo(0,0)}}>Acesse sua área profissional <Icon name="arrow" size={17}/></button></section>
 
         <section className={`access-section ${authMode ? 'modal-host' : 'modal-hidden'}`} id="acesso">
           <div className="access-heading"><span className="section-kicker">ACESSO</span><h2>Entre na sua conta.</h2></div>
@@ -3037,7 +3036,7 @@ export default function App() {
                   <label>E-mail<input type="text" inputMode="text" name="account-contact-address" id="account-contact-address" value={email} onChange={e => setEmail(e.target.value)} placeholder="seuemail@exemplo.com" autoComplete="off" autoCapitalize="none" required/></label>
                   <label>Senha<input type="password" value={password} onChange={e => setPassword(e.target.value)} placeholder="Mínimo de 6 caracteres" autoComplete="new-password" minLength={6} required/></label>
                   <label>Confirmar senha<input type="password" value={confirmPassword} onChange={e => setConfirmPassword(e.target.value)} placeholder="Digite novamente" autoComplete="new-password" minLength={6} required/></label>
-                  <label className="terms-accept"><input type="checkbox" checked={termsAccepted} onChange={e => setTermsAccepted(e.target.checked)} required/> Declaro que li e aceito os <a href="/termos-de-uso.html" target="_blank" rel="noreferrer">Termos de Uso</a>, o <a href="/regulamento-profissional.html" target="_blank" rel="noreferrer">Regulamento do Profissional</a> (quando aplicável) e a <a href="/politica-de-privacidade.html" target="_blank" rel="noreferrer">Política de Privacidade</a>.</label>
+                  <label className="terms-accept"><input type="checkbox" checked={termsAccepted} onChange={e => setTermsAccepted(e.target.checked)} required/> Declaro que li e aceito os <a href="/termos-de-uso.html" target="_blank" rel="noreferrer">Termos de Uso</a> e a <a href="/politica-de-privacidade.html" target="_blank" rel="noreferrer">Política de Privacidade</a>.</label>
                 </>}
                 {authMode === 'login' && <>
                   <label>E-mail<input type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="seuemail@exemplo.com" autoComplete="username" required/></label>
@@ -3055,16 +3054,16 @@ export default function App() {
           </div>
         </section>
         </> : <section className="professional-page">
-          <div className="pro-page-hero"><span className="section-kicker">PARA QUEM FAZ ACONTECER</span><h1>Cansado de pagar caro<br/><em>por clientes?</em></h1><p><strong>Também somos profissionais.</strong> Sabemos dos desafios de quem trabalha por conta própria.</p><p>Preços justos. Oportunidades reais.</p><button onClick={() => {setCurrentPage('home');openAuth('signup','professional',null)}}>Quero me cadastrar <Icon name="arrow" size={18}/></button><small>Desbloqueios grátis durante os testes. Cresça com a gente!</small></div>
+          <div className="pro-page-hero"><span className="section-kicker">PARA QUEM FAZ ACONTECER</span><h1>Cansado de pagar caro<br/><em>por clientes?</em></h1><p><strong>Também somos profissionais.</strong> Sabemos dos desafios de quem trabalha por conta própria.</p><p>Preços justos. Oportunidades reais.</p><div className="pro-access-actions"><button onClick={() => {setCurrentPage("home");openAuth("login","professional",null)}}>Já tenho cadastro — entrar <Icon name="arrow" size={18}/></button><button className="pro-signup-secondary" onClick={() => {setCurrentPage("home");openAuth("signup","professional",null)}}>Ainda não tenho cadastro — cadastre-se aqui</button></div><small>Desbloqueios grátis durante os testes. Cresça com a gente!</small></div>
           <div className="pro-benefits"><article><span>01</span><h3>Oportunidades compatíveis</h3><p>Receba pedidos relacionados à sua especialidade e região.</p></article><article><span>02</span><h3>Pedidos moderados</h3><p>A equipe analisa as solicitações antes da distribuição.</p></article><article><span>03</span><h3>Contato direto</h3><p>Desbloqueie o contato e negocie diretamente com o cliente por WhatsApp ou telefone.</p></article></div>
-          <div className="pro-page-bottom"><h2>Encontre oportunidades.<br/><em>Organize seus atendimentos.</em></h2><button onClick={() => {setCurrentPage('home');window.scrollTo(0,0);openAuth('signup','professional',null)}}>Sou profissional — fazer cadastro <Icon name="arrow" size={18}/></button></div>
+          <div className="pro-page-bottom"><h2>Encontre oportunidades.<br/><em>Organize seus atendimentos.</em></h2><button onClick={() => {setCurrentPage("home");openAuth("signup","professional",null)}}>Cadastre-se como profissional <Icon name="arrow" size={18}/></button></div>
         </section>}
       </main>
 
-      <section id="termos-servico" className="site-terms" style={{maxWidth:1120,margin:'0 auto',padding:'28px 20px',fontSize:13,lineHeight:1.6,color:'var(--muted)'}}><h3>Documentos e regras do Serviço Certo</h3><p>Consulte as regras de utilização, o regulamento específico para profissionais e como tratamos os dados pessoais.</p><p><a href="/termos-de-uso.html" target="_blank" rel="noreferrer">Termos de Uso</a> · <a href="/regulamento-profissional.html" target="_blank" rel="noreferrer">Regulamento do Profissional</a> · <a href="/politica-de-privacidade.html" target="_blank" rel="noreferrer">Política de Privacidade</a></p><small>Documentos em versão de trabalho, sujeitos à revisão jurídica e complementação dos dados oficiais do operador antes do lançamento comercial.</small></section>
+      <section id="termos-servico" className="site-terms" style={{maxWidth:1120,margin:"0 auto",padding:"28px 20px",fontSize:13,lineHeight:1.6,color:"var(--muted)"}}><h3>Documentos e regras do Serviço Certo</h3><p>Consulte os Termos de Uso e saiba como tratamos os dados pessoais.</p><p><a href="/termos-de-uso.html" target="_blank" rel="noreferrer">Termos de Uso</a> · <a href="/politica-de-privacidade.html" target="_blank" rel="noreferrer">Política de Privacidade</a></p><small>Documentos em versão de trabalho, sujeitos à revisão jurídica e complementação dos dados oficiais do operador antes do lançamento comercial.</small></section>
       <footer className="site-footer"><div className="footer-main"><a className="brand footer-brand" href="#inicio"><span className="brand-mark"><Icon name="check" size={19}/></span><span>serviço<span className="brand-accent">certo</span></span></a><p>Conectando quem precisa a quem sabe fazer.</p></div><div className="footer-bottom"><span>© 2026 Serviço Certo. Todos os direitos reservados.</span><span>Feito para facilitar a vida.</span></div></footer>
 
-      <nav className="mobile-nav clean-mobile-nav" aria-label="Navegação inferior"><button onClick={()=>{setCurrentPage('home');window.scrollTo(0,0)}}><Icon name="house" size={19}/>Início</button><button onClick={()=>document.getElementById('categorias')?.scrollIntoView({behavior:'smooth'})}><Icon name="grid-2x2" size={19}/>Serviços</button><button onClick={()=>openServiceRequest('')}><Icon name="clipboard-list" size={19}/>Orçamento</button><button onClick={()=>{setCurrentPage('professional');window.scrollTo(0,0)}}><Icon name="briefcase-business" size={19}/>Profissional</button></nav>
+      <nav className="mobile-nav clean-mobile-nav" aria-label="Navegação inferior"><button onClick={()=>{setCurrentPage('home');window.scrollTo(0,0)}}><Icon name="house" size={19}/>Início</button><button onClick={()=>document.getElementById('categorias')?.scrollIntoView({behavior:'smooth'})}><Icon name="grid-2x2" size={19}/>Serviços</button><button onClick={()=>openServiceRequest('')}><Icon name="clipboard-list" size={19}/>Orçamento</button></nav>
     </div>
   )
 }
