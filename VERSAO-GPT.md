@@ -1,26 +1,31 @@
 # Versão GPT — Serviço Certo
 
-Snapshot independente do Projeto 2, criado em 11/12/2026 para servir de base de comparação com uma implementação feita pelo Claude.
+Versão independente do Projeto 2, mantida na branch `versao-gpt` para comparação com uma implementação Claude.
 
 ## Origem
 - Repositório: maniashopeexpress-cmd/servico-certo
 - Branch de origem: `projeto-2-vitrine-clean`
 - Branch desta versão: `versao-gpt`
-- Escopo: cópia do estado do Projeto 2 no momento da criação desta branch, sem alterações em produção e sem alterações no Supabase.
+- Projeto 2 original e produção permanecem preservados.
 
-## Decisões confirmadas para o cadastro profissional
-- Não usar SMS nesta etapa.
+## Cadastro profissional implementado nesta branch
+O cadastro profissional agora avança em sete etapas:
+1. Celular / WhatsApp (validação de formato; sem SMS).
+2. Nome.
+3. E-mail.
+4. Especialidade, experiência e apresentação profissional.
+5. Data de nascimento em DD/MM/AAAA e CPF.
+6. CEP, endereço preenchido pelo ViaCEP, número, complemento e indicação.
+7. Foto, senha e aceite dos documentos.
+
+## Regras confirmadas
 - Não ativar provedor de SMS nem gerar custos.
 - Não disponibilizar consulta pública que revele se um telefone pertence a uma conta.
-- Cadastro progressivo desejado: telefone primeiro, depois nome, e-mail e demais informações em etapas curtas.
-- CEP deve consultar ViaCEP e preencher logradouro, bairro, cidade e UF; usuário complementa número e complemento.
-- Data de nascimento deve ser digitada no formato DD/MM/AAAA, com máscara automática, e convertida para ISO para validação/armazenamento.
+- CEP consulta ViaCEP e preenche logradouro e bairro quando disponíveis.
+- Data de nascimento é convertida para ISO para validação interna.
+- Não foram feitas alterações no Supabase nesta implementação.
+- Não publicar em produção sem autorização expressa.
 
-## Estado desta snapshot
-Esta branch preserva o código de origem do Projeto 2. As decisões acima registram o escopo aprovado para a próxima implementação; não significam que o formulário progressivo ou a integração ViaCEP já estejam implementados nesta snapshot.
-
-## Regras de segurança e publicação
-- Não alterar produção.
-- Não alterar o banco Supabase sem autorização específica.
-- Não configurar SMS.
-- Manter esta branch como referência GPT; a implementação Claude deve ser feita em outra branch para comparação.
+## Observações
+- A checagem de duplicidade de telefone antes de SMS não foi implementada, para evitar enumeração de contas.
+- O formulário progressivo está no front-end. A persistência segura de CPF, data de nascimento e endereço na tabela privada continua sendo uma etapa separada de integração.
