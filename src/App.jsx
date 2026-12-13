@@ -1876,7 +1876,7 @@ const saoPauloNeighborhoods = [
 
 const defaultServices = [
   { id: 1, dbName: 'Eletricista', name: 'Eletricista', description: 'Instalações, quadros, tomadas, iluminação e manutenção elétrica', active: true, symbol: 'bolt', image: 'https://images.unsplash.com/photo-1621905251189-08b45d6a269e?auto=format&fit=crop&w=640&q=65&fm=webp' },
-  { id: 2, dbName: 'Ar-condicionado', name: 'Instalador de ar-condicionado', description: 'Instalação, limpeza, higienização e manutenção de ar-condicionado split', active: true, symbol: 'snow', image: 'https://refrimaq.org/wp-content/uploads/2025/06/instalacao-tecnico-ar-condicionado-split-nivelado-1024x683.webp' },
+  { id: 2, dbName: 'Instalador de ar-condicionado', name: 'Instalador de ar-condicionado', description: 'Instalação, limpeza, higienização e manutenção de ar-condicionado split', active: true, symbol: 'snow', image: 'https://refrimaq.org/wp-content/uploads/2025/06/instalacao-tecnico-ar-condicionado-split-nivelado-1024x683.webp' },
   { id: 6, dbName: 'Pedreiro', name: 'Pedreiro', description: 'Pequenos reparos de alvenaria, reboco, assentamento de pisos e revestimentos e manutenção residencial', active: true, symbol: 'hammer', image: 'https://images.unsplash.com/photo-1503387762-592deb58ef4e?auto=format&fit=crop&w=640&q=65&fm=webp' },
   { id: 3, dbName: 'Encanador', name: 'Encanador', description: 'Torneiras, vazamentos, sifões, descargas e tubulações', active: true, symbol: 'drop', image: 'https://images.unsplash.com/photo-1607472586893-edb57bdc0e39?auto=format&fit=crop&w=640&q=65&fm=webp' },
   { id: 9, dbName: 'Mudanças e carretos', dbAliases: ['Mudanças', 'Carretos'], name: 'Mudanças e carretos', description: 'Pequenas mudanças, transporte de móveis, desmontagem e organização de carga', active: true, symbol: 'truck', image: 'https://images.unsplash.com/photo-1600518464441-9154a4dea21b?auto=format&fit=crop&w=640&q=65&fm=webp' },
@@ -2145,6 +2145,9 @@ export default function App() {
   const [professionalNeighborhoodId, setProfessionalNeighborhoodId] = useState(null)
   const [professionalNeighborhoodSuggestions, setProfessionalNeighborhoodSuggestions] = useState([])
   const [services, setServices] = useState(defaultServices)
+  const [serviceOptions, setServiceOptions] = useState([])
+  const [serviceOptionsLoaded, setServiceOptionsLoaded] = useState(false)
+  const [selectedServiceOptionIds, setSelectedServiceOptionIds] = useState([])
   const [bio, setBio] = useState('')
   const [yearsExperience, setYearsExperience] = useState('')
   const [avatarFile, setAvatarFile] = useState(null)
@@ -2158,6 +2161,7 @@ export default function App() {
   const [requestCategory, setRequestCategory] = useState('')
   const [expandedCategory, setExpandedCategory] = useState('')
   const [requestCategoryExpanded, setRequestCategoryExpanded] = useState(false)
+  const [requestServiceOptionIds, setRequestServiceOptionIds] = useState([])
   const [requestDescription, setRequestDescription] = useState('')
   const [requestName, setRequestName] = useState('')
   const [requestEmail, setRequestEmail] = useState('')
@@ -2264,6 +2268,7 @@ export default function App() {
       p_client_name: draft.name,
       p_client_phone: draft.phone,
       p_photo_paths: photoPaths,
+      p_service_option_ids: (draft.serviceOptionIds || []).map(Number),
     })
     if (error) throw error
     if (!requestId) throw new Error('O banco não confirmou a gravação do pedido.')
@@ -2360,7 +2365,10 @@ export default function App() {
   }
 
   function openAuth(mode, type = account, category = selectedCategory) {
-    if (mode === 'signup') setProfessionalSignupStep(0)
+    if (mode === 'signup') {
+      setProfessionalSignupStep(0)
+      setSelectedServiceOptionIds([])
+    }
     setAccount(type)
     setSelectedCategory(category)
     setAuthMode(mode)
@@ -2370,6 +2378,7 @@ export default function App() {
 
   function openServiceRequest(category = '') {
     setRequestCategory(category)
+    setRequestServiceOptionIds([])
     setRequestWantsPhotos('')
     setRequestPhotos([])
     setRequestStep('details')
@@ -2392,6 +2401,27 @@ export default function App() {
       }
     }
     loadServiceCategories()
+    return () => { active = false }
+  }, [])
+
+  useEffect(() => {
+    let active = true
+    async function loadServiceOptions() {
+      const { data, error } = await supabase
+        .from('service_options')
+        .select('id, category_id, name, description, sort_order')
+        .eq('is_active', true)
+        .order('sort_order')
+      if (error) {
+        console.error('Não foi possível carregar os serviços específicos:', error)
+        return
+      }
+      if (active) {
+        setServiceOptions(data || [])
+        setServiceOptionsLoaded(true)
+      }
+    }
+    loadServiceOptions()
     return () => { active = false }
   }, [])
 
@@ -2520,6 +2550,8 @@ export default function App() {
     } else if (professionalSignupStep === 1 && !fullName.trim()) return showMessage('Informe seu nome.')
     else if (professionalSignupStep === 2 && (!email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()))) return showMessage('Informe um e-mail válido.')
     else if (professionalSignupStep === 3 && !selectedCategory) return showMessage('Escolha sua profissão ou especialidade.')
+    else if (professionalSignupStep === 3 && !serviceOptionsLoaded) return showMessage('Aguarde o carregamento dos serviços desta profissão.')
+    else if (professionalSignupStep === 3 && selectedServiceOptionIds.length === 0) return showMessage('Selecione ao menos um serviço que você realiza.')
     else if (professionalSignupStep === 3 && !yearsExperience) return showMessage('Informe seu tempo de experiência.')
     else if (professionalSignupStep === 4 && !birthDate) return showMessage('Informe uma data válida no formato DD/MM/AAAA.')
     else if (professionalSignupStep === 4 && !isValidCPF(cpf)) return showMessage('CPF inválido. Confira os números informados.')
@@ -2567,6 +2599,10 @@ export default function App() {
       setRequestNotice('Escolha o serviço que você precisa.');
       return
     }
+    if (requestServiceOptionIds.length === 0) {
+      setRequestNotice('Selecione ao menos um serviço específico para que o pedido chegue aos profissionais certos.')
+      return
+    }
     if (!requestDescription.trim()) {
       setRequestNotice('Descreva brevemente o serviço que você precisa.')
       return
@@ -2606,6 +2642,7 @@ export default function App() {
     const draft = {
       submissionKey: window.crypto?.randomUUID ? window.crypto.randomUUID() : `${Date.now()}-${Math.random().toString(16).slice(2)}`,
       categoryId: selectedService.id,
+      serviceOptionIds: requestServiceOptionIds,
       category: requestCategory || 'Serviço geral',
       description: requestDescription.trim(),
       name: requestName.trim(),
@@ -2628,6 +2665,7 @@ export default function App() {
         p_client_name: draft.name,
         p_client_email: draft.email,
         p_client_phone: draft.phone,
+        p_service_option_ids: requestServiceOptionIds.map(Number),
       })
       if (intakeError) throw intakeError
       const { error } = await supabase.auth.signInWithOtp({
@@ -2706,6 +2744,7 @@ export default function App() {
     if (password.length < 6) return showMessage('A senha precisa ter pelo menos 6 caracteres.')
     if (password !== confirmPassword) return showMessage('As senhas não são iguais.')
     if (account !== 'client' && !selectedCategory) return showMessage('Escolha uma categoria profissional.')
+    if (account !== 'client' && selectedServiceOptionIds.length === 0) return showMessage('Selecione ao menos um serviço que você realiza.')
 
     setLoading(true)
     try {
@@ -2722,6 +2761,7 @@ export default function App() {
           bio: bio.trim(),
           years_experience: String(yearsExperience),
           ...(selectedCategory ? { service_category_id: String(selectedCategory.id) } : {}),
+          service_option_ids: selectedServiceOptionIds.map(String),
         } : {}),
       }
       const { data, error } = await supabase.auth.signUp({
@@ -2894,11 +2934,19 @@ export default function App() {
                     <span>{requestCategoryExpanded ? 'Fechar' : 'Alterar'} <Icon name="arrow" size={16}/></span>
                   </button> : <button type="button" className="request-selected-category" onClick={() => setRequestCategoryExpanded(true)}><b>Escolher categoria</b><span>Selecionar <Icon name="arrow" size={16}/></span></button>}
                   {requestCategoryExpanded && <div className="request-category-change" role="list">
-                    {services.filter(s => s.active).map(s => <button type="button" key={s.name} className={requestCategory === s.name ? 'selected' : ''} onClick={() => {setRequestCategory(s.name);setRequestCategoryExpanded(false)}}>
+                    {services.filter(s => s.active).map(s => <button type="button" key={s.name} className={requestCategory === s.name ? 'selected' : ''} onClick={() => {setRequestCategory(s.name);setRequestServiceOptionIds([]);setRequestCategoryExpanded(false)}}>
                       <b>{s.name}</b><small>{s.description}</small>
                     </button>)}
                   </div>}
                 </div>
+                {requestCategory && <div className="request-service-options" style={{display:'grid',gap:9,margin:'4px 0 16px'}}>
+                  <div><b>O que você precisa?</b><small style={{display:'block',color:'#64748b',marginTop:4}}>Selecione um ou mais serviços para encontrarmos profissionais que realizam exatamente esse trabalho.</small></div>
+                  {serviceOptions.filter(option => option.category_id === services.find(item => item.name === requestCategory)?.id).map(option => <label key={option.id} style={{display:'flex',alignItems:'flex-start',gap:10,padding:'10px 12px',border:'1px solid #d8dce2',borderRadius:10,background:requestServiceOptionIds.includes(option.id)?'#f0f8f3':'#fff',cursor:'pointer'}}>
+                    <input type="checkbox" checked={requestServiceOptionIds.includes(option.id)} onChange={e => setRequestServiceOptionIds(current => e.target.checked ? [...current,option.id] : current.filter(id => id !== option.id))} style={{marginTop:3,accentColor:'#25845a'}}/>
+                    <span style={{display:'grid',gap:3}}><b style={{fontSize:14}}>{option.name}</b>{option.description && <small style={{color:'#64748b',lineHeight:1.4}}>{option.description}</small>}</span>
+                  </label>)}
+                  <small style={{color:'#64748b'}}>{requestServiceOptionIds.length} serviço(s) selecionado(s)</small>
+                </div>}
                 <label>Descreva o serviço <span>Obrigatório</span>
                   <textarea value={requestDescription} onChange={e => setRequestDescription(e.target.value)} placeholder="Ex.: preciso instalar um chuveiro ou verificar uma tomada..." rows="4" maxLength="1200" required/>
                 </label>
@@ -3005,7 +3053,15 @@ export default function App() {
                   {professionalSignupStep === 1 && <label>Nome completo<input value={fullName} onChange={e => setFullName(e.target.value)} placeholder="Seu nome" autoComplete="name" autoCapitalize="words" required/></label>}
                   {professionalSignupStep === 2 && <label>E-mail<input type="email" name="account-contact-address" id="account-contact-address" value={email} onChange={e => setEmail(e.target.value)} placeholder="seuemail@exemplo.com" autoComplete="email" autoCapitalize="none" required/></label>}
                   {professionalSignupStep === 3 && <>
-                    <div className="form-select-field" style={{display:'grid',gap:7,position:'relative',minWidth:0}}><span className="form-field-label">Profissão / especialidade</span><button type="button" className="form-select-trigger" style={{width:'100%',display:'flex',justifyContent:'space-between',alignItems:'center',padding:'12px 14px',border:'1px solid #d8dce2',borderRadius:10,background:'#fff',color:'#20242a',textAlign:'left',font:'inherit'}} aria-expanded={categoryMenuOpen} onClick={() => {setCategoryMenuOpen(v => !v);setExperienceMenuOpen(false)}}>{selectedCategory?.name || 'Selecione sua especialidade'} <span aria-hidden="true">⌄</span></button>{categoryMenuOpen && <div className="form-select-options" style={{display:'grid',gap:2,maxHeight:220,overflowY:'auto',padding:6,border:'1px solid #d8dce2',borderRadius:10,background:'#fff',boxShadow:'0 8px 24px rgba(0,0,0,.10)',zIndex:5}} role="listbox" aria-label="Especialidades">{services.filter(s => s.active && s.dbAvailable).map(s => <button type="button" style={{padding:'10px 12px',border:0,borderRadius:7,background:'#fff',color:'#20242a',textAlign:'left',font:'inherit'}} role="option" aria-selected={selectedCategory?.id === s.id} key={s.id} onClick={() => {setSelectedCategory(s);setCategoryMenuOpen(false)}}>{s.name}</button>)}</div>}</div>
+                    <div className="form-select-field" style={{display:'grid',gap:7,position:'relative',minWidth:0}}><span className="form-field-label">Profissão / especialidade</span><button type="button" className="form-select-trigger" style={{width:'100%',display:'flex',justifyContent:'space-between',alignItems:'center',padding:'12px 14px',border:'1px solid #d8dce2',borderRadius:10,background:'#fff',color:'#20242a',textAlign:'left',font:'inherit'}} aria-expanded={categoryMenuOpen} onClick={() => {setCategoryMenuOpen(v => !v);setExperienceMenuOpen(false)}}>{selectedCategory?.name || 'Selecione sua especialidade'} <span aria-hidden="true">⌄</span></button>{categoryMenuOpen && <div className="form-select-options" style={{display:'grid',gap:2,maxHeight:220,overflowY:'auto',padding:6,border:'1px solid #d8dce2',borderRadius:10,background:'#fff',boxShadow:'0 8px 24px rgba(0,0,0,.10)',zIndex:5}} role="listbox" aria-label="Especialidades">{services.filter(s => s.active && s.dbAvailable).map(s => <button type="button" style={{padding:'10px 12px',border:0,borderRadius:7,background:'#fff',color:'#20242a',textAlign:'left',font:'inherit'}} role="option" aria-selected={selectedCategory?.id === s.id} key={s.id} onClick={() => {setSelectedCategory(s);setSelectedServiceOptionIds([]);setCategoryMenuOpen(false)}}>{s.name}</button>)}</div>}</div>
+                    {selectedCategory && <div style={{display:'grid',gap:9,margin:'2px 0 4px'}}>
+                      <div><span className="form-field-label">Quais serviços você realiza?</span><small style={{display:'block',color:'#64748b',marginTop:4}}>Marque todos os serviços que você realmente atende. Os pedidos serão direcionados conforme essas escolhas.</small></div>
+                      {!serviceOptionsLoaded ? <small>Carregando serviços...</small> : serviceOptions.filter(option => option.category_id === selectedCategory.id).map(option => <label key={option.id} style={{display:'flex',alignItems:'flex-start',gap:10,padding:'10px 12px',border:'1px solid #d8dce2',borderRadius:10,background:selectedServiceOptionIds.includes(option.id)?'#f0f8f3':'#fff',cursor:'pointer'}}>
+                        <input type="checkbox" checked={selectedServiceOptionIds.includes(option.id)} onChange={e => setSelectedServiceOptionIds(current => e.target.checked ? [...current,option.id] : current.filter(id => id !== option.id))} style={{marginTop:3,accentColor:'#25845a'}}/>
+                        <span style={{display:'grid',gap:3}}><b style={{fontSize:14}}>{option.name}</b>{option.description && <small style={{color:'#64748b',lineHeight:1.4}}>{option.description}</small>}</span>
+                      </label>)}
+                      <small style={{color:'#64748b'}}>{selectedServiceOptionIds.length} serviço(s) selecionado(s)</small>
+                    </div>}
                     <div className="form-select-field" style={{display:'grid',gap:7,position:'relative',minWidth:0}}><span className="form-field-label">Tempo de experiência</span><button type="button" className="form-select-trigger" style={{width:'100%',display:'flex',justifyContent:'space-between',alignItems:'center',padding:'12px 14px',border:'1px solid #d8dce2',borderRadius:10,background:'#fff',color:'#20242a',textAlign:'left',font:'inherit'}} aria-expanded={experienceMenuOpen} onClick={() => {setExperienceMenuOpen(v => !v);setCategoryMenuOpen(false)}}>{({'0':'Menos de 1 ano','1':'1 a 2 anos','3':'3 a 5 anos','6':'6 a 10 anos','11':'Mais de 10 anos'})[yearsExperience] || 'Selecione'} <span aria-hidden="true">⌄</span></button>{experienceMenuOpen && <div className="form-select-options" style={{display:'grid',gap:2,maxHeight:220,overflowY:'auto',padding:6,border:'1px solid #d8dce2',borderRadius:10,background:'#fff',boxShadow:'0 8px 24px rgba(0,0,0,.10)',zIndex:5}} role="listbox" aria-label="Tempo de experiência">{[['0','Menos de 1 ano'],['1','1 a 2 anos'],['3','3 a 5 anos'],['6','6 a 10 anos'],['11','Mais de 10 anos']].map(([value,label]) => <button type="button" style={{padding:'10px 12px',border:0,borderRadius:7,background:'#fff',color:'#20242a',textAlign:'left',font:'inherit'}} role="option" aria-selected={yearsExperience === value} key={value} onClick={() => {setYearsExperience(value);setExperienceMenuOpen(false)}}>{label}</button>)}</div>}</div>
                     <label>Fale um pouco sobre seu trabalho<textarea value={bio} onChange={e => setBio(e.target.value)} placeholder="Conte sua experiência, especialidades e como trabalha..." rows="4" maxLength="700"/></label>
                   </>}
