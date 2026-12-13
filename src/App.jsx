@@ -2114,6 +2114,7 @@ export default function App() {
   const [categoryMenuOpen, setCategoryMenuOpen] = useState(false)
   const [experienceMenuOpen, setExperienceMenuOpen] = useState(false)
   const [currentPage, setCurrentPage] = useState('home')
+  const [selectedProfessionPage, setSelectedProfessionPage] = useState(null)
   const [isAdmin, setIsAdmin] = useState(false)
   const [adminRequests, setAdminRequests] = useState([])
   const [adminLoading, setAdminLoading] = useState(false)
@@ -2189,6 +2190,7 @@ export default function App() {
     requestOpen,
     requestStep,
     selectedCategory,
+    selectedProfessionPage: selectedProfessionPage?.name || null,
   })
   useEffect(() => {
     const initialSnapshot = appHistorySnapshot()
@@ -2198,7 +2200,7 @@ export default function App() {
     const handleAppPop = event => {
       const state = event.state
       if (!state?.__scApp) return
-      const targetSnapshot = { __scApp: true, currentPage: state.currentPage || 'home', authMode: state.authMode ?? null, requestOpen: Boolean(state.requestOpen), requestStep: state.requestStep || 'details', selectedCategory: state.selectedCategory ?? null }
+      const targetSnapshot = { __scApp: true, currentPage: state.currentPage || 'home', authMode: state.authMode ?? null, requestOpen: Boolean(state.requestOpen), requestStep: state.requestStep || 'details', selectedCategory: state.selectedCategory ?? null, selectedProfessionPage: state.selectedProfessionPage ?? null }
       const targetSerialized = JSON.stringify(targetSnapshot)
       if (lastAppHistoryRef.current !== targetSerialized) skipAppHistoryRef.current = true
       lastAppHistoryRef.current = targetSerialized
@@ -2207,6 +2209,7 @@ export default function App() {
       setRequestOpen(Boolean(state.requestOpen))
       setRequestStep(state.requestStep || 'details')
       setSelectedCategory(state.selectedCategory ?? null)
+      setSelectedProfessionPage(state.selectedProfessionPage ? defaultServices.find(service => service.name === state.selectedProfessionPage) || null : null)
       setMessage('')
       setMessageType('')
       window.scrollTo(0, 0)
@@ -2228,7 +2231,7 @@ export default function App() {
       '',
       window.location.href
     )
-  }, [currentPage, authMode, requestOpen, requestStep, selectedCategory])
+  }, [currentPage, authMode, requestOpen, requestStep, selectedCategory, selectedProfessionPage])
 
   function handleRequestPhotoSelection(event) {
     const files = Array.from(event.target.files || [])
@@ -2714,8 +2717,12 @@ export default function App() {
   }
 
   function chooseCategory(service) {
-    if (!service.active) return
-    openServiceRequest(service.name)
+    if (!service?.active) return
+    setSelectedProfessionPage(service)
+    setCurrentPage('profession-detail')
+    setAuthMode(null)
+    setRequestOpen(false)
+    window.scrollTo(0, 0)
   }
 
   async function handleSignup(event) {
@@ -2890,7 +2897,33 @@ export default function App() {
       </header>
 
       <main>
-        {currentPage === 'client-demo' ? <ClientPortalDemo/> : currentPage === 'admin' ? <section className="admin-page" style={{maxWidth:1080,margin:'0 auto',padding:'56px 24px 100px',minHeight:'70vh'}}>
+        {currentPage === 'profession-detail' ? <section className="profession-detail-page" style={{maxWidth:1080,margin:'0 auto',padding:'34px 22px 110px',minHeight:'70vh'}}>
+          <button type="button" onClick={() => {setCurrentPage('home');setSelectedProfessionPage(null);window.scrollTo(0,0)}} style={{display:'inline-flex',alignItems:'center',gap:8,border:0,background:'transparent',color:'#26734f',fontWeight:700,fontSize:14,padding:'8px 0',cursor:'pointer'}}>← Voltar às profissões</button>
+          {selectedProfessionPage ? <>
+            <div style={{marginTop:18,borderRadius:22,overflow:'hidden',background:'#f4f8f5',display:'grid',gridTemplateColumns:'minmax(0,1fr) minmax(260px, .9fr)',alignItems:'stretch'}}>
+              <div style={{padding:'clamp(24px,5vw,48px)',display:'flex',flexDirection:'column',justifyContent:'center'}}>
+                <span className="section-kicker">SERVIÇO CERTO · PROFISSIONAIS</span>
+                <h1 style={{fontSize:'clamp(2rem,5vw,3.4rem)',lineHeight:1.08,margin:'12px 0'}}>{selectedProfessionPage.name}</h1>
+                <p style={{fontSize:17,lineHeight:1.65,color:'#52645a',margin:0}}>{selectedProfessionPage.description}</p>
+              </div>
+              <img src={selectedProfessionPage.image} alt={selectedProfessionPage.name} style={{width:'100%',height:'100%',minHeight:260,maxHeight:390,objectFit:'cover'}}/>
+            </div>
+            <div style={{maxWidth:820,margin:'38px auto 0'}}>
+              <span className="section-kicker">O QUE ESSE PROFISSIONAL FAZ</span>
+              <h2 style={{fontSize:'clamp(1.5rem,3vw,2.2rem)',margin:'8px 0 20px'}}>Principais serviços atendidos</h2>
+              <ul style={{listStyle:'none',padding:0,margin:0,display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(100%,300px),1fr))',gap:12}}>
+                {(selectedProfessionPage.activities || []).map((activity,index)=><li key={activity} style={{display:'flex',alignItems:'flex-start',gap:12,padding:'16px',border:'1px solid #e2eae5',borderRadius:14,background:'#fff',lineHeight:1.5}}>
+                  <span style={{flex:'0 0 27px',height:27,borderRadius:99,display:'grid',placeItems:'center',background:'#e9f5ee',color:'#26734f',fontWeight:700,fontSize:12}}>{String(index+1).padStart(2,'0')}</span><span>{activity}</span>
+                </li>)}
+              </ul>
+              <div style={{marginTop:30,padding:'clamp(22px,4vw,34px)',borderRadius:20,background:'#f3f8f5',textAlign:'center'}}>
+                <h2 style={{fontSize:'clamp(1.45rem,3vw,2rem)',margin:'0 0 8px'}}>Precisa desse serviço?</h2>
+                <p style={{color:'#52645a',margin:'0 0 20px',lineHeight:1.6}}>Conte o que você precisa e encontre um profissional para realizar o trabalho.</p>
+                <button type="button" className="access-primary" onClick={()=>openServiceRequest(selectedProfessionPage.name)} style={{display:'inline-flex',alignItems:'center',justifyContent:'center',gap:10,minHeight:50,padding:'0 26px',borderRadius:12}}>Contrate aqui <Icon name="arrow" size={17}/></button>
+              </div>
+            </div>
+          </> : <p>Profissão não encontrada. Volte e escolha uma categoria.</p>}
+        </section> : currentPage === 'client-demo' ? <ClientPortalDemo/> : currentPage === 'admin' ? <section className="admin-page" style={{maxWidth:1080,margin:'0 auto',padding:'56px 24px 100px',minHeight:'70vh'}}>
           <span className="section-kicker">PAINEL RESTRITO</span>
           <h1 style={{fontSize:'clamp(2rem, 5vw, 3.4rem)',margin:'12px 0'}}>Moderação de solicitações</h1>
           <p style={{color:'#64748b',marginBottom:24}}>Os pedidos ficam privados até sua aprovação. Aqui você controla o que será publicado para os profissionais.</p>
@@ -3014,18 +3047,11 @@ export default function App() {
           <div className="photo-category-grid">
             {services.filter(service=>service.active).slice(0,8).map((service,index)=>(
               <div key={service.name} className={`photo-category-item ${expandedCategory === service.name ? 'is-expanded' : ''}`}>
-                <button type="button" className="photo-category-card" onClick={()=>setExpandedCategory(current => current === service.name ? '' : service.name)} aria-expanded={expandedCategory === service.name} aria-label={`Ver serviços de ${service.name}`}>
+                <button type="button" className="photo-category-card" onClick={()=>chooseCategory(service)} aria-expanded={false} aria-label={`Ver serviços de ${service.name}`}>
                   <img src={service.image} alt={`Profissional realizando serviço de ${service.name}`} loading={index < 2 ? "eager" : "lazy"} decoding="async" fetchPriority={index < 2 ? "high" : "auto"} width="800" height="600"/>
                   <span className="photo-category-name">{service.name}</span>
                 </button>
-                {expandedCategory === service.name && <div className="photo-category-details">
-                  <p>{service.description}</p>
-                  <strong style={{display:'block',margin:'10px 0 6px',fontSize:13}}>Principais serviços</strong>
-                  <ul style={{margin:'0 0 14px',paddingLeft:20,display:'grid',gap:5,lineHeight:1.45}}>
-                    {(service.activities || []).map(activity => <li key={activity}>{activity}</li>)}
-                  </ul>
-                  <button type="button" onClick={()=>chooseCategory(service)}>Selecionar <Icon name="arrow" size={15}/></button>
-                </div>}
+
               </div>
             ))}
           </div>
