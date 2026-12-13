@@ -2900,13 +2900,10 @@ export default function App() {
         {currentPage === 'profession-detail' ? <section className="profession-detail-page" style={{maxWidth:1080,margin:'0 auto',padding:'34px 22px 110px',minHeight:'70vh'}}>
           <button type="button" onClick={() => {setCurrentPage('home');setSelectedProfessionPage(null);window.scrollTo(0,0)}} style={{display:'inline-flex',alignItems:'center',gap:8,border:0,background:'transparent',color:'#26734f',fontWeight:700,fontSize:14,padding:'8px 0',cursor:'pointer'}}>← Voltar às profissões</button>
           {selectedProfessionPage ? <>
-            <div style={{marginTop:18,borderRadius:22,overflow:'hidden',background:'#f4f8f5',display:'grid',gridTemplateColumns:'minmax(0,1fr) minmax(260px, .9fr)',alignItems:'stretch'}}>
-              <div style={{padding:'clamp(24px,5vw,48px)',display:'flex',flexDirection:'column',justifyContent:'center'}}>
-                <span className="section-kicker">SERVIÇO CERTO · PROFISSIONAIS</span>
-                <h1 style={{fontSize:'clamp(2rem,5vw,3.4rem)',lineHeight:1.08,margin:'12px 0'}}>{selectedProfessionPage.name}</h1>
-                <p style={{fontSize:17,lineHeight:1.65,color:'#52645a',margin:0}}>{selectedProfessionPage.description}</p>
-              </div>
-              <img src={selectedProfessionPage.image} alt={selectedProfessionPage.name} style={{width:'100%',height:'100%',minHeight:260,maxHeight:390,objectFit:'cover'}}/>
+            <div style={{marginTop:18,borderRadius:22,background:'#f4f8f5',padding:'clamp(28px,5vw,56px)',width:'100%',boxSizing:'border-box'}}>
+              <span className="section-kicker">SERVIÇO CERTO · PROFISSIONAIS</span>
+              <h1 style={{fontSize:'clamp(2rem,5vw,3.4rem)',lineHeight:1.08,margin:'12px 0 16px'}}>{selectedProfessionPage.name}</h1>
+              <p style={{fontSize:17,lineHeight:1.75,color:'#52645a',margin:0,maxWidth:'none'}}>{selectedProfessionPage.description}</p>
             </div>
             <div style={{maxWidth:820,margin:'38px auto 0'}}>
               <span className="section-kicker">O QUE ESSE PROFISSIONAL FAZ</span>
