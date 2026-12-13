@@ -1875,14 +1875,14 @@ const saoPauloNeighborhoods = [
 ]
 
 const defaultServices = [
-  { id: 1, name: 'Eletricista', description: 'Instalações, quadros, tomadas, iluminação e manutenção elétrica', active: true, symbol: 'bolt', image: 'https://images.unsplash.com/photo-1621905251189-08b45d6a269e?auto=format&fit=crop&w=640&q=65&fm=webp' },
-  { id: 2, name: 'Ar-condicionado', description: 'Instalação, limpeza, higienização e manutenção', active: true, symbol: 'snow', image: 'https://refrimaq.org/wp-content/uploads/2025/06/instalacao-tecnico-ar-condicionado-split-nivelado-1024x683.webp' },
-  { id: 3, name: 'Encanador', description: 'Torneiras, vazamentos, sifões, descargas e tubulações', active: true, symbol: 'drop', image: 'https://images.unsplash.com/photo-1607472586893-edb57bdc0e39?auto=format&fit=crop&w=640&q=65&fm=webp' },
-  { id: 4, name: 'Pintor', description: 'Pintura residencial, retoques e acabamentos', active: true, symbol: 'paint', image: 'https://images.unsplash.com/photo-1562259949-e8e7689d7828?auto=format&fit=crop&w=640&q=65&fm=webp' },
-  { id: 5, name: 'Marceneiro', description: 'Móveis planejados, montagem, ajustes, reparos em portas e peças de madeira, além de serviços de carpintaria', active: true, symbol: 'wood', image: 'https://images.weserv.nl/?url=static.asianpaints.com%2Fcontent%2Fdam%2Fasianpaintsbeautifulhomes%2Fblogs%2Ffitted-wardrobe-design%2Fbuilt-in-wardrobe-designs.jpg&w=800&q=75&output=webp' },
-  { id: 6, name: 'Pedreiro', description: 'Pequenos reparos de alvenaria, reboco, assentamento de pisos e revestimentos e manutenção residencial', active: true, symbol: 'hammer', image: 'https://images.unsplash.com/photo-1503387762-592deb58ef4e?auto=format&fit=crop&w=640&q=65&fm=webp' },
-  { id: 7, name: 'Chaveiro', description: 'Fechaduras, abertura de portas e cópias de chaves', active: true, symbol: 'key', image: 'https://www.abreportas.pt/images/abertura-portas-algarve.webp' },
-  { id: 8, name: 'Vidraceiro', description: 'Box de banheiro, espelhos, vidros e portas', active: true, symbol: 'glass', image: 'https://static.wixstatic.com/media/b16e48_f5fa79baa9824b5292669bbe24dab72d~mv2.jpg/v1/fill/w_569%2Ch_431%2Cal_c%2Cq_80%2Cusm_0.66_1.00_0.01%2Cenc_avif%2Cquality_auto/OPUS_Sliding_Door_edited.jpg' },
+  { id: 1, dbName: 'Eletricista', name: 'Eletricista', description: 'Instalações, quadros, tomadas, iluminação e manutenção elétrica', active: true, symbol: 'bolt', image: 'https://images.unsplash.com/photo-1621905251189-08b45d6a269e?auto=format&fit=crop&w=640&q=65&fm=webp' },
+  { id: 2, dbName: 'Ar-condicionado', name: 'Instalador de ar-condicionado', description: 'Instalação, limpeza, higienização e manutenção de ar-condicionado split', active: true, symbol: 'snow', image: 'https://refrimaq.org/wp-content/uploads/2025/06/instalacao-tecnico-ar-condicionado-split-nivelado-1024x683.webp' },
+  { id: 6, dbName: 'Pedreiro', name: 'Pedreiro', description: 'Pequenos reparos de alvenaria, reboco, assentamento de pisos e revestimentos e manutenção residencial', active: true, symbol: 'hammer', image: 'https://images.unsplash.com/photo-1503387762-592deb58ef4e?auto=format&fit=crop&w=640&q=65&fm=webp' },
+  { id: 3, dbName: 'Encanador', name: 'Encanador', description: 'Torneiras, vazamentos, sifões, descargas e tubulações', active: true, symbol: 'drop', image: 'https://images.unsplash.com/photo-1607472586893-edb57bdc0e39?auto=format&fit=crop&w=640&q=65&fm=webp' },
+  { id: 9, dbName: 'Mudanças e carretos', dbAliases: ['Mudanças', 'Carretos'], name: 'Mudanças e carretos', description: 'Pequenas mudanças, transporte de móveis, desmontagem e organização de carga', active: true, symbol: 'truck', image: 'https://images.unsplash.com/photo-1600518464441-9154a4dea21b?auto=format&fit=crop&w=640&q=65&fm=webp' },
+  { id: 5, dbName: 'Marceneiro', name: 'Montador de móveis', description: 'Montagem, desmontagem, instalação e fixação de móveis; fabricação e instalação de móveis simples e funcionais em MDF, como armários, gabinetes, aparadores, nichos e prateleiras', active: true, symbol: 'wood', image: 'https://images.weserv.nl/?url=static.asianpaints.com%2Fcontent%2Fdam%2Fasianpaintsbeautifulhomes%2Fblogs%2Ffitted-wardrobe-design%2Fbuilt-in-wardrobe-designs.jpg&w=800&q=75&output=webp' },
+  { id: 10, dbName: 'Marido de aluguel', dbAliases: ['Marido de Aluguel', 'Reparos gerais', 'Faz-tudo'], name: 'Marido de aluguel', description: 'Pequenos reparos e instalações residenciais, ajustes e serviços variados de manutenção', active: true, symbol: 'hammer', image: 'https://images.unsplash.com/photo-1581244277943-fe4a9c777189?auto=format&fit=crop&w=640&q=65&fm=webp' },
+  { id: 4, dbName: 'Pintor', name: 'Pintor', description: 'Pintura residencial, retoques e acabamentos', active: true, symbol: 'paint', image: 'https://images.unsplash.com/photo-1562259949-e8e7689d7828?auto=format&fit=crop&w=640&q=65&fm=webp' },
 ]
 
 function Icon({ name, size = 22, strokeWidth = 1.7 }) {
@@ -2385,8 +2385,9 @@ export default function App() {
       if (active && data) {
         const normalize = value => (value || '').normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLocaleLowerCase('pt-BR').replace(/[^a-z0-9]/g, '')
         setServices(defaultServices.map(service => {
-          const match = data.find(item => normalize(item.name) === normalize(service.name) || (service.id === 2 && normalize(item.name).includes('arcondicionado')))
-          return { ...service, id: match?.id ?? service.id, dbAvailable: Boolean(match), active: true }
+          const acceptedNames = [service.dbName || service.name, ...(service.dbAliases || [])].map(normalize)
+          const match = data.find(item => acceptedNames.includes(normalize(item.name)) || (service.dbName === 'Ar-condicionado' && normalize(item.name).includes('arcondicionado')))
+          return { ...service, id: match?.id ?? null, dbAvailable: Boolean(match), active: true }
         }))
       }
     }
@@ -2893,7 +2894,7 @@ export default function App() {
                     <span>{requestCategoryExpanded ? 'Fechar' : 'Alterar'} <Icon name="arrow" size={16}/></span>
                   </button> : <button type="button" className="request-selected-category" onClick={() => setRequestCategoryExpanded(true)}><b>Escolher categoria</b><span>Selecionar <Icon name="arrow" size={16}/></span></button>}
                   {requestCategoryExpanded && <div className="request-category-change" role="list">
-                    {services.filter(s => s.active).map(s => <button type="button" key={s.id} className={requestCategory === s.name ? 'selected' : ''} onClick={() => {setRequestCategory(s.name);setRequestCategoryExpanded(false)}}>
+                    {services.filter(s => s.active).map(s => <button type="button" key={s.name} className={requestCategory === s.name ? 'selected' : ''} onClick={() => {setRequestCategory(s.name);setRequestCategoryExpanded(false)}}>
                       <b>{s.name}</b><small>{s.description}</small>
                     </button>)}
                   </div>}
@@ -2948,7 +2949,7 @@ export default function App() {
           <div className="clean-section-heading"><div><span className="clean-eyebrow">ESCOLHA UMA CATEGORIA</span><h2>Selecione o que você precisa</h2></div></div>
           <div className="photo-category-grid">
             {services.filter(service=>service.active).slice(0,8).map((service,index)=>(
-              <div key={service.id} className={`photo-category-item ${expandedCategory === service.name ? 'is-expanded' : ''}`}>
+              <div key={service.name} className={`photo-category-item ${expandedCategory === service.name ? 'is-expanded' : ''}`}>
                 <button type="button" className="photo-category-card" onClick={()=>setExpandedCategory(current => current === service.name ? '' : service.name)} aria-expanded={expandedCategory === service.name} aria-label={`Ver serviços de ${service.name}`}>
                   <img src={service.image} alt={`Profissional realizando serviço de ${service.name}`} loading={index < 2 ? "eager" : "lazy"} decoding="async" fetchPriority={index < 2 ? "high" : "auto"} width="800" height="600"/>
                   <span className="photo-category-name">{service.name}</span>
