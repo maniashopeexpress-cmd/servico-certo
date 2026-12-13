@@ -370,3 +370,21 @@ revoke all on function public.create_pending_service_request(text,bigint,bigint,
 grant execute on function public.create_pending_service_request(text,bigint,bigint,text,text,text,text,text,bigint[]) to anon,authenticated;
 revoke all on function private.can_view_service_request(bigint) from public,anon;
 grant execute on function private.can_view_service_request(bigint) to authenticated;
+
+-- Ajustes posteriores de nomenclatura e ampliação do catálogo elétrico.
+update public.service_categories
+set name='Ar-condicionado', slug='ar-condicionado'
+where id=2;
+
+update public.service_categories
+set name='Marceneiro e montador de móveis', slug='marceneiro-montador-de-moveis'
+where id=5;
+
+insert into public.service_options
+  (category_id,name,slug,description,sort_order,is_active)
+values
+  (1,'Instalação de carregador para veículo elétrico','instalacao-carregador-veiculo-eletrico',
+   'Instalação de ponto de recarga residencial ou comercial, com avaliação do circuito, proteções e dimensionamento.',9,true),
+  (1,'Instalação de painéis solares','instalacao-paineis-solares',
+   'Instalação elétrica e conexão de sistemas fotovoltaicos, conforme qualificação e requisitos técnicos.',10,true)
+on conflict (category_id,slug) do nothing;
