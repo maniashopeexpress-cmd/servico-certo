@@ -2598,8 +2598,8 @@ export default function App() {
     setRequestBusy(true)
     setRequestNotice('')
     const selectedService = services.find(item => item.name === requestCategory)
-    if (!selectedService?.id) {
-      setRequestNotice('Não encontramos essa categoria. Atualize a página e selecione novamente.')
+    if (!selectedService?.id || !selectedService?.dbAvailable) {
+      setRequestNotice('Esta categoria ainda não está habilitada no cadastro de serviços. Nossa equipe precisa concluir a atualização das categorias antes de receber solicitações por ela.')
       setRequestBusy(false)
       return
     }
