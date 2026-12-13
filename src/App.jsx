@@ -1876,11 +1876,11 @@ const saoPauloNeighborhoods = [
 
 const defaultServices = [
   { id: 1, dbName: 'Eletricista', name: 'Eletricista', description: 'Instalações, quadros, tomadas, iluminação e manutenção elétrica', active: true, symbol: 'bolt', image: 'https://images.unsplash.com/photo-1621905251189-08b45d6a269e?auto=format&fit=crop&w=640&q=65&fm=webp' },
-  { id: 2, dbName: 'Instalador de ar-condicionado', name: 'Instalador de ar-condicionado', description: 'Instalação, limpeza, higienização e manutenção de ar-condicionado split', active: true, symbol: 'snow', image: 'https://refrimaq.org/wp-content/uploads/2025/06/instalacao-tecnico-ar-condicionado-split-nivelado-1024x683.webp' },
+  { id: 2, dbName: 'Ar-condicionado', name: 'Ar-condicionado', description: 'Instalação, limpeza, higienização e manutenção de aparelhos de ar-condicionado', active: true, symbol: 'snow', image: 'https://refrimaq.org/wp-content/uploads/2025/06/instalacao-tecnico-ar-condicionado-split-nivelado-1024x683.webp' },
   { id: 6, dbName: 'Pedreiro', name: 'Pedreiro', description: 'Pequenos reparos de alvenaria, reboco, assentamento de pisos e revestimentos e manutenção residencial', active: true, symbol: 'hammer', image: 'https://images.unsplash.com/photo-1503387762-592deb58ef4e?auto=format&fit=crop&w=640&q=65&fm=webp' },
   { id: 3, dbName: 'Encanador', name: 'Encanador', description: 'Torneiras, vazamentos, sifões, descargas e tubulações', active: true, symbol: 'drop', image: 'https://images.unsplash.com/photo-1607472586893-edb57bdc0e39?auto=format&fit=crop&w=640&q=65&fm=webp' },
   { id: 9, dbName: 'Mudanças e carretos', dbAliases: ['Mudanças', 'Carretos'], name: 'Mudanças e carretos', description: 'Pequenas mudanças, transporte de móveis, desmontagem e organização de carga', active: true, symbol: 'truck', image: 'https://images.unsplash.com/photo-1600518464441-9154a4dea21b?auto=format&fit=crop&w=640&q=65&fm=webp' },
-  { id: 5, dbName: 'Montador de móveis', dbAliases: ['Marceneiro'], name: 'Montador de móveis', description: 'Montagem, desmontagem, instalação e fixação de móveis; fabricação e instalação de móveis simples e funcionais em MDF, como armários, gabinetes, aparadores, nichos e prateleiras', active: true, symbol: 'wood', image: 'https://images.weserv.nl/?url=static.asianpaints.com%2Fcontent%2Fdam%2Fasianpaintsbeautifulhomes%2Fblogs%2Ffitted-wardrobe-design%2Fbuilt-in-wardrobe-designs.jpg&w=800&q=75&output=webp' },
+  { id: 5, dbName: 'Marceneiro e montador de móveis', dbAliases: ['Montador de móveis', 'Marceneiro'], name: 'Marceneiro e montador de móveis', description: 'Montagem, desmontagem, instalação e fixação de móveis; fabricação e instalação de móveis simples e funcionais em MDF, como armários, gabinetes, aparadores, nichos e prateleiras', active: true, symbol: 'wood', image: 'https://images.weserv.nl/?url=static.asianpaints.com%2Fcontent%2Fdam%2Fasianpaintsbeautifulhomes%2Fblogs%2Ffitted-wardrobe-design%2Fbuilt-in-wardrobe-designs.jpg&w=800&q=75&output=webp' },
   { id: 10, dbName: 'Marido de aluguel', dbAliases: ['Marido de Aluguel', 'Reparos gerais', 'Faz-tudo'], name: 'Marido de aluguel', description: 'Pequenos reparos e instalações residenciais, ajustes e serviços variados de manutenção', active: true, symbol: 'hammer', image: 'https://images.unsplash.com/photo-1581244277943-fe4a9c777189?auto=format&fit=crop&w=640&q=65&fm=webp' },
   { id: 4, dbName: 'Pintor', name: 'Pintor', description: 'Pintura residencial, retoques e acabamentos', active: true, symbol: 'paint', image: 'https://images.unsplash.com/photo-1562259949-e8e7689d7828?auto=format&fit=crop&w=640&q=65&fm=webp' },
 ]
@@ -2829,6 +2829,22 @@ export default function App() {
     }
   }
 
+  async function handlePasswordRecovery() {
+    if (!email.trim() || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email.trim())) {
+      return showMessage('Informe seu e-mail no campo acima para receber o link de recuperação.')
+    }
+    setLoading(true)
+    try {
+      const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: window.location.origin + '/' })
+      if (error) throw error
+      showMessage('Se houver uma conta com esse e-mail, enviaremos um link para redefinir sua senha. Confira também o spam.', 'success')
+    } catch (error) {
+      showMessage('Não foi possível solicitar a recuperação: ' + error.message)
+    } finally {
+      setLoading(false)
+    }
+  }
+
   async function handleLogin(event) {
     event.preventDefault()
     setLoading(true)
@@ -3098,6 +3114,7 @@ export default function App() {
                 {authMode === 'login' && <>
                   <label>E-mail<input type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="seuemail@exemplo.com" autoComplete="username" required/></label>
                   <label>Senha<input type="password" value={password} onChange={e => setPassword(e.target.value)} placeholder="Sua senha" autoComplete="current-password" required/></label>
+                  <button type="button" className="auth-cancel" style={{marginTop:2}} onClick={handlePasswordRecovery} disabled={loading}>Esqueci minha senha</button>
                 </>}
                 {authMode === 'signup' && (account === 'professional' || account === 'both') ? <div style={{display:'flex',gap:10,marginTop:8}}>
                   {professionalSignupStep > 0 && <button type="button" className="auth-cancel" onClick={() => {setProfessionalSignupStep(step => Math.max(step - 1, 0));setMessage('')}} disabled={loading}>Voltar</button>}
