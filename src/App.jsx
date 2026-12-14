@@ -2784,7 +2784,7 @@ export default function App() {
   async function handleVerifyOtp(event) {
     event.preventDefault()
     const token = otp.replace(/\D/g, '')
-    if (token.length !== 6) return showMessage('Digite os 6 números do código recebido.')
+    if (token.length !== 8) return showMessage('Digite os 8 números do código recebido.')
     setLoading(true)
     setMessage('')
     try {
@@ -2851,7 +2851,7 @@ export default function App() {
       setPendingVerification(true)
       setPendingOtpPurpose('login')
       setOtp('')
-      showMessage(`Enviamos um código de acesso para ${email.trim()}. Digite os 6 números para entrar.`, 'success')
+      showMessage(`Enviamos um código de acesso para ${email.trim()}. Digite os 8 números para entrar.`, 'success')
     } catch (error) {
       showMessage(`Não foi possível enviar o código. Confira o e-mail informado e tente novamente: ${error.message}`)
     } finally {
@@ -3040,8 +3040,8 @@ export default function App() {
               <div className="auth-panel-heading"><span className="section-kicker">{authMode === 'signup' ? 'NOVO CADASTRO' : 'BEM-VINDO DE VOLTA'}</span><h3>{authMode === 'signup' ? 'Crie seu acesso.' : 'Entre na sua conta.'}</h3><p>{authMode === 'signup' ? 'Seus dados ficam protegidos e sua conta é única.' : 'Informe seu e-mail e receba um código para entrar, sem precisar de senha.'}</p></div>
               {pendingVerification ? <form className="auth-form" onSubmit={handleVerifyOtp}>
                 <div className="form-subtitle">{pendingOtpPurpose === 'signup' ? 'CONFIRME SEU E-MAIL' : 'CÓDIGO DE ACESSO'}</div>
-                <p className="form-help">Enviamos um código de 6 dígitos para <b>{email}</b>. Confira também a caixa de spam.</p>
-                <label>Código de verificação<input type="text" value={otp} onChange={e => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))} placeholder="000000" inputMode="numeric" autoComplete="one-time-code" maxLength={6} required/></label><button type="button" className="auth-cancel" onClick={async () => { try { await navigator.clipboard.writeText(otp); showMessage('Código copiado.', 'success') } catch { showMessage('Não foi possível copiar. Selecione o código e copie manualmente.') } }} disabled={otp.length !== 6}>Copiar código digitado</button>
+                <p className="form-help">Enviamos um código de 8 dígitos para <b>{email}</b>. Confira também a caixa de spam.</p>
+                <label>Código de verificação<input type="text" value={otp} onChange={e => setOtp(e.target.value.replace(/\D/g, '').slice(0, 8))} placeholder="00000000" inputMode="numeric" autoComplete="one-time-code" maxLength={8} required/></label><button type="button" className="auth-cancel" onClick={async () => { try { await navigator.clipboard.writeText(otp); showMessage('Código copiado.', 'success') } catch { showMessage('Não foi possível copiar. Selecione o código e copie manualmente.') } }} disabled={otp.length !== 8}>Copiar código digitado</button>
                 <button className="access-primary" type="submit" disabled={loading}>{loading ? 'Verificando...' : pendingOtpPurpose === 'signup' ? 'Confirmar cadastro' : 'Entrar com código'} <Icon name="arrow" size={18}/></button>
                 <button type="button" className="auth-cancel" onClick={handleResendOtp} disabled={loading}>{loading ? 'Aguarde...' : 'Reenviar código'}</button>
               </form> : <form className="auth-form" onSubmit={authMode === 'signup' ? handleSignup : handleLogin}>
