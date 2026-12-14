@@ -933,6 +933,7 @@ html,body,.app-shell{background:#fff;color:#252a2b;color-scheme:light}
 .request-selected-category>span:first-child{display:grid;flex:1 0 100%;gap:5px;min-width:0}
 .request-selected-category b{font-size:14px}
 .request-selected-category small{font-size:12px;line-height:1.4;color:#69766d}
+.request-selected-line{display:block;}
 .request-selected-category>span:last-child{display:flex;align-items:center;gap:5px;margin-left:auto;white-space:nowrap;color:#c65a2c;font-size:12px;font-weight:800}
 .request-category-change{display:grid;gap:7px;margin-top:9px;max-height:260px;overflow:auto}
 .request-category-change button{display:grid;gap:4px;padding:10px 12px;border:1px solid #e5eae5;border-radius:9px;background:#fff;text-align:left;color:#35443a;cursor:pointer}
