@@ -3022,12 +3022,12 @@ export default function App() {
                   {id:2,name:'Ar-condicionado',icon:'snowflake',match:['arcondicionado']},
                   {id:6,name:'Pedreiro',icon:'brick-wall',match:['pedreiro']},
                   {id:3,name:'Encanador',icon:'faucet',match:['encanador']},
-                  {id:10,name:'Mudanças e Carretos',icon:'truck',match:['mudancasecarretos','mudancasecarretos']},
+                  {id:10,name:'Mudanças e Carretos',icon:'truck',match:['mudancasecarretos']},
                   {id:5,name:'Montador de Móveis',icon:'wrench',match:['montadordemoveis','montagemdemoveisemarcenaria']},
                   {id:9,name:'Marido de Aluguel',icon:'house',match:['maridodealuguel']},
                   {id:4,name:'Pintor',icon:'paint-roller',match:['pintor']},
                 ].map(category=>{
-                  const normalize = value => (value||'').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
+                  const normalize = value => (value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
                   const service = services.find(item=>category.match.includes(normalize(item.name))) || defaultServices.find(item=>item.id===category.id);
                   return (
                     <button type="button" key={category.id} className="layout3-category-card" onClick={()=>{setExpandedCategory(service?.name || category.name);window.scrollTo({top:document.getElementById('categorias')?.offsetTop||0,behavior:'smooth'})}} aria-label={`Ver serviços de ${category.name}`}>
