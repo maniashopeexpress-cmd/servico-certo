@@ -2955,11 +2955,17 @@ export default function App() {
                     <span>{requestCategoryExpanded ? 'Fechar' : 'Alterar'} <Icon name="arrow" size={16}/></span>
                   </button> : <button type="button" className="request-selected-category" onClick={() => setRequestCategoryExpanded(true)}><b>Escolher categoria</b><span>Selecionar <Icon name="arrow" size={16}/></span></button>}
                   {requestCategoryExpanded && <div className="request-category-change" role="list">
-                    {services.filter(s => s.active).map(s => <button type="button" key={s.id} className={requestCategory === s.name ? 'selected' : ''} onClick={() => {setRequestCategory(s.name);setRequestSelectedServices([]);setRequestCategoryExpanded(false)}}>
+                    {services.filter(s => s.active).map(s => <button type="button" key={s.id} className={requestCategory === s.name ? 'selected' : ''} onClick={() => {
+                      setRequestCategoryExpanded(false);
+                      setRequestOpen(false);
+                      setRequestCategory('');
+                      setRequestSelectedServices([]);
+                      setExpandedCategory(s.name);
+                      window.setTimeout(() => window.scrollTo({top:document.getElementById('categorias')?.offsetTop || 0,behavior:'smooth'}), 0);
+                    }}>
                       <b>{s.name}</b>
                     </button>)}
                   </div>}
-                  {requestCategory && <p className="request-category-description">{services.find(s => s.name === requestCategory)?.description || ''}</p>}
                 </div>
                 {requestCategory && <div className="request-service-selection">
                   <div className="request-field-title">Detalhe o serviço</div>
