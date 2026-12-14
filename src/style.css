@@ -1581,3 +1581,28 @@ html,body,.app-shell{background:#fff;color:#252a2b;color-scheme:light}
  .layout3-home .layout3-category-image svg{width:30px!important;height:30px!important}
  .layout3-home .layout3-benefits{grid-template-columns:1fr!important}
 }
+
+
+/* Ajuste fiel à referência aprovada do Layout 3 */
+.layout3-home .brand-mark{position:relative!important;display:block!important;width:88px!important;height:78px!important;flex:0 0 88px!important;color:#0756b8!important}
+.layout3-home .brand-mark>svg{position:absolute!important;inset:0!important;width:82px!important;height:78px!important;color:#0756b8!important;stroke-width:2.1!important}
+.layout3-home .brand-mark .brand-check{position:absolute!important;left:29px!important;top:19px!important;display:block!important;color:#f59e0b!important}
+.layout3-home .brand-mark .brand-check svg{width:45px!important;height:45px!important;color:#f59e0b!important;stroke-width:4!important}
+.layout3-home .layout3-category-grid{grid-template-columns:repeat(8,minmax(0,1fr))!important;gap:8px!important}
+.layout3-home .layout3-category-card{height:158px!important;gap:8px!important;padding:12px 6px!important;border:1px solid #e7efff!important;border-radius:19px!important;background:#fff!important;box-shadow:0 5px 16px rgba(28,72,130,.045)!important}
+.layout3-home .layout3-category-image{width:64px!important;height:64px!important;flex:0 0 64px!important;color:#0756b8!important}
+.layout3-home .layout3-category-image svg{width:54px!important;height:54px!important;stroke-width:2.2!important}
+.layout3-home .layout3-category-name{font-size:20px!important;line-height:1.15!important;min-height:40px!important}
+.layout3-home .layout3-benefits{grid-template-columns:repeat(3,minmax(0,1fr))!important;background:#e5f0ff!important}
+@media(max-width:720px){
+ .layout3-home .brand-mark{width:46px!important;height:46px!important;flex-basis:46px!important}
+ .layout3-home .brand-mark>svg{width:46px!important;height:46px!important}
+ .layout3-home .brand-mark .brand-check{left:16px!important;top:11px!important}
+ .layout3-home .brand-mark .brand-check svg{width:25px!important;height:25px!important}
+ .layout3-home .layout3-category-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important}
+ .layout3-home .layout3-category-card{height:120px!important;gap:6px!important}
+ .layout3-home .layout3-category-image{width:46px!important;height:46px!important;flex-basis:46px!important}
+ .layout3-home .layout3-category-image svg{width:38px!important;height:38px!important}
+ .layout3-home .layout3-category-name{font-size:14px!important;min-height:32px!important}
+ .layout3-home .layout3-benefits{grid-template-columns:1fr!important}
+}
