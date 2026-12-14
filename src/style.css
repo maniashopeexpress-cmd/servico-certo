@@ -1220,3 +1220,56 @@ html,body,.app-shell{background:#fff;color:#252a2b;color-scheme:light}
   font-weight:800 !important;
   text-transform:none !important;
 }
+
+/* Sistema tipográfico consistente: apenas dois tamanhos principais */
+:root{
+  --sc-font-title:18px;
+  --sc-font-body:16px;
+}
+.request-modal-client .request-field-title,
+.request-modal-client .request-form>label,
+.request-modal-client .service-option-group legend,
+.request-modal-client .service-other-field{
+  font-size:var(--sc-font-title) !important;
+  line-height:1.4;
+}
+.request-modal-client .request-form>label>span{
+  font-size:var(--sc-font-body) !important;
+}
+.request-modal-client .request-form input,
+.request-modal-client .request-form select,
+.request-modal-client .request-form textarea,
+.request-modal-client .request-category-option>span,
+.request-modal-client .request-category-option small,
+.request-modal-client .service-option-check,
+.request-modal-client .service-other-field input,
+.request-modal-client .category-service-catalog>p,
+.request-modal-client .service-options-picker+.form-help{
+  font-size:var(--sc-font-body) !important;
+  line-height:1.5;
+}
+.request-modal-client .request-selected-category>span:first-child>small,
+.request-modal-client .request-selected-category>span:first-child>small *{
+  font-size:var(--sc-font-body) !important;
+  line-height:1.5 !important;
+  text-transform:none !important;
+}
+.request-modal-client .request-selected-category>span:first-child>small{
+  font-weight:400 !important;
+}
+.request-modal-client .request-selected-category .request-selected-value{
+  font-size:var(--sc-font-body) !important;
+  line-height:1.5 !important;
+  font-weight:800 !important;
+  text-transform:none !important;
+}
+.request-modal-client .request-selected-category>span:last-child{
+  font-size:var(--sc-font-body) !important;
+}
+@media(max-width:700px){
+  .request-modal-client .request-form input,
+  .request-modal-client .request-form select,
+  .request-modal-client .request-form textarea{
+    font-size:var(--sc-font-body) !important;
+  }
+}
