@@ -3017,14 +3017,25 @@ export default function App() {
           ) : (
             <>
               <div className="layout3-category-grid">
-                {[1,2,6,3,10,5,9,4].map(id=>services.find(service=>service.id===id)).filter(service=>service?.active).map((service,index)=>(
-                  <button type="button" key={service.id} className="layout3-category-card" onClick={()=>{setExpandedCategory(service.name);window.scrollTo({top:document.getElementById('categorias')?.offsetTop||0,behavior:'smooth'})}} aria-label={`Ver serviços de ${service.name}`}>
-                    <span className="layout3-category-image">
-                      <Icon name={({1:'zap',2:'snowflake',6:'brick-wall',3:'faucet',10:'truck',5:'wrench',9:'house',4:'paint-roller'})[service.id]} size={42}/>
-                    </span>
-                    <span className="layout3-category-name">{({1:'Eletricista',2:'Ar-condicionado',6:'Pedreiro',3:'Encanador',10:'Mudanças e Carretos',5:'Montador de Móveis',9:'Marido de Aluguel',4:'Pintor'})[service.id]}</span>
-                  </button>
-                ))}
+                {[
+                  {id:1,name:'Eletricista',icon:'zap',match:['eletricista']},
+                  {id:2,name:'Ar-condicionado',icon:'snowflake',match:['arcondicionado']},
+                  {id:6,name:'Pedreiro',icon:'brick-wall',match:['pedreiro']},
+                  {id:3,name:'Encanador',icon:'faucet',match:['encanador']},
+                  {id:10,name:'Mudanças e Carretos',icon:'truck',match:['mudancasecarretos','mudancasecarretos']},
+                  {id:5,name:'Montador de Móveis',icon:'wrench',match:['montadordemoveis','montagemdemoveisemarcenaria']},
+                  {id:9,name:'Marido de Aluguel',icon:'house',match:['maridodealuguel']},
+                  {id:4,name:'Pintor',icon:'paint-roller',match:['pintor']},
+                ].map(category=>{
+                  const normalize = value => (value||'').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
+                  const service = services.find(item=>category.match.includes(normalize(item.name))) || defaultServices.find(item=>item.id===category.id);
+                  return (
+                    <button type="button" key={category.id} className="layout3-category-card" onClick={()=>{setExpandedCategory(service?.name || category.name);window.scrollTo({top:document.getElementById('categorias')?.offsetTop||0,behavior:'smooth'})}} aria-label={`Ver serviços de ${category.name}`}>
+                      <span className="layout3-category-name">{category.name}</span>
+                      <span className="layout3-category-image"><Icon name={category.icon} size={32}/></span>
+                    </button>
+                  );
+                })}
               </div>
               
             </>
