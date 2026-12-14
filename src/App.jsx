@@ -2908,7 +2908,7 @@ export default function App() {
           <div className="clean-hero-copy">
             <span className="clean-eyebrow">SERVIÇO CERTO</span>
             <div className="hero-headline-equal"><h1 style={{fontFamily:"'Palatino Linotype', 'Book Antiqua', Georgia, serif",fontSize:"clamp(3rem, 7vw, 5.2rem)",fontWeight:700,fontStyle:"italic",lineHeight:0.98,letterSpacing:"-0.055em",color:"#16324f",textShadow:"0 2px 0 rgba(255,255,255,.35)",margin:0}}>Unindo quem precisa</h1><h1 style={{fontFamily:"'Palatino Linotype', 'Book Antiqua', Georgia, serif",fontSize:"clamp(3rem, 7vw, 5.2rem)",fontWeight:700,fontStyle:"italic",lineHeight:0.98,letterSpacing:"-0.055em",color:"#0f766e",textShadow:"0 2px 0 rgba(255,255,255,.35)",margin:0}}>a quem sabe fazer.</h1></div>
-            <p>Encontre profissionais para cuidar da sua casa com praticidade e confiança.</p>
+            <p>Encontre profissionais qualificados para resolver seu problema com rapidez, segurança e preço justo.</p>
           </div>
         </section>
 
@@ -3085,7 +3085,7 @@ export default function App() {
 
       <footer className="site-footer"><div className="footer-main"><a className="brand footer-brand" href="#inicio"><span className="brand-mark"><Icon name="check" size={19}/></span><span>serviço<span className="brand-accent">certo</span></span></a><p>Conectando quem precisa a quem sabe fazer.</p></div><div className="footer-bottom"><span>© 2026 Serviço Certo. Todos os direitos reservados.</span><span>Feito para facilitar a vida.</span></div></footer>
 
-      <nav className="mobile-nav clean-mobile-nav" aria-label="Navegação inferior"><button onClick={()=>{setCurrentPage('home');window.scrollTo(0,0)}}><Icon name="house" size={19}/>Início</button><button onClick={()=>document.getElementById('categorias')?.scrollIntoView({behavior:'smooth'})}><Icon name="wrench" size={19}/>Serviços</button><button onClick={()=>{setCurrentPage('professional');window.scrollTo(0,0)}}><Icon name="user-round" size={19}/>Profissional</button></nav>
+      <nav className="mobile-nav clean-mobile-nav" aria-label="Acesso rápido"><button type="button" onClick={()=>{setExpandedCategory('');if(currentPage!=='home'){setCurrentPage('home');window.setTimeout(()=>document.getElementById('categorias')?.scrollIntoView({behavior:'smooth'}),80)}else{document.getElementById('categorias')?.scrollIntoView({behavior:'smooth'})}}}><Icon name="search" size={19}/>Quero contratar</button><button type="button" onClick={()=>{setCurrentPage('professional');window.scrollTo({top:0,behavior:'smooth'})}}><Icon name="user-round" size={19}/>Quero trabalhar</button></nav>
     </div>
   )
 }
