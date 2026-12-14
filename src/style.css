@@ -1292,3 +1292,13 @@ html,body,.app-shell{background:#fff;color:#252a2b;color-scheme:light}
 #root :is(svg,svg *,path){
   font-size:inherit !important;
 }
+
+
+/* Destaque da frase principal da home após a padronização global */
+#root .clean-hero-simple h1{
+  font-size:clamp(30px,4vw,43px) !important;
+  line-height:1.12 !important;
+}
+@media(max-width:700px){
+  #root .clean-hero-simple h1{font-size:32px !important;line-height:1.14 !important}
+}
