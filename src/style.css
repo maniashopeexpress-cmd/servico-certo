@@ -1475,3 +1475,30 @@ html,body,.app-shell{background:#fff;color:#252a2b;color-scheme:light}
     letter-spacing:-.8px!important;
   }
 }
+
+
+/* Título da página profissional: reprodução exata da chamada em duas linhas da home */
+#root .pro-page-hero .pro-headline-equal{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:0;
+  margin:22px 0;
+}
+#root .pro-page-hero .pro-headline-equal h1{
+  font-family:'Palatino Linotype','Book Antiqua',Georgia,serif!important;
+  font-size:clamp(3rem,7vw,5.2rem)!important;
+  font-weight:700!important;
+  font-style:italic!important;
+  line-height:.98!important;
+  letter-spacing:-.055em!important;
+  text-shadow:0 2px 0 rgba(255,255,255,.35)!important;
+  margin:0!important;
+}
+#root .pro-page-hero .pro-headline-equal h1:first-child{color:#16324f!important}
+#root .pro-page-hero .pro-headline-equal h1:last-child{color:#0f766e!important}
+@media(max-width:760px){
+  #root .pro-page-hero .pro-headline-equal h1{
+    font-size:clamp(2.5rem,10vw,3.25rem)!important;
+  }
+}
