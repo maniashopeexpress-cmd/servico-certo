@@ -1205,8 +1205,15 @@ html,body,.app-shell{background:#fff;color:#252a2b;color-scheme:light}
 /* Destaque visual das seleções no resumo do pedido */
 .request-modal-client .request-selected-category>span:first-child>small{
   color:#344239;
+  font-size:12px !important;
+  line-height:1.5;
   font-weight:500;
   text-transform:none;
+}
+.request-modal-client .request-selected-category .request-selected-value{
+  font-size:inherit !important;
+  line-height:inherit;
+  font-weight:800;
 }
 .request-modal-client .request-selected-value{
   color:#202a23;
