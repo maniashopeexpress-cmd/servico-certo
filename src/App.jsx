@@ -2214,6 +2214,7 @@ export default function App() {
   const [referralCode, setReferralCode] = useState(() => new URLSearchParams(window.location.search).get('indique')?.trim().toUpperCase() || '')
   const [phone, setPhone] = useState('')
   const [phoneError, setPhoneError] = useState('')
+  const [professionalSignupStep, setProfessionalSignupStep] = useState(0)
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
@@ -2478,6 +2479,7 @@ export default function App() {
   }
 
   function openAuth(mode, type = account, category = selectedCategory) {
+    if (mode === 'signup') setProfessionalSignupStep(0)
     setAccount(type)
     setSelectedCategory(category)
     setAuthMode(mode)
@@ -2589,6 +2591,41 @@ export default function App() {
   function handleRequestPhoneChange(value) {
     setRequestPhone(formatPhone(value))
     setRequestPhoneError(getBrazilianPhoneError(value, validAreaCodes, phoneNumberRules))
+  }
+
+  function handleProfessionalSignupStep(event) {
+    event.preventDefault()
+    setMessage('')
+    const digits = getPhoneDigits(phone)
+    if (professionalSignupStep === 0) {
+      if (validAreaCodes.length !== 67 || phoneNumberRules.length !== 134) return showMessage('Aguarde o carregamento das regras de telefone e tente novamente.')
+      const error = getBrazilianPhoneError(phone, validAreaCodes, phoneNumberRules, true)
+      if (error || digits.length !== 11) {
+        setPhoneError(error || 'Informe um celular válido com DDD.')
+        return showMessage(error || 'Informe um celular válido com DDD.')
+      }
+      setPhoneError('')
+    }
+    if (professionalSignupStep === 1 && !fullName.trim()) return showMessage('Informe seu nome.')
+    if (professionalSignupStep === 2 && (!email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()))) return showMessage('Informe um e-mail válido.')
+    if (professionalSignupStep === 3 && !selectedCategory) return showMessage('Escolha sua profissão ou especialidade.')
+    if (professionalSignupStep === 3 && !yearsExperience) return showMessage('Informe seu tempo de experiência.')
+    if (professionalSignupStep === 4) {
+      const born = birthDate ? new Date(birthDate + 'T00:00:00') : null
+      const today = new Date()
+      const age = born ? today.getFullYear() - born.getFullYear() - (today < new Date(today.getFullYear(), born.getMonth(), born.getDate()) ? 1 : 0) : 0
+      if (!born || Number.isNaN(born.getTime()) || age < 18 || born > today) return showMessage('Informe uma data de nascimento válida. É necessário ter pelo menos 18 anos.')
+      if (!isValidCPF(cpf)) return showMessage('CPF inválido. Confira os números informados.')
+    }
+    if (professionalSignupStep === 5) {
+      if (!street.trim() || !addressNumber.trim() || postalCode.replace(/\D/g, '').length !== 8) return showMessage('Informe o CEP, a rua e o número do endereço.')
+      if (!neighborhood.trim() || !professionalNeighborhoodId) return showMessage('Digite e selecione seu bairro na lista.')
+    }
+    if (professionalSignupStep === 6) {
+      if (!termsAccepted) return showMessage('Leia e aceite os documentos para continuar.')
+      return handleSignup(event)
+    }
+    setProfessionalSignupStep(step => Math.min(step + 1, 6))
   }
 
   function handleSignupPhoneChange(value) {
@@ -3092,35 +3129,42 @@ export default function App() {
                 <label>Código de verificação<input type="text" value={otp} onChange={e => setOtp(e.target.value.replace(/\D/g, '').slice(0, 8))} placeholder="00000000" inputMode="numeric" autoComplete="one-time-code" maxLength={8} required/></label><button type="button" className="auth-cancel" onClick={async () => { try { await navigator.clipboard.writeText(otp); showMessage('Código copiado.', 'success') } catch { showMessage('Não foi possível copiar. Selecione o código e copie manualmente.') } }} disabled={otp.length !== 8}>Copiar código digitado</button>
                 <button className="access-primary" type="submit" disabled={loading}>{loading ? 'Verificando...' : pendingOtpPurpose === 'signup' ? 'Confirmar cadastro' : 'Entrar com código'} <Icon name="arrow" size={18}/></button>
                 <button type="button" className="auth-cancel" onClick={handleResendOtp} disabled={loading}>{loading ? 'Aguarde...' : 'Reenviar código'}</button>
-              </form> : <form className="auth-form" onSubmit={authMode === 'signup' ? handleSignup : handleLogin}>
-                {authMode === 'signup' && (account === 'professional' || account === 'both') && <div className="professional-signup-invite" style={{padding:'14px 16px',marginBottom:16,border:'1px solid #cfe8dc',borderRadius:12,background:'#f2faf6',color:'#204b38'}}><strong style={{display:'block',fontSize:16,marginBottom:5}}>Cansado de pagar caro por clientes?</strong><span>Também somos profissionais. Sabemos dos desafios de quem trabalha por conta própria.</span><strong style={{display:'block',marginTop:7}}>Preços justos. Oportunidades reais.</strong><small style={{display:'block',marginTop:7,color:'#28734f'}}>Desbloqueios grátis durante os testes. Cresça com a gente!</small></div>}
-                {authMode === 'signup' && <>
-                  <label>Nome<input value={fullName} onChange={e => setFullName(e.target.value)} placeholder="Seu nome" autoComplete="name" autoCapitalize="words" required/></label>
-                  <label>Celular / WhatsApp<input type="text" name="phone" value={phone} onChange={e => handleSignupPhoneChange(e.target.value)} placeholder="(11) 99999-9999" autoComplete="tel" inputMode="text" maxLength={15} required aria-invalid={Boolean(phoneError)}/></label>{phoneError && <small id="signup-phone-help" role="alert" style={{color:"var(--danger, #c62828)"}}>{phoneError}</small>}
-                  <label>Código de indicação (opcional)<input value={referralCode} onChange={e => setReferralCode(e.target.value.toUpperCase().replace(/[^A-Z0-9-]/g, "").slice(0, 24))} placeholder="Digite o código de quem indicou" autoCapitalize="characters" maxLength={24}/></label>
-                  {(account === 'professional' || account === 'both') && <>
-                    <div className="form-subtitle">Seu perfil profissional</div>
+              </form> : <form className="auth-form" onSubmit={authMode === 'signup' && (account === 'professional' || account === 'both') ? handleProfessionalSignupStep : authMode === 'signup' ? handleSignup : handleLogin}>
+                {authMode === 'signup' && (account === 'professional' || account === 'both') && <>
+                  {professionalSignupStep === 0 && <div className="professional-signup-invite" style={{padding:'14px 16px',marginBottom:16,border:'1px solid #cfe8dc',borderRadius:12,background:'#f2faf6',color:'#204b38'}}><strong style={{display:'block',fontSize:16,marginBottom:5}}>Cansado de pagar caro por clientes?</strong><span>Também somos profissionais. Sabemos dos desafios de quem trabalha por conta própria.</span><strong style={{display:'block',marginTop:7}}>Preços justos. Oportunidades reais.</strong><small style={{display:'block',marginTop:7,color:'#28734f'}}>Desbloqueios grátis durante os testes. Cresça com a gente!</small></div>}
+                  <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:12,margin:'4px 0 16px'}}><span className="form-subtitle">ETAPA {professionalSignupStep + 1} DE 7</span><span style={{fontSize:12,color:'#64748b'}}>{['Celular','Seu nome','E-mail','Perfil profissional','Dados pessoais','Endereço','Confirmação'][professionalSignupStep]}</span></div>
+                  <div aria-hidden="true" style={{height:5,background:'#e8edf0',borderRadius:99,overflow:'hidden',marginBottom:18}}><div style={{height:'100%',width:((professionalSignupStep + 1) / 7 * 100) + '%',background:'#25845a',transition:'width .2s'}}/></div>
+                  {professionalSignupStep === 0 && <><label>Celular / WhatsApp<input type="text" name="phone" value={phone} onChange={e => handleSignupPhoneChange(e.target.value)} placeholder="(11) 99999-9999" autoComplete="tel" inputMode="text" maxLength={15} required aria-invalid={Boolean(phoneError)}/></label>{phoneError && <small role="alert" style={{color:"var(--danger, #c62828)"}}>{phoneError}</small>}<small>Informe seu número com DDD. As próximas informações serão solicitadas nas etapas seguintes.</small></>}
+                  {professionalSignupStep === 1 && <label>Nome completo<input value={fullName} onChange={e => setFullName(e.target.value)} placeholder="Seu nome" autoComplete="name" autoCapitalize="words" required/></label>}
+                  {professionalSignupStep === 2 && <label>E-mail<input type="text" inputMode="text" name="account-contact-address" id="account-contact-address" value={email} onChange={e => setEmail(e.target.value)} placeholder="seuemail@exemplo.com" autoComplete="off" autoCapitalize="none" required/></label>}
+                  {professionalSignupStep === 3 && <>
                     <div className="form-select-field" style={{display:'grid',gap:7,position:'relative',minWidth:0}}><span className="form-field-label">Profissão / especialidade</span><button type="button" className="form-select-trigger" style={{width:'100%',display:'flex',justifyContent:'space-between',alignItems:'center',padding:'12px 14px',border:'1px solid #d8dce2',borderRadius:10,background:'#fff',color:'#20242a',textAlign:'left',font:'inherit'}} aria-expanded={categoryMenuOpen} onClick={() => {setCategoryMenuOpen(v => !v);setExperienceMenuOpen(false)}}>{selectedCategory?.name || 'Selecione sua especialidade'} <span aria-hidden="true">⌄</span></button>{categoryMenuOpen && <div className="form-select-options" style={{display:'grid',gap:2,maxHeight:220,overflowY:'auto',padding:6,border:'1px solid #d8dce2',borderRadius:10,background:'#fff',boxShadow:'0 8px 24px rgba(0,0,0,.10)',zIndex:5}} role="listbox" aria-label="Especialidades">{services.filter(s => s.active && s.dbAvailable).map(s => <button type="button" style={{padding:'10px 12px',border:0,borderRadius:7,background:'#fff',color:'#20242a',textAlign:'left',font:'inherit'}} role="option" aria-selected={selectedCategory?.id === s.id} key={s.id} onClick={() => {setSelectedCategory(s);setCategoryMenuOpen(false)}}>{s.name}</button>)}</div>}</div>
-                    <div className="form-two-cols">
-                      <label>Data de nascimento<input type="date" value={birthDate} onChange={e => setBirthDate(e.target.value)} max={new Date().toISOString().slice(0,10)} required/></label>
-                      <div className="form-select-field" style={{display:'grid',gap:7,position:'relative',minWidth:0}}><span className="form-field-label">Tempo de experiência</span><button type="button" className="form-select-trigger" style={{width:'100%',display:'flex',justifyContent:'space-between',alignItems:'center',padding:'12px 14px',border:'1px solid #d8dce2',borderRadius:10,background:'#fff',color:'#20242a',textAlign:'left',font:'inherit'}} aria-expanded={experienceMenuOpen} onClick={() => {setExperienceMenuOpen(v => !v);setCategoryMenuOpen(false)}}>{({'0':'Menos de 1 ano','1':'1 a 2 anos','3':'3 a 5 anos','6':'6 a 10 anos','11':'Mais de 10 anos'})[yearsExperience] || 'Selecione'} <span aria-hidden="true">⌄</span></button>{experienceMenuOpen && <div className="form-select-options" style={{display:'grid',gap:2,maxHeight:220,overflowY:'auto',padding:6,border:'1px solid #d8dce2',borderRadius:10,background:'#fff',boxShadow:'0 8px 24px rgba(0,0,0,.10)',zIndex:5}} role="listbox" aria-label="Tempo de experiência">{[['0','Menos de 1 ano'],['1','1 a 2 anos'],['3','3 a 5 anos'],['6','6 a 10 anos'],['11','Mais de 10 anos']].map(([value,label]) => <button type="button" style={{padding:'10px 12px',border:0,borderRadius:7,background:'#fff',color:'#20242a',textAlign:'left',font:'inherit'}} role="option" aria-selected={yearsExperience === value} key={value} onClick={() => {setYearsExperience(value);setExperienceMenuOpen(false)}}>{label}</button>)}</div>}</div>
-                    </div>
-                    <div className="request-location-field"><label htmlFor="professional-neighborhood">Bairro onde mora</label><input id="professional-neighborhood" value={neighborhood} onChange={e => handleProfessionalNeighborhoodChange(e.target.value)} placeholder="Digite seu bairro" autoComplete="off" autoCapitalize="words" onBlur={handleProfessionalNeighborhoodBlur} required/>{professionalNeighborhoodSuggestions.length > 0 && <div className="request-location-suggestions" role="listbox" aria-label="Sugestões de bairros">{professionalNeighborhoodSuggestions.map(item => <button type="button" role="option" key={item.id} onMouseDown={e => e.preventDefault()} onClick={() => { setNeighborhood(item.name); setProfessionalNeighborhoodId(item.id); setProfessionalNeighborhoodSuggestions([]) }}>{item.name}</button>)}</div>}<small>Digite e selecione um bairro da lista para vincular seu perfil à região correta.</small></div>
+                    <div className="form-select-field" style={{display:'grid',gap:7,position:'relative',minWidth:0}}><span className="form-field-label">Tempo de experiência</span><button type="button" className="form-select-trigger" style={{width:'100%',display:'flex',justifyContent:'space-between',alignItems:'center',padding:'12px 14px',border:'1px solid #d8dce2',borderRadius:10,background:'#fff',color:'#20242a',textAlign:'left',font:'inherit'}} aria-expanded={experienceMenuOpen} onClick={() => {setExperienceMenuOpen(v => !v);setCategoryMenuOpen(false)}}>{({'0':'Menos de 1 ano','1':'1 a 2 anos','3':'3 a 5 anos','6':'6 a 10 anos','11':'Mais de 10 anos'})[yearsExperience] || 'Selecione'} <span aria-hidden="true">⌄</span></button>{experienceMenuOpen && <div className="form-select-options" style={{display:'grid',gap:2,maxHeight:220,overflowY:'auto',padding:6,border:'1px solid #d8dce2',borderRadius:10,background:'#fff',boxShadow:'0 8px 24px rgba(0,0,0,.10)',zIndex:5}} role="listbox" aria-label="Tempo de experiência">{[['0','Menos de 1 ano'],['1','1 a 2 anos'],['3','3 a 5 anos'],['6','6 a 10 anos'],['11','Mais de 10 anos']].map(([value,label]) => <button type="button" style={{padding:'10px 12px',border:0,borderRadius:7,background:'#fff',color:'#20242a',textAlign:'left',font:'inherit'}} role="option" aria-selected={yearsExperience === value} key={value} onClick={() => {setYearsExperience(value);setExperienceMenuOpen(false)}}>{label}</button>)}</div>}</div>
                     {selectedCategory && <div className="professional-service-selection"><div className="form-subtitle">Serviços que você realiza</div><p className="form-help">Marque somente os serviços que você realmente atende. Você poderá selecionar mais de uma opção.</p><ServiceOptionsPicker category={selectedCategory.name} value={professionalSelectedServices} onChange={setProfessionalSelectedServices} idPrefix="professional-service"/></div>}
                     <label>Fale um pouco sobre seu trabalho<textarea value={bio} onChange={e => setBio(e.target.value)} placeholder="Conte sua experiência, especialidades e como trabalha..." rows="4" maxLength="700"/></label>
-                    <div className="form-subtitle">Documento e endereço</div>
-                    <label>CPF<input inputMode="numeric" value={cpf} onChange={e => setCpf(e.target.value.replace(/\D/g,'').slice(0,11).replace(/(\\d{3})(\d)/,'$1.$2').replace(/(\\d{3})\\.(\\d{3})(\d)/,'$1.$2.$3').replace(/(\\d{3})\\.(\\d{3})\\.(\\d{3})(\\d{1,2})$/,'$1.$2.$3-$4'))} placeholder="000.000.000-00" maxLength={14} required/></label>
-                    <label>Endereço (rua/avenida)<input value={street} onChange={e => setStreet(e.target.value)} autoComplete="street-address" placeholder="Nome da rua ou avenida" required/></label>
-                    <div className="form-two-cols"><label>Número<input value={addressNumber} onChange={e => setAddressNumber(e.target.value)} placeholder="Número" required/></label><label>CEP<input inputMode="numeric" value={postalCode} onChange={e => setPostalCode(e.target.value.replace(/\D/g,'').slice(0,8).replace(/(\\d{5})(\d)/,'$1-$2'))} placeholder="00000-000" maxLength={9} required/></label></div>
-                    <label>Complemento (opcional)<input value={addressComplement} onChange={e => setAddressComplement(e.target.value)} placeholder="Apto., bloco, casa..."/></label>
-                    <div className="form-subtitle">Foto de perfil</div>
-                    <label>Escolha ou tire uma foto<input type="file" accept="image/*" capture="user" onChange={handleAvatarChange}/></label>
-                    {avatarPreview && <div className="profile-photo-preview"><img src={avatarPreview} alt="Prévia da foto de perfil" style={{width:112,height:112,objectFit:'cover',objectPosition:'center',borderRadius:'50%'}}/><small>Prévia centralizada. O envio e o recorte definitivo serão concluídos quando o armazenamento seguro de fotos estiver conectado.</small></div>}
                   </>}
+                  {professionalSignupStep === 4 && <><label>Data de nascimento<input type="date" value={birthDate} onChange={e => setBirthDate(e.target.value)} max={new Date().toISOString().slice(0,10)} required/></label><label>CPF<input inputMode="numeric" value={cpf} onChange={e => setCpf(e.target.value.replace(/\D/g,'').slice(0,11).replace(/(\d{3})(\d)/,'$1.$2').replace(/(\d{3})\.(\d{3})(\d)/,'$1.$2.$3').replace(/(\d{3})\.(\d{3})\.(\d{3})(\d{1,2})$/,'$1.$2.$3-$4'))} placeholder="000.000.000-00" maxLength={14} required/></label></>}
+                  {professionalSignupStep === 5 && <>
+                    <label>CEP<input inputMode="numeric" value={postalCode} onChange={e => setPostalCode(e.target.value.replace(/\D/g,'').slice(0,8).replace(/(\d{5})(\d)/,'$1-$2'))} placeholder="00000-000" maxLength={9} required/></label>
+                    <label>Rua / avenida<input value={street} onChange={e => setStreet(e.target.value)} autoComplete="street-address" placeholder="Nome da rua ou avenida" required/></label>
+                    <div className="form-two-cols"><label>Número<input value={addressNumber} onChange={e => setAddressNumber(e.target.value)} placeholder="Número" required/></label><label>Complemento (opcional)<input value={addressComplement} onChange={e => setAddressComplement(e.target.value)} placeholder="Apto., bloco, casa..."/></label></div>
+                    <div className="request-location-field"><label htmlFor="professional-neighborhood">Bairro onde mora</label><input id="professional-neighborhood" value={neighborhood} onChange={e => handleProfessionalNeighborhoodChange(e.target.value)} placeholder="Digite seu bairro" autoComplete="off" autoCapitalize="words" onBlur={handleProfessionalNeighborhoodBlur} required/>{professionalNeighborhoodSuggestions.length > 0 && <div className="request-location-suggestions" role="listbox" aria-label="Sugestões de bairros">{professionalNeighborhoodSuggestions.map(item => <button type="button" role="option" key={item.id} onMouseDown={e => e.preventDefault()} onClick={() => {setNeighborhood(item.name);setProfessionalNeighborhoodId(item.id);setProfessionalNeighborhoodSuggestions([])}}>{item.name}</button>)}</div>}<small>Digite e selecione um bairro da lista para vincular seu perfil à região correta.</small></div>
+                    <label>Código de indicação (opcional)<input value={referralCode} onChange={e => setReferralCode(e.target.value.toUpperCase().replace(/[^A-Z0-9-]/g, "").slice(0, 24))} placeholder="Código de quem indicou" autoCapitalize="characters" maxLength={24}/></label>
+                  </>}
+                  {professionalSignupStep === 6 && <label className="terms-accept"><input type="checkbox" checked={termsAccepted} onChange={e => setTermsAccepted(e.target.checked)} required/> <span>Confirmo que li e concordo com os <a className="terms-link" href="/termos-de-uso.html" target="_blank" rel="noreferrer">Termos de Uso</a>, o <a className="terms-link" href="/regulamento-profissional.html" target="_blank" rel="noreferrer">Regulamento do Profissional</a> e a <a className="terms-link" href="/politica-de-privacidade.html" target="_blank" rel="noreferrer">Política de Privacidade</a>.</span></label>}
                 </>}
-                <label>E-mail<input type="text" inputMode="text" name="account-contact-address" id="account-contact-address" value={email} onChange={e => setEmail(e.target.value)} placeholder="seuemail@exemplo.com" autoComplete="off" autoCapitalize="none" autoCorrect="on" spellCheck={true} data-lpignore="true" data-1p-ignore="true" required/></label>
-                {authMode === 'signup' && <label className="terms-accept"><input type="checkbox" checked={termsAccepted} onChange={e => setTermsAccepted(e.target.checked)} required/> <span>Confirmo que li e concordo com os <a className="terms-link" href="/termos-de-uso.html" target="_blank" rel="noreferrer">Termos de Uso</a>{(account === 'professional' || account === 'both') && <> e o <a className="terms-link" href="/regulamento-profissional.html" target="_blank" rel="noreferrer">Regulamento do Profissional</a></>} e com a <a className="terms-link" href="/politica-de-privacidade.html" target="_blank" rel="noreferrer">Política de Privacidade</a>.</span></label>}
-                <button className="access-primary" type="submit" disabled={loading}>{loading ? 'Enviando código...' : authMode === 'signup' ? 'Enviar código e criar conta' : 'Enviar código para entrar'} <Icon name="arrow" size={18}/></button>
+                {authMode === 'signup' && account === 'client' && <>
+                  <label>Nome<input value={fullName} onChange={e => setFullName(e.target.value)} placeholder="Seu nome" autoComplete="name" required/></label>
+                  <label>Celular / WhatsApp<input type="text" name="phone" value={phone} onChange={e => handleSignupPhoneChange(e.target.value)} placeholder="(11) 99999-9999" autoComplete="tel" inputMode="text" maxLength={15} required aria-invalid={Boolean(phoneError)}/></label>{phoneError && <small id="signup-phone-help" role="alert" style={{color:"var(--danger, #c62828)"}}>{phoneError}</small>}
+                  <label>Código de indicação (opcional)<input value={referralCode} onChange={e => setReferralCode(e.target.value.toUpperCase().replace(/[^A-Z0-9-]/g, "").slice(0, 24))} placeholder="Digite o código de quem indicou" autoCapitalize="characters" maxLength={24}/></label>
+                  <label>E-mail<input type="text" inputMode="text" name="account-contact-address" id="account-contact-address" value={email} onChange={e => setEmail(e.target.value)} placeholder="seuemail@exemplo.com" autoComplete="off" autoCapitalize="none" autoCorrect="on" spellCheck={true} data-lpignore="true" data-1p-ignore="true" required/></label>
+                  <label className="terms-accept"><input type="checkbox" checked={termsAccepted} onChange={e => setTermsAccepted(e.target.checked)} required/> <span>Confirmo que li e concordo com os <a className="terms-link" href="/termos-de-uso.html" target="_blank" rel="noreferrer">Termos de Uso</a> e com a <a className="terms-link" href="/politica-de-privacidade.html" target="_blank" rel="noreferrer">Política de Privacidade</a>.</span></label>
+                </>}
+                {authMode === 'login' && <label>E-mail<input type="text" inputMode="text" value={email} onChange={e => setEmail(e.target.value)} placeholder="seuemail@exemplo.com" autoComplete="off" autoCapitalize="none" required/></label>}
+                {authMode === 'signup' && (account === 'professional' || account === 'both') ? <div style={{display:'flex',gap:10,marginTop:8}}>
+                  {professionalSignupStep > 0 && <button type="button" className="auth-cancel" onClick={() => {setProfessionalSignupStep(step => Math.max(step - 1, 0));setMessage('')}} disabled={loading}>Voltar</button>}
+                  <button className="access-primary" type="submit" disabled={loading}>{loading ? 'Enviando...' : professionalSignupStep === 6 ? 'Enviar código e criar conta' : 'Continuar'} <Icon name="arrow" size={18}/></button>
+                </div> : <button className="access-primary" type="submit" disabled={loading}>{loading ? 'Enviando código...' : authMode === 'signup' ? 'Enviar código e criar conta' : 'Enviar código para entrar'} <Icon name="arrow" size={18}/></button>}
               </form>}
               {message && <div className={`auth-message ${messageType}`} role="status">{message}</div>}
               <div className="auth-footer">{authMode === 'signup' ? <>Já tem cadastro? <button onClick={() => openAuth('login')}>Entrar</button></> : <>Ainda não tem conta? <button onClick={() => openAuth('signup')}>Cadastre-se</button></>}</div>
