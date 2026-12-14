@@ -1143,3 +1143,35 @@ html,body,.app-shell{background:#fff;color:#252a2b;color-scheme:light}
 .request-modal-client .request-form input,.request-modal-client .request-form textarea{width:100%;max-width:100%;box-sizing:border-box;}
 .request-modal-client .request-selected-category>span:first-child{flex:1;min-width:0;}
 .request-modal-client .request-selected-category small{white-space:normal;overflow-wrap:anywhere;}
+
+
+/* Correção mobile: modal ocupa exatamente a largura da viewport, sem faixa lateral */
+@media(max-width:700px){
+  .request-modal-backdrop{
+    left:0;right:0;width:100%;max-width:100vw;padding:0;margin:0;
+    box-sizing:border-box;overflow-x:hidden;
+  }
+  .request-modal-client{
+    display:block;width:100%;min-width:0;max-width:100vw;
+    margin:0;padding:24px 18px calc(24px + env(safe-area-inset-bottom));
+    box-sizing:border-box;border-left:0;border-right:0;border-radius:0;
+    overflow-x:hidden;
+  }
+  .request-modal-client *{box-sizing:border-box;max-width:100%;}
+  .request-modal-client .request-form,
+  .request-modal-client .request-category-field,
+  .request-modal-client .request-selected-category,
+  .request-modal-client .request-form>label,
+  .request-modal-client .request-upload,
+  .request-modal-client .request-location-field,
+  .request-modal-client .request-email-field{width:100%;min-width:0;}
+  .request-modal-client .request-selected-category{padding:15px 14px;gap:12px;}
+  .request-modal-client .request-selected-category>span:first-child{gap:8px;}
+  .request-modal-client .request-selected-category b{font-size:17px;line-height:1.4;}
+  .request-modal-client .request-selected-category small{display:block;font-size:16px;line-height:1.55;color:#4d5b51;font-weight:600;}
+  .request-modal-client .request-selected-category>span:last-child{font-size:14px;}
+  .request-modal-client .request-field-title{font-size:16px;}
+  .request-modal-client .request-form label{font-size:16px;}
+  .request-modal-client .request-form input,
+  .request-modal-client .request-form textarea{width:100%;min-width:0;font-size:16px;}
+}
