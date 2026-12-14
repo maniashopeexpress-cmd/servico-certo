@@ -1168,7 +1168,7 @@ html,body,.app-shell{background:#fff;color:#252a2b;color-scheme:light}
   .request-modal-client .request-email-field{width:100%;min-width:0;}
   .request-modal-client .request-selected-category{padding:15px 14px;gap:12px;}
   .request-modal-client .request-selected-category>span:first-child{gap:8px;}
-  .request-modal-client .request-selected-category b{font-size:17px;line-height:1.4;}
+  .request-modal-client .request-selected-category b{font-size:inherit;line-height:inherit;}
   .request-modal-client .request-selected-category small{display:block;font-size:16px;line-height:1.55;color:#4d5b51;font-weight:600;}
   .request-modal-client .request-selected-category>span:last-child{font-size:14px;}
   .request-modal-client .request-field-title{font-size:16px;}
