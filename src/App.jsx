@@ -2931,6 +2931,11 @@ export default function App() {
                     </button>)}
                   </div>}
                 </div>
+                {requestCategory && <div className="request-service-selection">
+                  <div className="request-field-title">Detalhe o serviço</div>
+                  <p className="request-service-help">Selecione uma ou mais opções para identificarmos exatamente o que você precisa.</p>
+                  <ServiceOptionsPicker category={requestCategory} value={requestSelectedServices} onChange={setRequestSelectedServices} idPrefix="request-service"/>
+                </div>}
                 <label>Descreva o serviço <span>Obrigatório</span>
                   <textarea value={requestDescription} onChange={e => setRequestDescription(e.target.value)} placeholder="Descreva o que precisa" rows="4" maxLength="1200" required/>
                 </label>
