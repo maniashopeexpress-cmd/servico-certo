@@ -2253,6 +2253,7 @@ export default function App() {
   const [professionalSelectedServices, setProfessionalSelectedServices] = useState([])
   const [requestName, setRequestName] = useState('')
   const [requestEmail, setRequestEmail] = useState('')
+  const [requestTermsAccepted, setRequestTermsAccepted] = useState(false)
   const [requestPhone, setRequestPhone] = useState('')
   const [requestAddress, setRequestAddress] = useState('')
   const [requestNeighborhoodId, setRequestNeighborhoodId] = useState(null)
@@ -2488,6 +2489,7 @@ export default function App() {
   }
 
   function openServiceRequest(category = '', preserveSelections = false, selectionConfirmed = false) {
+    setRequestTermsAccepted(false)
     setRequestSelectionConfirmed(selectionConfirmed)
     setRequestCategory(category)
     setRequestDescription('')
@@ -2679,6 +2681,10 @@ export default function App() {
       setRequestNotice('Informe um endereço de e-mail válido.')
       return
     }
+    if (!requestTermsAccepted) {
+      setRequestNotice('Leia e aceite os Termos de Uso e a Política de Privacidade para continuar.')
+      return
+    }
     if (!requestNeighborhoodId) {
       setRequestNotice('Selecione seu bairro na lista de sugestões.')
       return
@@ -2715,6 +2721,8 @@ export default function App() {
       neighborhood_id: requestNeighborhoodId,
       photoNames: requestPhotos.map(file => file.name),
       serviceOptionIds,
+      termsAcceptedAt: new Date().toISOString(),
+      termsVersion: '2026-12-14',
       createdAt: new Date().toISOString(),
     }
     try {
@@ -2743,6 +2751,8 @@ export default function App() {
             account_type: 'client',
             neighborhood_id: String(draft.neighborhood_id),
             neighborhood: draft.location,
+            terms_accepted_at: draft.termsAcceptedAt,
+            terms_version: draft.termsVersion,
           },
         },
       })
@@ -3049,6 +3059,7 @@ export default function App() {
                   </div>}
                 </div>
                 <div className="request-email-field"><span>E-mail</span><input type="text" inputMode="text" aria-label="Campo de contato" value={requestEmail} onChange={e => setRequestEmail(e.target.value)} placeholder="Digite seu e-mail" autoComplete="one-time-code" autoCapitalize="none" autoCorrect="on" spellCheck={true} data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other" required/></div>
+                <label className="terms-accept"><input type="checkbox" checked={requestTermsAccepted} onChange={e => setRequestTermsAccepted(e.target.checked)} required/> <span>Ao informar seu e-mail e continuar, confirmo que li e concordo com os <a className="terms-link" href="/termos-de-uso.html" target="_blank" rel="noreferrer">Termos de Uso</a> e a <a className="terms-link" href="/politica-de-privacidade.html" target="_blank" rel="noreferrer">Política de Privacidade</a>.</span></label>
                 {requestNotice && <div className="request-notice" role="status">{requestNotice}</div>}
                 <button className="request-submit" type="submit" disabled={requestBusy}>{requestBusy ? 'Enviando...' : 'Continuar e acompanhar solicitação'} <Icon name="arrow" size={18}/></button>
                 <p className="request-final-note">Sua solicitação será encaminhada para profissionais da especialidade, que poderão entrar em contato para conversar e enviar um orçamento.</p>
