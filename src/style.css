@@ -1502,3 +1502,36 @@ html,body,.app-shell{background:#fff;color:#252a2b;color-scheme:light}
     font-size:clamp(2.5rem,10vw,3.25rem)!important;
   }
 }
+
+
+/* Aceite legal: checkbox compacto e links de leitura claramente identificáveis */
+.terms-accept{
+  display:flex;
+  flex-direction:row;
+  align-items:flex-start;
+  gap:9px;
+  color:#515a54;
+  font-size:13px;
+  line-height:1.55;
+  font-weight:400;
+}
+.terms-accept input[type="checkbox"]{
+  appearance:auto;
+  -webkit-appearance:checkbox;
+  flex:0 0 17px;
+  width:17px!important;
+  min-width:17px!important;
+  max-width:17px!important;
+  height:17px!important;
+  min-height:17px!important;
+  margin:1px 0 0!important;
+  padding:0!important;
+  accent-color:#28734f;
+}
+.terms-accept a.terms-link{
+  color:#1769aa!important;
+  text-decoration:underline!important;
+  text-underline-offset:2px;
+  font-weight:600;
+}
+.terms-accept a.terms-link:hover{color:#0d4f86!important}
