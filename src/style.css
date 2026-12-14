@@ -1035,3 +1035,7 @@ html,body,.app-shell{background:#fff;color:#252a2b;color-scheme:light}
 @media(max-width:760px){
   .photo-category-card{height:142px;min-height:142px}
 }
+
+/* Limpa a faixa superior das fotos na vitrine. */
+.photo-category-card::before{content:none!important;display:none!important}
+.photo-category-card>img{top:0!important;height:100%!important}
