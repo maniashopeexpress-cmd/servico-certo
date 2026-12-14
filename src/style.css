@@ -1039,3 +1039,24 @@ html,body,.app-shell{background:#fff;color:#252a2b;color-scheme:light}
 /* Limpa a faixa superior das fotos na vitrine. */
 .photo-category-card::before{content:none!important;display:none!important}
 .photo-category-card>img{top:0!important;height:100%!important}
+
+
+/* Teste visual: etiqueta menor, alinhada à base e à esquerda, com branco translúcido. */
+.photo-category-name{
+  left:10px;
+  bottom:9px;
+  padding:7px 10px;
+  max-width:calc(100% - 20px);
+  border:1px solid rgba(255,255,255,.42);
+  border-radius:7px;
+  background:rgba(255,255,255,.74);
+  color:#26352b;
+  font-size:14px;
+  line-height:1.2;
+  box-shadow:0 1px 7px rgba(20,35,25,.10);
+  backdrop-filter:blur(5px);
+  -webkit-backdrop-filter:blur(5px);
+}
+@media(max-width:760px){
+  .photo-category-name{left:8px;bottom:8px;padding:6px 9px;font-size:13px}
+}
