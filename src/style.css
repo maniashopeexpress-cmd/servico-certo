@@ -1176,3 +1176,27 @@ html,body,.app-shell{background:#fff;color:#252a2b;color-scheme:light}
   .request-modal-client .request-form input,
   .request-modal-client .request-form textarea{width:100%;min-width:0;font-size:16px;}
 }
+
+
+/* Resumo da categoria: ação Alterar sempre na última linha, sem comprimir o texto */
+.request-modal-client .request-selected-category{
+  display:flex;
+  flex-direction:column;
+  align-items:stretch;
+  justify-content:flex-start;
+  gap:10px;
+}
+.request-modal-client .request-selected-category>span:first-child{
+  display:grid;
+  flex:0 0 auto;
+  width:100%;
+  min-width:0;
+}
+.request-modal-client .request-selected-category>span:last-child{
+  display:flex;
+  flex:0 0 auto;
+  align-self:flex-end;
+  justify-content:flex-end;
+  width:auto;
+  margin:0;
+}
