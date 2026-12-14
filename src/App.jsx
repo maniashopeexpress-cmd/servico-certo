@@ -2455,10 +2455,10 @@ export default function App() {
     setMessageType('')
   }
 
-  function openServiceRequest(category = '') {
+  function openServiceRequest(category = '', preserveSelections = false) {
     setRequestCategory(category)
     setRequestDescription('')
-    setRequestSelectedServices([])
+    if (!preserveSelections) setRequestSelectedServices([])
     setRequestWantsPhotos('')
     setRequestPhotos([])
     setRequestStep('details')
@@ -2711,7 +2711,7 @@ export default function App() {
 
   function chooseCategory(service) {
     if (!service.active) return
-    openServiceRequest(service.name)
+    openServiceRequest(service.name, true)
   }
 
   async function handleSignup(event) {
@@ -2922,7 +2922,7 @@ export default function App() {
                 <div className="request-category-field">
                   <div className="request-field-title">Categoria selecionada</div>
                   {requestCategory ? <button type="button" className="request-selected-category" aria-expanded={requestCategoryExpanded} onClick={() => setRequestCategoryExpanded(value => !value)}>
-                    <span><b>Você selecionou {requestCategory}</b><small>{requestSelectedServices.map(item => item.replace(/^Serviço: /, '').replace(/^Equipamento: /, '')).join(' · ') || 'Serviços desta categoria'}</small></span>
+                    <span><b>Você selecionou {requestCategory}</b><small>{requestCategory === 'Ar-condicionado' ? <>{requestSelectedServices.filter(item => item.startsWith('Equipamento: ')).map(item => 'Tipo de equipamento: ' + item.replace(/^Equipamento: /, '')).concat(requestSelectedServices.filter(item => item.startsWith('Serviço: ')).map(item => 'Serviço: ' + item.replace(/^Serviço: /, ''))).join(' · ') || 'Nenhum serviço selecionado'}</> : requestSelectedServices.map(item => item.replace(/^Serviço: /, '')).join(' · ') || 'Nenhum serviço selecionado'}</small></span>
                     <span>{requestCategoryExpanded ? 'Fechar' : 'Alterar'} <Icon name="arrow" size={16}/></span>
                   </button> : <button type="button" className="request-selected-category" onClick={() => setRequestCategoryExpanded(true)}><b>Escolher categoria</b><span>Selecionar <Icon name="arrow" size={16}/></span></button>}
                   {requestCategoryExpanded && <div className="request-category-change" role="list">
