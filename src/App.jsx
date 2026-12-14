@@ -1877,10 +1877,10 @@ const saoPauloNeighborhoods = [
 const defaultServices = [
   { id: 1, name: 'Eletricista', description: 'Instalações, quadros, tomadas, iluminação e manutenção elétrica', active: true, symbol: 'bolt', image: 'https://images.unsplash.com/photo-1621905251189-08b45d6a269e?auto=format&fit=crop&w=640&q=65&fm=webp' },
   { id: 2, name: 'Ar-condicionado', description: 'Instalação, limpeza, higienização e manutenção', active: true, symbol: 'snow', image: '/images/ar-condicionado.webp' },
-  { id: 3, name: 'Encanador', description: 'Torneiras, vazamentos, sifões, descargas e tubulações', active: true, symbol: 'drop', image: '/images/encanador.svg' },
+  { id: 3, name: 'Encanador', description: 'Torneiras, vazamentos, sifões, descargas e tubulações', active: true, symbol: 'drop', image: 'https://www.fbd.ie/media/fbd2018/img/plumber-insurance-1.jpg' },
   { id: 4, name: 'Pintor', description: 'Pintura residencial, retoques e acabamentos', active: true, symbol: 'paint', image: 'https://images.unsplash.com/photo-1562259949-e8e7689d7828?auto=format&fit=crop&w=640&q=65&fm=webp' },
   { id: 5, name: 'Marceneiro', description: 'Móveis planejados, montagem, ajustes, reparos em portas e peças de madeira, além de serviços de carpintaria', active: true, symbol: 'wood', image: 'https://images.weserv.nl/?url=static.asianpaints.com%2Fcontent%2Fdam%2Fasianpaintsbeautifulhomes%2Fblogs%2Ffitted-wardrobe-design%2Fbuilt-in-wardrobe-designs.jpg&w=800&q=75&output=webp' },
-  { id: 6, name: 'Pedreiro', description: 'Pequenos reparos de alvenaria, reboco, assentamento de pisos e revestimentos e manutenção residencial', active: true, symbol: 'hammer', image: '/images/pedreiro.svg' },
+  { id: 6, name: 'Pedreiro', description: 'Pequenos reparos de alvenaria, reboco, assentamento de pisos e revestimentos e manutenção residencial', active: true, symbol: 'hammer', image: 'https://www.biome.immo/medias-site/partenaires/01KXJVPYB20GGG9FDB8ZFZC02D.png' },
   { id: 7, name: 'Chaveiro', description: 'Fechaduras, abertura de portas e cópias de chaves', active: true, symbol: 'key', image: 'https://www.abreportas.pt/images/abertura-portas-algarve.webp' },
   { id: 8, name: 'Vidraceiro', description: 'Box de banheiro, espelhos, vidros e portas', active: true, symbol: 'glass', image: 'https://static.wixstatic.com/media/b16e48_f5fa79baa9824b5292669bbe24dab72d~mv2.jpg/v1/fill/w_569%2Ch_431%2Cal_c%2Cq_80%2Cusm_0.66_1.00_0.01%2Cenc_avif%2Cquality_auto/OPUS_Sliding_Door_edited.jpg' },
 ]
