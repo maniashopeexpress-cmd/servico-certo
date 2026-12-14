@@ -1564,3 +1564,20 @@ html,body,.app-shell{background:#fff;color:#252a2b;color-scheme:light}
  .layout3-home .layout3-category-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
  .layout3-home .layout3-category-name{font-size:14px!important;line-height:1.2!important}
 }
+
+
+/* Layout 3 — cartões com oito profissões e ícone abaixo do nome */
+.layout3-home .layout3-category-grid{display:grid!important;grid-template-columns:repeat(8,minmax(0,1fr))!important;gap:14px!important}
+.layout3-home .layout3-category-card{display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:10px!important;height:148px!important;min-width:0;padding:14px 8px!important}
+.layout3-home .layout3-category-name{display:block!important;min-height:0!important;text-align:center!important;font-weight:700!important;white-space:normal!important}
+.layout3-home .layout3-category-image{display:grid!important;place-items:center!important;width:48px!important;height:42px!important;flex:0 0 42px!important;color:#0756b8!important;background:transparent!important}
+.layout3-home .layout3-category-image svg{width:34px!important;height:34px!important}
+.layout3-home .layout3-benefits{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important}
+@media(max-width:720px){
+ .layout3-home .layout3-category-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important}
+ .layout3-home .layout3-category-card{height:118px!important;gap:7px!important;padding:10px 6px!important}
+ .layout3-home .layout3-category-name{font-size:14px!important}
+ .layout3-home .layout3-category-image{width:40px!important;height:36px!important;flex-basis:36px!important}
+ .layout3-home .layout3-category-image svg{width:30px!important;height:30px!important}
+ .layout3-home .layout3-benefits{grid-template-columns:1fr!important}
+}
