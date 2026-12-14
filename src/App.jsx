@@ -1887,12 +1887,10 @@ const defaultServices = [
 
 
 const SERVICE_CATALOG = {
-  'Ar-condicionado': [
-    { label: 'Instalação', machines: ['Split', 'Piso-teto', 'Janela', 'Cassete', 'Portátil', 'Multi-split / VRF', 'Outro tipo'] },
-    { label: 'Remoção', machines: ['Split', 'Piso-teto', 'Janela', 'Cassete', 'Portátil', 'Multi-split / VRF', 'Outro tipo'] },
-    { label: 'Manutenção', machines: ['Split', 'Piso-teto', 'Janela', 'Cassete', 'Portátil', 'Multi-split / VRF', 'Outro tipo'] },
-    { label: 'Higienização', machines: [] },
-  ],
+  'Ar-condicionado': {
+    services: ['Instalação', 'Remoção', 'Manutenção', 'Higienização'],
+    machines: ['Split', 'Piso-teto', 'Janela', 'Cassete', 'Portátil', 'Multi-split / VRF', 'Outro tipo'],
+  },
   'Eletricista': ['Quadro de distribuição e disjuntores', 'Instalação ou troca de fiação', 'Tomadas', 'Interruptores', 'Iluminação e luminárias', 'Chuveiro elétrico', 'DPS e DR/IDR', 'Instalação ou troca de equipamentos elétricos', 'Identificação de curto-circuito e falhas', 'Outro serviço'],
   'Pedreiro': ['Reboco e emboço', 'Alvenaria e construção de paredes', 'Assentamento de pisos', 'Revestimentos e azulejos', 'Remoção ou troca de azulejos', 'Contrapiso', 'Lajes', 'Reparos estruturais', 'Demolição e abertura de paredes', 'Abertura de portas e vãos', 'Fechamento e recomposição de paredes e vãos', 'Outro serviço'],
   'Encanador': ['Reparo de vazamentos', 'Instalação ou troca de torneiras', 'Sifões e válvulas', 'Descargas e caixas acopladas', 'Tubulações de água', 'Tubulações de esgoto', 'Desentupimento', 'Instalação de louças e metais', 'Outro serviço'],
@@ -1910,19 +1908,35 @@ function ServiceOptionsPicker({ category, value = [], onChange, idPrefix = 'serv
     setOtherText(text);
     onChange([...value.filter(v => v !== 'Outro serviço' && !v.startsWith('Outro serviço:')), ...(text.trim() ? ['Outro serviço: ' + text.trim()] : ['Outro serviço'])]);
   };
+  if (category === 'Ar-condicionado') {
+    const services = catalog.services || [];
+    const machines = catalog.machines || [];
+    const selectedServices = services.filter(item => value.includes('Serviço: ' + item));
+    const selectedMachines = machines.filter(item => value.includes('Equipamento: ' + item) || value.some(v => v.startsWith('Equipamento: ' + item + ':')));
+    const otherMachine = value.find(v => v.startsWith('Equipamento: Outro tipo:'));
+    const toggleService = item => onChange(value.includes('Serviço: ' + item)
+      ? value.filter(v => v !== 'Serviço: ' + item)
+      : [...value, 'Serviço: ' + item]);
+    const toggleMachine = item => onChange(value.some(v => v === 'Equipamento: ' + item || v.startsWith('Equipamento: ' + item + ':'))
+      ? value.filter(v => v !== 'Equipamento: ' + item && !v.startsWith('Equipamento: ' + item + ':'))
+      : [...value, 'Equipamento: ' + item]);
+    return <div className="service-options-picker air-conditioning-picker">
+      <fieldset className="service-option-group">
+        <legend>O que você precisa?</legend>
+        <div className="service-option-grid">{services.map((item,index) => <label className="service-option-check" key={item}><input id={idPrefix+'-task-'+index} type="checkbox" checked={value.includes('Serviço: ' + item)} onChange={() => toggleService(item)}/><span>{item}</span></label>)}</div>
+      </fieldset>
+      <fieldset className="service-option-group">
+        <legend>Qual o tipo de equipamento?</legend>
+        <div className="service-option-grid">{machines.map((item,index) => <label className="service-option-check" key={item}><input id={idPrefix+'-machine-'+index} type="checkbox" checked={selectedMachines.includes(item)} onChange={() => toggleMachine(item)}/><span>{item}</span></label>)}</div>
+        {selectedMachines.includes('Outro tipo') && <label className="service-other-field">Especifique o tipo de equipamento<input value={otherText || (otherMachine || '').replace('Equipamento: Outro tipo: ','')} onChange={e => {setOtherText(e.target.value);onChange([...value.filter(v => !v.startsWith('Equipamento: Outro tipo')), 'Equipamento: Outro tipo: ' + e.target.value.trim()])}} placeholder="Ex.: chiller, rooftop..."/></label>}
+      </fieldset>
+    </div>;
+  }
   return <div className="service-options-picker">
-    {category === 'Ar-condicionado' ? catalog.map(group => <fieldset className="service-option-group" key={group.label}>
-      <legend>{group.label}</legend>
-      {group.machines.length ? <div className="service-option-grid">{group.machines.map(machine => {
-        const item = group.label + ' — ' + machine;
-        return <label className="service-option-check" key={item}><input type="checkbox" checked={value.includes(item) || value.some(v => v.startsWith(item + ':'))} onChange={() => toggle(item)}/><span>{machine}</span></label>;
-      })}</div> : <label className="service-option-check"><input type="checkbox" checked={value.includes(group.label)} onChange={() => toggle(group.label)}/><span>Higienização de ar-condicionado</span></label>}
-    </fieldset>) : <div className="service-option-grid">{catalog.map((item,index) => <label className="service-option-check" key={item}><input id={idPrefix+'-'+index} type="checkbox" checked={value.includes(item) || value.some(v => v.startsWith(item+':'))} onChange={() => toggle(item)}/><span>{item}</span></label>)}</div>}
-    {category !== 'Ar-condicionado' && otherSelected && <label className="service-other-field">Especifique o serviço<input value={otherText || (value.find(v=>v.startsWith('Outro serviço:')) || '').replace('Outro serviço: ','')} onChange={e=>changeOther(e.target.value)} placeholder="Descreva o que você faz ou precisa"/></label>}
-    {category === 'Ar-condicionado' && value.some(v=>v.endsWith('Outro tipo') || v.includes('Outro tipo:')) && <label className="service-other-field">Especifique o tipo de aparelho<input value={otherText || (value.find(v=>v.includes('Outro tipo:')) || '').split('Outro tipo:')[1]?.trim() || ''} onChange={e=>{setOtherText(e.target.value);const base=value.find(v=>v.includes('Outro tipo'))?.split(':')[0] || 'Outro tipo';onChange([...value.filter(v=>!v.includes('Outro tipo')), base+': '+e.target.value.trim()])}} placeholder="Ex.: chiller, rooftop..." /></label>}
+    <div className="service-option-grid">{catalog.map((item,index) => <label className="service-option-check" key={item}><input id={idPrefix+'-'+index} type="checkbox" checked={value.includes(item) || value.some(v => v.startsWith(item+':'))} onChange={() => toggle(item)}/><span>{item}</span></label>)}</div>
+    {otherSelected && <label className="service-other-field">Especifique o serviço<input value={otherText || (value.find(v=>v.startsWith('Outro serviço:')) || '').replace('Outro serviço: ','')} onChange={e=>changeOther(e.target.value)} placeholder="Descreva o que você faz ou precisa"/></label>}
   </div>;
 }
-
 function Icon({ name, size = 22, strokeWidth = 1.7 }) {
   const paths = {
     house: <><path d="m3 10 9-7 9 7"/><path d="M5 9v11h14V9M9 20v-6h6v6"/></>,
