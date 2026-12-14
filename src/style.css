@@ -183,8 +183,9 @@ button,input,select{font:inherit}button{cursor:pointer}button:disabled{cursor:no
 .professional-page{min-height:75vh;background:#f7f6f2;padding:80px 7.2% 90px}
 .pro-page-hero{max-width:900px;margin:0 auto;text-align:center;padding:45px 20px 65px}
 .pro-page-hero .section-kicker{justify-content:center}
-.pro-page-hero h1{font-family:Manrope,sans-serif;font-size:clamp(42px,6vw,68px);line-height:1.08;letter-spacing:-3px;color:var(--ink);margin:22px 0}
-.pro-page-hero h1 em,.pro-page-bottom h2 em{font-family:var(--serif);font-weight:400;color:var(--orange)}
+.pro-page-hero h1{font-family:'Palatino Linotype','Book Antiqua',Georgia,serif;font-size:clamp(3rem,7vw,5.2rem);font-weight:700;font-style:italic;line-height:.98;letter-spacing:-.055em;color:var(--ink);margin:22px 0}
+.pro-page-hero h1 em{font-family:inherit;font-weight:inherit;font-style:inherit;color:var(--orange)}
+.pro-page-bottom h2 em{font-family:var(--serif);font-weight:400;color:var(--orange)}
 .pro-page-hero p{max-width:690px;margin:0 auto 28px;color:#707876;font-size:16px;line-height:1.8}
 .pro-page-hero button,.pro-page-bottom button{display:inline-flex;align-items:center;justify-content:center;gap:16px;background:var(--orange);color:white;border:0;padding:17px 25px;font-size:14px;font-weight:800}
 .pro-page-hero small{display:block;margin-top:15px;color:#879087;font-size:11px}
@@ -212,7 +213,6 @@ button,input,select{font:inherit}button{cursor:pointer}button:disabled{cursor:no
  .professional-invite button{padding:0;text-align:left}
  .professional-page{padding:45px 6% 70px}
  .pro-page-hero{padding:25px 0 40px}
- .pro-page-hero h1{font-size:42px;letter-spacing:-2px}
  .pro-page-hero p{font-size:13px}
  .pro-page-hero button{width:100%}
  .pro-benefits{grid-template-columns:1fr;gap:10px}
