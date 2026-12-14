@@ -2926,7 +2926,7 @@ export default function App() {
         </section> : currentPage === 'home' ? <>
         {showLayout3Home ? <section className="layout3-hero" id="inicio">
           <div className="layout3-hero-copy">
-            <h1>Unindo quem precisa<br/>a quem sabe fazer</h1>
+            <h1 style={{fontFamily:"Georgia, \"Times New Roman\", serif",fontSize:"clamp(2.35rem, 5.2vw, 4.1rem)",fontWeight:800,lineHeight:1.04,letterSpacing:"-0.045em",color:"#16324f",textShadow:"0 2px 0 rgba(255,255,255,.35)"}}>Unindo quem precisa<br/><span style={{font: "inherit",color:"#0f766e"}}>a quem sabe fazer</span></h1>
             <p>Encontre profissionais qualificados para<br className="layout3-desktop-break"/> resolver seu problema com rapidez,<br className="layout3-desktop-break"/> segurança e preço justo.</p>
             
           </div>
