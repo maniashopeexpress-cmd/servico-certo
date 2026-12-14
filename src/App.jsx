@@ -1877,7 +1877,7 @@ const saoPauloNeighborhoods = [
 const defaultServices = [
   { id: 2, name: 'Ar-condicionado', description: 'Instalação, limpeza, higienização e manutenção', active: true, symbol: 'snow', image: '/images/ar-condicionado.webp' },
   { id: 1, name: 'Eletricista', description: 'Instalações, quadros, tomadas, iluminação e manutenção elétrica', active: true, symbol: 'bolt', image: 'https://images.unsplash.com/photo-1621905251189-08b45d6a269e?auto=format&fit=crop&w=640&q=65&fm=webp' },
-  { id: 3, name: 'Encanador', description: 'Torneiras, vazamentos, sifões, descargas e tubulações', active: true, symbol: 'drop', image: 'https://www.fbd.ie/media/fbd2018/img/plumber-insurance-1.jpg' },
+  { id: 3, name: 'Encanador', description: 'Torneiras, vazamentos, sifões, descargas e tubulações', active: true, symbol: 'drop', image: '/images/marido-reparos.webp' },
   { id: 9, name: 'Marido de aluguel', description: 'Pequenos reparos, instalações e manutenção residencial', active: true, symbol: 'hammer', image: 'https://www.bizinsure.com/wp-content/uploads/2022/05/handyman-license-requirements-florida-scaled.jpg' },
   { id: 5, name: 'Montagem de móveis e marcenaria', description: 'Montagem e desmontagem de móveis prontos e fabricação ou instalação de móveis simples em MDF, com desenho reto e acabamento', active: true, symbol: 'wood', image: 'https://www.mobilyamontajkurulum.com/assets/img/hero-photo.webp' },
   { id: 10, name: 'Mudanças e carretos', description: 'Pequenas mudanças, transporte de móveis e carretos', active: true, symbol: 'truck', image: 'https://fasttracklogistics.nz/images/ai-movers-carrying-sofa.jpg' },
@@ -1887,6 +1887,8 @@ const defaultServices = [
 
 function Icon({ name, size = 22, strokeWidth = 1.7 }) {
   const paths = {
+    wrench: <><path d="M14.7 6.3a5 5 0 0 0-6.9 6.9l-4.5 4.5a2.1 2.1 0 0 0 3 3l4.5-4.5a5 5 0 0 0 6.9-6.9l-3 3-3-3 3-3Z"/></>,
+    file: <><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h8"/></>,
     bolt: <><path d="m13 2-3 8h7l-6 12 1-9H5l8-11Z" /></>,
     snow: <><path d="M12 2v20M4 6l16 12M20 6 4 18M8 3l4 3 4-3M8 21l4-3 4 3M3 10l1-4 4 1M21 10l-1-4-4 1M3 14l1 4 4-1M21 14l-1 4-4-1" /></>,
     drop: <><path d="M12 22a7 7 0 0 0 7-7c0-4-7-13-7-13S5 11 5 15a7 7 0 0 0 7 7Z" /></>,
@@ -2967,7 +2969,7 @@ export default function App() {
       <section id="termos-servico" className="site-terms" style={{maxWidth:1120,margin:'0 auto',padding:'28px 20px',fontSize:13,lineHeight:1.6,color:'var(--muted)'}}><h3>Documentos e regras do Serviço Certo</h3><p>Consulte as regras de utilização, o regulamento específico para profissionais e como tratamos os dados pessoais.</p><p><a href="/termos-de-uso.html" target="_blank" rel="noreferrer">Termos de Uso</a> · <a href="/regulamento-profissional.html" target="_blank" rel="noreferrer">Regulamento do Profissional</a> · <a href="/politica-de-privacidade.html" target="_blank" rel="noreferrer">Política de Privacidade</a></p><small>Documentos em versão de trabalho, sujeitos à revisão jurídica e complementação dos dados oficiais do operador antes do lançamento comercial.</small></section>
       <footer className="site-footer"><div className="footer-main"><a className="brand footer-brand" href="#inicio"><span className="brand-mark"><Icon name="check" size={19}/></span><span>serviço<span className="brand-accent">certo</span></span></a><p>Conectando quem precisa a quem sabe fazer.</p></div><div className="footer-bottom"><span>© 2026 Serviço Certo. Todos os direitos reservados.</span><span>Feito para facilitar a vida.</span></div></footer>
 
-      <nav className="mobile-nav clean-mobile-nav" aria-label="Navegação inferior"><button onClick={()=>{setCurrentPage('home');window.scrollTo(0,0)}}><Icon name="house" size={19}/>Início</button><button onClick={()=>document.getElementById('categorias')?.scrollIntoView({behavior:'smooth'})}><Icon name="grid-2x2" size={19}/>Serviços</button><button onClick={()=>openServiceRequest('')}><Icon name="clipboard-list" size={19}/>Orçamento</button><button onClick={()=>{setCurrentPage('professional');window.scrollTo(0,0)}}><Icon name="briefcase-business" size={19}/>Profissional</button></nav>
+      <nav className="mobile-nav clean-mobile-nav" aria-label="Navegação inferior"><button onClick={()=>{setCurrentPage('home');window.scrollTo(0,0)}}><Icon name="house" size={19}/>Início</button><button onClick={()=>document.getElementById('categorias')?.scrollIntoView({behavior:'smooth'})}><Icon name="wrench" size={19}/>Serviços</button><button onClick={()=>openServiceRequest('')}><Icon name="file" size={19}/>Orçamento</button><button onClick={()=>{setCurrentPage('professional');window.scrollTo(0,0)}}><Icon name="user-round" size={19}/>Profissional</button></nav>
     </div>
   )
 }
