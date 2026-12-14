@@ -2183,7 +2183,7 @@ export default function App() {
       const field = event.target
       if (!(field instanceof HTMLElement) || !field.matches('input, textarea, select')) return
       if (!field.closest('.request-modal-client, .auth-modal')) return
-      window.setTimeout(() => field.scrollIntoView({ block: 'center', behavior: 'smooth' }), 280)
+      window.setTimeout(() => field.scrollIntoView({ block: 'nearest', behavior: 'instant' }), 120)
     }
     updateViewportHeight()
     viewport?.addEventListener('resize', updateViewportHeight)
@@ -2457,6 +2457,8 @@ export default function App() {
 
   function openServiceRequest(category = '') {
     setRequestCategory(category)
+    setRequestDescription('')
+    setRequestSelectedServices([])
     setRequestWantsPhotos('')
     setRequestPhotos([])
     setRequestStep('details')
@@ -2704,8 +2706,6 @@ export default function App() {
 
   function chooseCategory(service) {
     if (!service.active) return
-    const detail = requestSelectedServices.length ? 'Serviços selecionados: ' + requestSelectedServices.map(item => item.replace(/^Serviço: /, '').replace(/^Equipamento: /, 'Equipamento: ')).join('; ') : ''
-    setRequestDescription([detail, requestDescription].filter(Boolean).join('\n\n'))
     openServiceRequest(service.name)
   }
 
@@ -2927,7 +2927,7 @@ export default function App() {
                   </div>}
                 </div>
                 <label>Descreva o serviço <span>Obrigatório</span>
-                  <textarea value={requestDescription} onChange={e => setRequestDescription(e.target.value)} placeholder="Ex.: preciso instalar um chuveiro ou verificar uma tomada..." rows="4" maxLength="1200" required/>
+                  <textarea value={requestDescription} onChange={e => setRequestDescription(e.target.value)} placeholder="Descreva o que precisa" rows="4" maxLength="1200" required/>
                 </label>
                 <div className="request-upload">
                   <b>Fotos do serviço <small>(opcional)</small></b>
@@ -2957,7 +2957,7 @@ export default function App() {
               <span className="request-confirm-icon"><Icon name="chat" size={28}/></span><span className="section-kicker">SÓ MAIS UM PASSO</span>
               <h2>Confira seu e-mail.</h2><p>Enviamos um código para <b>{requestEmail}</b>. Digite-o abaixo para confirmar seu acesso.</p>
               <form className="request-form" onSubmit={verifyServiceRequest}>
-                <label>Código de verificação<input value={requestCode} onChange={e => setRequestCode(e.target.value.replace(/\D/g,'').slice(0,8))} placeholder="Código recebido por e-mail" inputMode="numeric" autoComplete="one-time-code" required/></label>
+                <label>Código de verificação<input type="text" value={requestCode} onChange={e => setRequestCode(e.target.value.replace(/\D/g,'').slice(0,8))} placeholder="Código recebido por e-mail" inputMode="numeric" autoComplete="one-time-code" autoCapitalize="off" spellCheck={false} required/></label>
                 {requestNotice && <div className="request-notice" role="status">{requestNotice}</div>}
                 <button className="request-submit" type="submit" disabled={requestBusy}>{requestBusy ? 'Confirmando...' : 'Confirmar e acessar'} <Icon name="arrow" size={18}/></button>
               </form>
