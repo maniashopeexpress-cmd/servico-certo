@@ -1899,6 +1899,38 @@ const SERVICE_CATALOG = {
   'Mudanças e carretos': ['Carreto pequeno', 'Mudança residencial', 'Transporte de móveis', 'Retirada ou entrega de eletrodomésticos', 'Desmontagem e montagem para mudança', 'Ajudante para carga e descarga', 'Outro serviço'],
   'Pintor': ['Pintura interna', 'Pintura externa', 'Pintura de teto', 'Pintura de portas e janelas', 'Texturas e efeitos', 'Retoques e reparos', 'Preparação de paredes e lixamento', 'Aplicação de massa corrida', 'Outro serviço'],
 };
+function getRequestServiceOptionIds(category, selections) {
+  const selected = selections || [];
+  const ids = new Set();
+  const has = (prefix, label) => selected.includes(prefix + label);
+  if (category === 'Ar-condicionado') {
+    if (has('Serviço: ', 'Remoção')) ids.add(9);
+    if (has('Serviço: ', 'Manutenção')) { ids.add(11); ids.add(12); }
+    if (has('Serviço: ', 'Higienização')) ids.add(13);
+    if (has('Serviço: ', 'Instalação')) {
+      if (has('Equipamento: ', 'Split')) ids.add(17);
+      if (has('Equipamento: ', 'Janela')) ids.add(14);
+      if (has('Equipamento: ', 'Cassete') || has('Equipamento: ', 'Piso-teto')) ids.add(15);
+      if (has('Equipamento: ', 'Multi-split / VRF')) ids.add(16);
+    }
+  } else {
+    const maps = {
+      'Eletricista': [['Quadro de distribuição',7],['fiação',2],['Tomadas',5],['Interruptores',5],['Iluminação',4],['Chuveiro elétrico',3],['DPS e DR',6],['equipamentos elétricos',8],['curto-circuito',1]],
+      'Encanador': [['vazamentos',24],['torneiras',23],['Sifões',22],['Descargas',21],['Tubulações',20],['Desentupimento',19],['louças e metais',18]],
+      'Pedreiro': [['Reboco',44],['Alvenaria',45],['pisos',43],['azulejos',43],['Contrapiso',43],['Lajes',45],['estruturais',46],['Demolição',39],['Abertura de portas',45],['Fechamento',45]],
+      'Pintor': [['Pintura interna',31],['Pintura externa',30],['teto',31],['portas e janelas',29],['Texturas',27],['Retoques',28],['Preparação',28],['massa corrida',28]],
+      'Montagem de móveis e marcenaria': [['Montagem de móveis prontos',38],['Desmontagem',37],['armários e painéis',36],['MDF',34],['reparos em móveis',32],['prateleiras',33]],
+      'Mudanças e carretos': [['Carreto',53],['Mudança residencial',52],['Transporte de móveis',51],['eletrodomésticos',51],['Desmontagem e montagem',50],['carga e descarga',48]],
+      'Marido de aluguel': [['suportes e prateleiras',57],['lâmpadas',55],['luminárias',55],['quadros e cortinas',60],['Pequenos reparos',55],['acessórios',59],['portas e fechaduras',58],['Vedação',55]],
+    };
+    for (const value of selected) {
+      const match = (maps[category] || []).find(([term]) => value.toLocaleLowerCase('pt-BR').includes(term.toLocaleLowerCase('pt-BR')));
+      if (match) ids.add(match[1]);
+    }
+  }
+  return [...ids];
+}
+
 function ServiceOptionsPicker({ category, value = [], onChange, idPrefix = 'service' }) {
   const [otherText, setOtherText] = useState('');
   const catalog = SERVICE_CATALOG[category] || [];
@@ -2319,6 +2351,7 @@ export default function App() {
       p_client_name: draft.name,
       p_client_phone: draft.phone,
       p_photo_paths: photoPaths,
+      p_service_option_ids: draft.serviceOptionIds || [],
     })
     if (error) throw error
     if (!requestId) throw new Error('O banco não confirmou a gravação do pedido.')
@@ -2424,7 +2457,6 @@ export default function App() {
 
   function openServiceRequest(category = '') {
     setRequestCategory(category)
-    setRequestSelectedServices([])
     setRequestWantsPhotos('')
     setRequestPhotos([])
     setRequestStep('details')
@@ -2559,6 +2591,11 @@ export default function App() {
       setRequestNotice('Descreva brevemente o serviço que você precisa.')
       return
     }
+    const serviceOptionIds = getRequestServiceOptionIds(requestCategory, requestSelectedServices)
+    if (!serviceOptionIds.length) {
+      setRequestNotice(requestCategory === 'Ar-condicionado' ? 'Selecione ao menos um serviço (instalação, remoção, manutenção ou higienização). Para instalação, remoção e manutenção, selecione também o tipo de equipamento.' : 'Selecione ao menos um serviço específico da categoria.')
+      return
+    }
     if (!requestName.trim()) {
       setRequestNotice('Informe seu nome para continuar.')
       return
@@ -2602,6 +2639,7 @@ export default function App() {
       location: requestAddress.trim(),
       neighborhood_id: requestNeighborhoodId,
       photoNames: requestPhotos.map(file => file.name),
+      serviceOptionIds,
       createdAt: new Date().toISOString(),
     }
     try {
@@ -2616,6 +2654,7 @@ export default function App() {
         p_client_name: draft.name,
         p_client_email: draft.email,
         p_client_phone: draft.phone,
+        p_service_option_ids: draft.serviceOptionIds,
       })
       if (intakeError) throw intakeError
       const { error } = await supabase.auth.signInWithOtp({
@@ -2665,7 +2704,7 @@ export default function App() {
 
   function chooseCategory(service) {
     if (!service.active) return
-    const detail = requestSelectedServices.length ? 'Serviços selecionados: ' + requestSelectedServices.join('; ') : ''
+    const detail = requestSelectedServices.length ? 'Serviços selecionados: ' + requestSelectedServices.map(item => item.replace(/^Serviço: /, '').replace(/^Equipamento: /, 'Equipamento: ')).join('; ') : ''
     setRequestDescription([detail, requestDescription].filter(Boolean).join('\n\n'))
     openServiceRequest(service.name)
   }
@@ -2874,11 +2913,6 @@ export default function App() {
             {requestStep === 'details' && <>
               <span className="section-kicker">SOLICITAR ORÇAMENTO</span>
               <h2>Vamos encontrar o profissional certo.</h2>
-              <div className="request-briefing">
-                <b>Como funciona</b>
-                <p>Você escolhe a categoria e conta o que precisa. Sua solicitação será encaminhada para profissionais da especialidade, que poderão entrar em contato para conversar e enviar um orçamento. Depois, você combina os detalhes com quem preferir.</p>
-              </div>
-              <p className="request-intro">Preencha seus dados para continuar.</p>
               <form className="request-form" autoComplete="off" onSubmit={submitServiceRequest}>
                 <div className="request-category-field">
                   <div className="request-field-title">Categoria selecionada</div>
@@ -2887,7 +2921,7 @@ export default function App() {
                     <span>{requestCategoryExpanded ? 'Fechar' : 'Alterar'} <Icon name="arrow" size={16}/></span>
                   </button> : <button type="button" className="request-selected-category" onClick={() => setRequestCategoryExpanded(true)}><b>Escolher categoria</b><span>Selecionar <Icon name="arrow" size={16}/></span></button>}
                   {requestCategoryExpanded && <div className="request-category-change" role="list">
-                    {services.filter(s => s.active).map(s => <button type="button" key={s.id} className={requestCategory === s.name ? 'selected' : ''} onClick={() => {setRequestCategory(s.name);setRequestCategoryExpanded(false)}}>
+                    {services.filter(s => s.active).map(s => <button type="button" key={s.id} className={requestCategory === s.name ? 'selected' : ''} onClick={() => {setRequestCategory(s.name);setRequestSelectedServices([]);setRequestCategoryExpanded(false)}}>
                       <b>{s.name}</b><small>{s.description}</small>
                     </button>)}
                   </div>}
@@ -2904,19 +2938,19 @@ export default function App() {
                 </div>
                 <div className="request-two-cols">
                   <label>Nome<input type="text" name="request-person-label" value={requestName} onChange={e => setRequestName(e.target.value)} placeholder="Digite seu nome" autoComplete="off" required/></label>
-                  <label>Telefone (opcional)<input type="tel" inputMode="tel" name="request-phone-local" value={requestPhone} onChange={e => handleRequestPhoneChange(e.target.value)} placeholder="(11) 99999-9999" maxLength="20" autoComplete="off" autoCapitalize="off" spellCheck={false} aria-invalid={Boolean(requestPhoneError)} aria-describedby="request-phone-help"/></label>{requestPhoneError && <small id="request-phone-help" role="alert" style={{color:'var(--danger, #c62828)'}}>{requestPhoneError}</small>}{!requestPhoneError && <small id="request-phone-help">Informe o DDD e um telefone fixo ou celular. O código do país (+55) não precisa ser digitado.</small>}
+                  <label>Telefone<input type="tel" inputMode="tel" name="request-phone-local" value={requestPhone} onChange={e => handleRequestPhoneChange(e.target.value)} placeholder="(11) 99999-9999" maxLength="20" autoComplete="off" autoCapitalize="off" spellCheck={false} aria-invalid={Boolean(requestPhoneError)} aria-describedby="request-phone-help"/></label>{requestPhoneError && <small id="request-phone-help" role="alert" style={{color:'var(--danger, #c62828)'}}>{requestPhoneError}</small>}
                 </div>
                 <div className="request-location-field">
-                  <label htmlFor="request-location">Bairro onde será realizado o serviço <span>Digite o bairro e escolha uma sugestão</span></label>
+                  <label htmlFor="request-location">Bairro onde será realizado o serviço</label>
                   <input id="request-location" type="text" name="service-neighborhood" value={requestAddress} onChange={e => handleRequestLocationChange(e.target.value)} placeholder="Comece a digitar o bairro" autoComplete="off" autoCapitalize="words" spellCheck={false} aria-describedby="request-location-help"/>
                   {requestLocationSuggestions.length > 0 && <div className="request-location-suggestions" role="listbox" aria-label="Sugestões de bairros">
                     {requestLocationSuggestions.map(item => <button type="button" role="option" key={item.id} onMouseDown={e => e.preventDefault()} onClick={() => {setRequestAddress(item.name);setRequestNeighborhoodId(item.id);setRequestLocationSuggestions([])}}>{item.name}</button>)}
                   </div>}
-                  <small id="request-location-help">Digite as primeiras letras do bairro e selecione uma das sugestões. Você poderá informar o endereço completo depois.</small>
                 </div>
-                <div className="request-email-field"><span>Seu e-mail <small>Para acompanhar a solicitação</small></span><input type="text" inputMode="text" aria-label="Campo de contato" value={requestEmail} onChange={e => setRequestEmail(e.target.value)} placeholder="Digite seu e-mail" autoComplete="one-time-code" autoCapitalize="none" autoCorrect="on" spellCheck={true} data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other" required/></div>
+                <div className="request-email-field"><span>E-mail</span><input type="text" inputMode="text" aria-label="Campo de contato" value={requestEmail} onChange={e => setRequestEmail(e.target.value)} placeholder="Digite seu e-mail" autoComplete="one-time-code" autoCapitalize="none" autoCorrect="on" spellCheck={true} data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other" required/></div>
                 {requestNotice && <div className="request-notice" role="status">{requestNotice}</div>}
                 <button className="request-submit" type="submit" disabled={requestBusy}>{requestBusy ? 'Enviando...' : 'Continuar e acompanhar solicitação'} <Icon name="arrow" size={18}/></button>
+                <p className="request-final-note">Sua solicitação será encaminhada para profissionais da especialidade, que poderão entrar em contato para conversar e enviar um orçamento.</p>
               </form>
             </>}
             {requestStep === 'verify' && <div className="request-confirm">
