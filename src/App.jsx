@@ -2859,17 +2859,17 @@ export default function App() {
     <div className={`app-shell ${currentPage === 'professional' ? 'professional-mode' : ''} ${showLayout3Home ? 'layout3-home' : ''}`} id="inicio">
       <header className="site-header">
         <a className="brand" href="#inicio" aria-label="Serviço Certo, início">
-          <span className="brand-mark"><Icon name="check" size={19} strokeWidth={2.5}/></span>
+          <span className="brand-mark"><Icon name="house" size={42} strokeWidth={2.4}/><Icon name="check" size={19} strokeWidth={3}/></span>
           <span>{showLayout3Home ? <>Serviço<span className="brand-accent">Certo</span></> : <>serviço<span className="brand-accent">certo</span></>}</span>
         </a>
         <nav className="desktop-nav" aria-label="Navegação principal">
-          {currentPage === 'home' ? (showLayout3Home ? <><a className="nav-link active" href="#inicio">Início</a><a className="nav-link" href="#categorias">Categorias</a><a className="nav-link" href="#beneficios">Sobre</a><a className="nav-link" href="#acesso">Ajuda</a></> : <><a className="nav-link active" href="#inicio">Início</a><a className="nav-link" href="#categorias">Serviços</a><a className="nav-link" href="#como-funciona">Como funciona</a><a className="nav-link layout3-version-link" href="?layout=3">Layout 3</a></>) : <button className="nav-link" onClick={() => {setCurrentPage('home');window.scrollTo(0,0)}}>Voltar para clientes</button>}
+          {currentPage === 'home' ? (showLayout3Home ? <><a className="nav-link active" href="#inicio"><Icon name="house" size={19}/>Início</a><a className="nav-link" href="#categorias"><Icon name="grid-2x2" size={19}/>Categorias<Icon name="chevron-down" size={15}/></a><a className="nav-link" href="#beneficios"><Icon name="info" size={19}/>Sobre</a><a className="nav-link" href="#acesso"><Icon name="circle-help" size={19}/>Ajuda</a></> : <><a className="nav-link active" href="#inicio">Início</a><a className="nav-link" href="#categorias">Serviços</a><a className="nav-link" href="#como-funciona">Como funciona</a><a className="nav-link layout3-version-link" href="?layout=3">Layout 3</a></>) : <button className="nav-link" onClick={() => {setCurrentPage('home');window.scrollTo(0,0)}}>Voltar para clientes</button>}
         </nav>
         <div className="header-actions">
           {isAdmin && <button className="nav-link" onClick={() => { setCurrentPage('admin'); loadAdminRequests(); window.scrollTo(0,0) }}>Administração</button>}
           {showLayout3Home ? <>
-            <button className="layout3-login" onClick={() => openAuth('login','client',null)}>Entrar</button>
-            <button className="layout3-register" onClick={() => openAuth('signup','client',null)}>Cadastrar</button>
+            <button className="layout3-login" onClick={() => openAuth('login','client',null)}><Icon name="log-in" size={19}/>Entrar</button>
+            <button className="layout3-register" onClick={() => openAuth('signup','client',null)}><Icon name="user-plus" size={19}/>Cadastrar</button>
           </> : <>
             <button className="clean-client-login" onClick={() => openAuth('login','client',null)}>Entrar</button>
             <button className="clean-pro-login" onClick={() => {setCurrentPage('professional');window.scrollTo(0,0)}}>Sou profissional</button>
