@@ -1885,6 +1885,44 @@ const defaultServices = [
   { id: 4, name: 'Pintor', description: 'Pintura residencial, retoques e acabamentos', active: true, symbol: 'paint', image: 'https://images.unsplash.com/photo-1562259949-e8e7689d7828?auto=format&fit=crop&w=640&q=65&fm=webp' },
 ]
 
+
+const SERVICE_CATALOG = {
+  'Ar-condicionado': [
+    { label: 'Instalação', machines: ['Split', 'Piso-teto', 'Janela', 'Cassete', 'Portátil', 'Multi-split / VRF', 'Outro tipo'] },
+    { label: 'Remoção', machines: ['Split', 'Piso-teto', 'Janela', 'Cassete', 'Portátil', 'Multi-split / VRF', 'Outro tipo'] },
+    { label: 'Manutenção', machines: ['Split', 'Piso-teto', 'Janela', 'Cassete', 'Portátil', 'Multi-split / VRF', 'Outro tipo'] },
+    { label: 'Higienização', machines: [] },
+  ],
+  'Eletricista': ['Quadro de distribuição e disjuntores', 'Instalação ou troca de fiação', 'Tomadas', 'Interruptores', 'Iluminação e luminárias', 'Chuveiro elétrico', 'DPS e DR/IDR', 'Instalação ou troca de equipamentos elétricos', 'Identificação de curto-circuito e falhas', 'Outro serviço'],
+  'Pedreiro': ['Reboco e emboço', 'Alvenaria e construção de paredes', 'Assentamento de pisos', 'Revestimentos e azulejos', 'Remoção ou troca de azulejos', 'Contrapiso', 'Lajes', 'Reparos estruturais', 'Demolição e abertura de paredes', 'Abertura de portas e vãos', 'Fechamento e recomposição de paredes e vãos', 'Outro serviço'],
+  'Encanador': ['Reparo de vazamentos', 'Instalação ou troca de torneiras', 'Sifões e válvulas', 'Descargas e caixas acopladas', 'Tubulações de água', 'Tubulações de esgoto', 'Desentupimento', 'Instalação de louças e metais', 'Outro serviço'],
+  'Marido de aluguel': ['Instalação de suportes e prateleiras', 'Troca de lâmpadas e luminárias', 'Fixação de quadros e cortinas', 'Pequenos reparos residenciais', 'Montagem de acessórios', 'Ajustes em portas e fechaduras', 'Vedação e pequenos acabamentos', 'Outro serviço'],
+  'Montagem de móveis e marcenaria': ['Montagem de móveis prontos', 'Desmontagem de móveis', 'Instalação de armários e painéis', 'Fabricação de móveis simples em MDF', 'Ajustes e reparos em móveis', 'Instalação de prateleiras', 'Outro serviço'],
+  'Mudanças e carretos': ['Carreto pequeno', 'Mudança residencial', 'Transporte de móveis', 'Retirada ou entrega de eletrodomésticos', 'Desmontagem e montagem para mudança', 'Ajudante para carga e descarga', 'Outro serviço'],
+  'Pintor': ['Pintura interna', 'Pintura externa', 'Pintura de teto', 'Pintura de portas e janelas', 'Texturas e efeitos', 'Retoques e reparos', 'Preparação de paredes e lixamento', 'Aplicação de massa corrida', 'Outro serviço'],
+};
+function ServiceOptionsPicker({ category, value = [], onChange, idPrefix = 'service' }) {
+  const [otherText, setOtherText] = React.useState('');
+  const catalog = SERVICE_CATALOG[category] || [];
+  const toggle = item => onChange(value.includes(item) ? value.filter(v => v !== item) : [...value, item]);
+  const otherSelected = value.includes('Outro serviço') || value.some(v => v.startsWith('Outro serviço:'));
+  const changeOther = text => {
+    setOtherText(text);
+    onChange([...value.filter(v => v !== 'Outro serviço' && !v.startsWith('Outro serviço:')), ...(text.trim() ? ['Outro serviço: ' + text.trim()] : ['Outro serviço'])]);
+  };
+  return <div className="service-options-picker">
+    {category === 'Ar-condicionado' ? catalog.map(group => <fieldset className="service-option-group" key={group.label}>
+      <legend>{group.label}</legend>
+      {group.machines.length ? <div className="service-option-grid">{group.machines.map(machine => {
+        const item = group.label + ' — ' + machine;
+        return <label className="service-option-check" key={item}><input type="checkbox" checked={value.includes(item)} onChange={() => toggle(item)}/><span>{machine}</span></label>;
+      })}</div> : <label className="service-option-check"><input type="checkbox" checked={value.includes(group.label)} onChange={() => toggle(group.label)}/><span>Higienização de ar-condicionado</span></label>}
+    </fieldset>) : <div className="service-option-grid">{catalog.map((item,index) => <label className="service-option-check" key={item}><input id={idPrefix+'-'+index} type="checkbox" checked={value.includes(item) || value.some(v => v.startsWith(item+':'))} onChange={() => toggle(item)}/><span>{item}</span></label>)}</div>}
+    {category !== 'Ar-condicionado' && otherSelected && <label className="service-other-field">Especifique o serviço<input value={otherText || (value.find(v=>v.startsWith('Outro serviço:')) || '').replace('Outro serviço: ','')} onChange={e=>changeOther(e.target.value)} placeholder="Descreva o que você faz ou precisa"/></label>}
+    {category === 'Ar-condicionado' && value.some(v=>v.endsWith('Outro tipo')) && <label className="service-other-field">Especifique o tipo de aparelho<input value={otherText} onChange={e=>setOtherText(e.target.value)} placeholder="Ex.: chiller, rooftop..." /></label>}
+  </div>;
+}
+
 function Icon({ name, size = 22, strokeWidth = 1.7 }) {
   const paths = {
     house: <><path d="m3 10 9-7 9 7"/><path d="M5 9v11h14V9M9 20v-6h6v6"/></>,
@@ -2160,6 +2198,8 @@ export default function App() {
   const [expandedCategory, setExpandedCategory] = useState('')
   const [requestCategoryExpanded, setRequestCategoryExpanded] = useState(false)
   const [requestDescription, setRequestDescription] = useState('')
+  const [requestSelectedServices, setRequestSelectedServices] = useState([])
+  const [professionalSelectedServices, setProfessionalSelectedServices] = useState([])
   const [requestName, setRequestName] = useState('')
   const [requestEmail, setRequestEmail] = useState('')
   const [requestPhone, setRequestPhone] = useState('')
@@ -2370,6 +2410,7 @@ export default function App() {
 
   function openServiceRequest(category = '') {
     setRequestCategory(category)
+    setRequestSelectedServices([])
     setRequestWantsPhotos('')
     setRequestPhotos([])
     setRequestStep('details')
@@ -2610,6 +2651,8 @@ export default function App() {
 
   function chooseCategory(service) {
     if (!service.active) return
+    const detail = requestSelectedServices.length ? 'Serviços selecionados: ' + requestSelectedServices.join('; ') : ''
+    setRequestDescription([detail, requestDescription].filter(Boolean).join('\n\n'))
     openServiceRequest(service.name)
   }
 
@@ -2656,6 +2699,7 @@ export default function App() {
           bio: bio.trim(),
           years_experience: String(yearsExperience),
           ...(selectedCategory ? { service_category_id: String(selectedCategory.id) } : {}),
+          professional_services: professionalSelectedServices,
         } : {}),
       }
       const { data, error } = await supabase.auth.signUp({
@@ -2889,7 +2933,8 @@ export default function App() {
                 <article className="photo-category-detail-page" key={service.id}>
                   <h3>{service.name}</h3>
                   <p>{service.description}</p>
-                  <button type="button" onClick={()=>chooseCategory(service)}>Solicitar este serviço <Icon name="arrow" size={15}/></button>
+                  <div className="category-service-catalog"><h4>O que você precisa?</h4><p>Selecione os serviços específicos para encontrarmos profissionais que atendam exatamente ao que você procura.</p><ServiceOptionsPicker category={service.name} value={requestSelectedServices} onChange={setRequestSelectedServices} idPrefix="client-service"/></div>
+                  <button type="button" onClick={()=>chooseCategory(service)}>Continuar com estes serviços <Icon name="arrow" size={15}/></button>
                 </article>
               ))}
             </div>
@@ -2949,6 +2994,7 @@ export default function App() {
                       <div className="form-select-field" style={{display:'grid',gap:7,position:'relative',minWidth:0}}><span className="form-field-label">Tempo de experiência</span><button type="button" className="form-select-trigger" style={{width:'100%',display:'flex',justifyContent:'space-between',alignItems:'center',padding:'12px 14px',border:'1px solid #d8dce2',borderRadius:10,background:'#fff',color:'#20242a',textAlign:'left',font:'inherit'}} aria-expanded={experienceMenuOpen} onClick={() => {setExperienceMenuOpen(v => !v);setCategoryMenuOpen(false)}}>{({'0':'Menos de 1 ano','1':'1 a 2 anos','3':'3 a 5 anos','6':'6 a 10 anos','11':'Mais de 10 anos'})[yearsExperience] || 'Selecione'} <span aria-hidden="true">⌄</span></button>{experienceMenuOpen && <div className="form-select-options" style={{display:'grid',gap:2,maxHeight:220,overflowY:'auto',padding:6,border:'1px solid #d8dce2',borderRadius:10,background:'#fff',boxShadow:'0 8px 24px rgba(0,0,0,.10)',zIndex:5}} role="listbox" aria-label="Tempo de experiência">{[['0','Menos de 1 ano'],['1','1 a 2 anos'],['3','3 a 5 anos'],['6','6 a 10 anos'],['11','Mais de 10 anos']].map(([value,label]) => <button type="button" style={{padding:'10px 12px',border:0,borderRadius:7,background:'#fff',color:'#20242a',textAlign:'left',font:'inherit'}} role="option" aria-selected={yearsExperience === value} key={value} onClick={() => {setYearsExperience(value);setExperienceMenuOpen(false)}}>{label}</button>)}</div>}</div>
                     </div>
                     <div className="request-location-field"><label htmlFor="professional-neighborhood">Bairro onde mora</label><input id="professional-neighborhood" value={neighborhood} onChange={e => handleProfessionalNeighborhoodChange(e.target.value)} placeholder="Digite seu bairro" autoComplete="off" autoCapitalize="words" onBlur={handleProfessionalNeighborhoodBlur} required/>{professionalNeighborhoodSuggestions.length > 0 && <div className="request-location-suggestions" role="listbox" aria-label="Sugestões de bairros">{professionalNeighborhoodSuggestions.map(item => <button type="button" role="option" key={item.id} onMouseDown={e => e.preventDefault()} onClick={() => { setNeighborhood(item.name); setProfessionalNeighborhoodId(item.id); setProfessionalNeighborhoodSuggestions([]) }}>{item.name}</button>)}</div>}<small>Digite e selecione um bairro da lista para vincular seu perfil à região correta.</small></div>
+                    {selectedCategory && <div className="professional-service-selection"><div className="form-subtitle">Serviços que você realiza</div><p className="form-help">Marque somente os serviços que você realmente atende. Você poderá selecionar mais de uma opção.</p><ServiceOptionsPicker category={selectedCategory.name} value={professionalSelectedServices} onChange={setProfessionalSelectedServices} idPrefix="professional-service"/></div>}
                     <label>Fale um pouco sobre seu trabalho<textarea value={bio} onChange={e => setBio(e.target.value)} placeholder="Conte sua experiência, especialidades e como trabalha..." rows="4" maxLength="700"/></label>
                     <div className="form-subtitle">Documento e endereço</div>
                     <label>CPF<input inputMode="numeric" value={cpf} onChange={e => setCpf(e.target.value.replace(/\D/g,'').slice(0,11).replace(/(\\d{3})(\d)/,'$1.$2').replace(/(\\d{3})\\.(\\d{3})(\d)/,'$1.$2.$3').replace(/(\\d{3})\\.(\\d{3})\\.(\\d{3})(\\d{1,2})$/,'$1.$2.$3-$4'))} placeholder="000.000.000-00" maxLength={14} required/></label>
