@@ -1088,3 +1088,14 @@ html,body,.app-shell{background:#fff;color:#252a2b;color-scheme:light}
 .photo-category-card::before,
 .photo-category-card::after{content:none!important;display:none!important}
 .photo-category-card>img{top:0!important;inset:0!important;height:100%!important}
+
+
+/* Etiqueta translúcida: canto superior direito arredondado para acompanhar a foto. */
+.photo-category-name{
+  left:0!important;
+  bottom:0!important;
+  border-radius:0 9px 0 0!important;
+}
+@media(max-width:760px){
+  .photo-category-name{left:0!important;bottom:0!important;border-radius:0 8px 0 0!important}
+}
