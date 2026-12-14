@@ -1030,8 +1030,8 @@ html,body,.app-shell{background:#fff;color:#252a2b;color-scheme:light}
 }
 
 
-/* Altura maior para a fotografia ser o elemento principal de cada categoria. */
-.photo-category-card{height:230px;min-height:230px}
+/* Restaura a altura anterior dos cartões de categoria. */
+.photo-category-card{height:164px;min-height:164px}
 @media(max-width:760px){
-  .photo-category-card{height:205px;min-height:205px}
+  .photo-category-card{height:142px;min-height:142px}
 }
