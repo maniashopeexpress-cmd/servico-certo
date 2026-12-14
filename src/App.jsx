@@ -2925,7 +2925,7 @@ export default function App() {
             <span style={{color:'#64748b',fontSize:13}}>{selectedAdminRequestIds.length} selecionado(s)</span>
             <button className="access-primary" onClick={() => bulkModerateRequests('publish')} disabled={adminLoading || selectedAdminRequestIds.length===0}>Publicar selecionados</button>
             <button className="nav-link" onClick={() => bulkModerateRequests('archive')} disabled={adminLoading || selectedAdminRequestIds.length===0}>Arquivar selecionados</button>
-          </div>
+          </div>}
           {adminError && <div className="auth-message error" role="alert">{adminError}</div>}
           {adminLoading && adminRequests.length===0 ? <p>Carregando solicitações...</p> : adminRequests.filter(request=>adminRequestView==='archived'?request.status==='archived':request.status!=='archived').length===0 ? <div style={{padding:24,border:'1px solid #e2e8f0',borderRadius:16}}>{adminRequestView==='archived'?'Nenhum pedido arquivado.':'Nenhum pedido ativo no momento.'}</div> : <div style={{display:'grid',gap:16}}>
             {adminRequests.filter(request=>adminRequestView==='archived'?request.status==='archived':request.status!=='archived').map(request=><article key={request.id} style={{padding:22,border:'1px solid #e2e8f0',borderRadius:18,background:'#fff',boxShadow:'0 8px 24px rgba(15,23,42,.05)'}}>
