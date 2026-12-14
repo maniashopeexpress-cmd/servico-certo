@@ -2899,6 +2899,7 @@ export default function App() {
         </nav>
         <div className="header-actions">
           {isAdmin && <button className="nav-link" onClick={() => { setCurrentPage('admin'); loadAdminRequests(); window.scrollTo(0,0) }}>Administração</button>}
+          <button className="clean-client-demo" onClick={() => { setCurrentPage('client-demo'); window.scrollTo(0,0) }}>Painel cliente (teste)</button>
           <button className="clean-client-login" onClick={() => openAuth('login','client',null)}>Entrar</button>
           <button className="clean-pro-login" onClick={() => {setCurrentPage('professional');window.scrollTo(0,0)}}>Sou profissional</button>
         </div>
