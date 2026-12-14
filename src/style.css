@@ -1043,13 +1043,15 @@ html,body,.app-shell{background:#fff;color:#252a2b;color-scheme:light}
 
 /* Teste visual: etiqueta menor, alinhada à base e à esquerda, com branco translúcido. */
 .photo-category-name{
-  left:10px;
-  bottom:9px;
-  padding:7px 10px;
-  max-width:calc(100% - 20px);
-  border:1px solid rgba(255,255,255,.42);
-  border-radius:7px;
-  background:rgba(255,255,255,.74);
+  left:0;
+  bottom:0;
+  padding:8px 11px;
+  max-width:calc(100% - 0px);
+  border:1px solid rgba(255,255,255,.30);
+  border-left:0;
+  border-bottom:0;
+  border-radius:0 7px 0 0;
+  background:rgba(255,255,255,.64);
   color:#26352b;
   font-size:14px;
   line-height:1.2;
