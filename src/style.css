@@ -1062,3 +1062,23 @@ html,body,.app-shell{background:#fff;color:#252a2b;color-scheme:light}
 @media(max-width:760px){
   .photo-category-name{left:8px;bottom:8px;padding:6px 9px;font-size:13px}
 }
+
+
+/* Etiqueta da categoria: formato quadrado e encostada nos dois lados inferiores. */
+.photo-category-name{
+  left:0!important;
+  bottom:0!important;
+  right:auto!important;
+  border-radius:0!important;
+  background:rgba(255,255,255,.62)!important;
+  padding:8px 12px!important;
+  border:1px solid rgba(255,255,255,.28)!important;
+  box-shadow:0 1px 6px rgba(20,35,25,.08)!important;
+}
+@media(max-width:760px){
+  .photo-category-name{
+    left:0!important;
+    bottom:0!important;
+    padding:7px 10px!important;
+  }
+}
