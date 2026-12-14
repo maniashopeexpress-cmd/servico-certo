@@ -2585,12 +2585,13 @@ export default function App() {
 
   async function submitServiceRequest(event) {
     event.preventDefault()
+    setRequestNotice('')
     if (!requestCategory) {
-      setRequestNotice('Escolha o serviço que você precisa.');
+      setRequestNotice('Escolha a categoria do serviço.')
       return
     }
     if (!requestDescription.trim()) {
-      setRequestNotice('Descreva brevemente o serviço que você precisa.')
+      setRequestNotice('Preencha a descrição: conte o que você precisa.')
       return
     }
     const serviceOptionIds = getRequestServiceOptionIds(requestCategory, requestSelectedServices)
@@ -2599,15 +2600,19 @@ export default function App() {
       return
     }
     if (!requestName.trim()) {
-      setRequestNotice('Informe seu nome para continuar.')
+      setRequestNotice('Preencha o campo Nome.')
       return
     }
     if (!requestEmail.trim()) {
-      setRequestNotice('Informe seu e-mail para receber o código de acesso.')
+      setRequestNotice('Preencha o campo E-mail para receber o código de acesso.')
+      return
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(requestEmail.trim())) {
+      setRequestNotice('Informe um endereço de e-mail válido.')
       return
     }
     if (!requestNeighborhoodId) {
-      setRequestNotice('Digite seu bairro e escolha uma das sugestões.')
+      setRequestNotice('Selecione seu bairro na lista de sugestões.')
       return
     }
     const phoneDigits = getPhoneDigits(requestPhone)
@@ -2912,12 +2917,12 @@ export default function App() {
             <button type="button" className="request-close" onClick={() => setRequestOpen(false)} aria-label="Fechar solicitação">×</button>
             {requestStep === 'details' && <>
               <span className="section-kicker">SOLICITAR ORÇAMENTO</span>
-              <h2>Vamos encontrar o profissional certo.</h2>
-              <form className="request-form" autoComplete="off" onSubmit={submitServiceRequest}>
+              
+              <form className="request-form" autoComplete="off" noValidate onSubmit={submitServiceRequest}>
                 <div className="request-category-field">
                   <div className="request-field-title">Categoria selecionada</div>
                   {requestCategory ? <button type="button" className="request-selected-category" aria-expanded={requestCategoryExpanded} onClick={() => setRequestCategoryExpanded(value => !value)}>
-                    <span><b>Você selecionou {requestCategory}</b><small>{services.find(s => s.name === requestCategory)?.description || 'Serviços desta categoria'}</small></span>
+                    <span><b>Você selecionou {requestCategory}</b><small>{requestSelectedServices.map(item => item.replace(/^Serviço: /, '').replace(/^Equipamento: /, '')).join(' · ') || 'Serviços desta categoria'}</small></span>
                     <span>{requestCategoryExpanded ? 'Fechar' : 'Alterar'} <Icon name="arrow" size={16}/></span>
                   </button> : <button type="button" className="request-selected-category" onClick={() => setRequestCategoryExpanded(true)}><b>Escolher categoria</b><span>Selecionar <Icon name="arrow" size={16}/></span></button>}
                   {requestCategoryExpanded && <div className="request-category-change" role="list">
@@ -2941,8 +2946,8 @@ export default function App() {
                   <label>Telefone<input type="tel" inputMode="tel" name="request-phone-local" value={requestPhone} onChange={e => handleRequestPhoneChange(e.target.value)} placeholder="(11) 99999-9999" maxLength="20" autoComplete="off" autoCapitalize="off" spellCheck={false} aria-invalid={Boolean(requestPhoneError)} aria-describedby="request-phone-help"/></label>{requestPhoneError && <small id="request-phone-help" role="alert" style={{color:'var(--danger, #c62828)'}}>{requestPhoneError}</small>}
                 </div>
                 <div className="request-location-field">
-                  <label htmlFor="request-location">Bairro onde será realizado o serviço</label>
-                  <input id="request-location" type="text" name="service-neighborhood" value={requestAddress} onChange={e => handleRequestLocationChange(e.target.value)} placeholder="Comece a digitar o bairro" autoComplete="off" autoCapitalize="words" spellCheck={false} aria-describedby="request-location-help"/>
+                  <label htmlFor="request-location">Bairro</label>
+                  <input id="request-location" type="text" name="service-neighborhood" value={requestAddress} onChange={e => handleRequestLocationChange(e.target.value)} placeholder="Bairro" autoComplete="off" autoCapitalize="words" spellCheck={false}/>
                   {requestLocationSuggestions.length > 0 && <div className="request-location-suggestions" role="listbox" aria-label="Sugestões de bairros">
                     {requestLocationSuggestions.map(item => <button type="button" role="option" key={item.id} onMouseDown={e => e.preventDefault()} onClick={() => {setRequestAddress(item.name);setRequestNeighborhoodId(item.id);setRequestLocationSuggestions([])}}>{item.name}</button>)}
                   </div>}
@@ -2956,7 +2961,7 @@ export default function App() {
             {requestStep === 'verify' && <div className="request-confirm">
               <span className="request-confirm-icon"><Icon name="chat" size={28}/></span><span className="section-kicker">SÓ MAIS UM PASSO</span>
               <h2>Confira seu e-mail.</h2><p>Enviamos um código para <b>{requestEmail}</b>. Digite-o abaixo para confirmar seu acesso.</p>
-              <form className="request-form" onSubmit={verifyServiceRequest}>
+              <form className="request-form" noValidate onSubmit={verifyServiceRequest}>
                 <label>Código de verificação<input type="text" value={requestCode} onChange={e => setRequestCode(e.target.value.replace(/\D/g,'').slice(0,8))} placeholder="Código recebido por e-mail" inputMode="numeric" autoComplete="one-time-code" autoCapitalize="off" spellCheck={false} required/></label>
                 {requestNotice && <div className="request-notice" role="status">{requestNotice}</div>}
                 <button className="request-submit" type="submit" disabled={requestBusy}>{requestBusy ? 'Confirmando...' : 'Confirmar e acessar'} <Icon name="arrow" size={18}/></button>
