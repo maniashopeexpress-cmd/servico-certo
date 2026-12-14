@@ -1960,7 +1960,7 @@ function ServiceOptionsPicker({ category, value = [], onChange, idPrefix = 'serv
       <fieldset className="service-option-group">
         <legend>Qual o tipo de equipamento?</legend>
         <div className="service-option-grid">{machines.map((item,index) => <label className="service-option-check" key={item}><input id={idPrefix+'-machine-'+index} type="checkbox" checked={selectedMachines.includes(item)} onChange={() => toggleMachine(item)}/><span>{item}</span></label>)}</div>
-        {selectedMachines.includes('Outro tipo') && <label className="service-other-field">Especifique o tipo de equipamento<input value={otherText || (otherMachine || '').replace('Equipamento: Outro tipo: ','')} onChange={e => {setOtherText(e.target.value);onChange([...value.filter(v => !v.startsWith('Equipamento: Outro tipo')), 'Equipamento: Outro tipo: ' + e.target.value.trim()])}} placeholder="Ex.: chiller, rooftop..."/></label>}
+        {selectedMachines.includes('Outro tipo') && <label className="service-other-field">Especifique o tipo de equipamento<input value={otherText || (otherMachine || '').replace('Equipamento: Outro tipo: ','')} onChange={e => {const text = e.target.value;setOtherText(text);onChange([...value.filter(v => v !== 'Equipamento: Outro tipo' && !v.startsWith('Equipamento: Outro tipo:')), ...(text.trim() ? ['Equipamento: Outro tipo: ' + text.trim()] : ['Equipamento: Outro tipo'])])}} placeholder="Ex.: chiller, rooftop..."/></label>}
       </fieldset>
     </div>;
   }
