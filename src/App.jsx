@@ -2205,6 +2205,7 @@ export default function App() {
   const [isAdmin, setIsAdmin] = useState(false)
   const [adminRequests, setAdminRequests] = useState([])
   const [selectedAdminRequestIds, setSelectedAdminRequestIds] = useState([])
+  const [adminRequestView, setAdminRequestView] = useState('active')
   const [adminLoading, setAdminLoading] = useState(false)
   const [adminError, setAdminError] = useState('')
   const [account, setAccount] = useState('client')
@@ -2458,7 +2459,7 @@ export default function App() {
   }
 
   async function moderateRequest(requestId, action) {
-    const labels = { publish: 'aprovar e publicar', reject: 'recusar', archive: 'arquivar', reserve: 'reservar para atendimento próprio', request_changes: 'solicitar ajustes' }
+    const labels = { publish: 'aprovar e publicar', reject: 'recusar', archive: 'arquivar', restore: 'restaurar para a fila de análise', reserve: 'reservar para atendimento próprio', request_changes: 'solicitar ajustes' }
     const needsReason = ['reject', 'request_changes'].includes(action)
     const reason = needsReason ? window.prompt(`Motivo para ${labels[action]} (obrigatório):`) : null
     if (needsReason && !reason?.trim()) return
@@ -2908,11 +2909,15 @@ export default function App() {
           <span className="section-kicker">PAINEL RESTRITO</span>
           <h1 style={{fontSize:'clamp(2rem, 5vw, 3.4rem)',margin:'12px 0'}}>Moderação de solicitações</h1>
           <p style={{color:'#64748b',marginBottom:24}}>Os pedidos ficam privados até sua aprovação. Aqui você controla o que será publicado para os profissionais.</p>
+          <div style={{display:'flex',gap:8,flexWrap:'wrap',marginBottom:16}}>
+            <button className={adminRequestView==='active'?'access-primary':'nav-link'} onClick={()=>{setAdminRequestView('active');setSelectedAdminRequestIds([])}}>Pedidos ativos</button>
+            <button className={adminRequestView==='archived'?'access-primary':'nav-link'} onClick={()=>{setAdminRequestView('archived');setSelectedAdminRequestIds([])}}>Arquivados ({adminRequests.filter(request=>request.status==='archived').length})</button>
+          </div>
           <div style={{display:'flex',gap:12,alignItems:'center',flexWrap:'wrap',marginBottom:16}}>
             <button className="access-primary" onClick={loadAdminRequests} disabled={adminLoading}>{adminLoading?'Atualizando...':'Atualizar pedidos'}</button>
             <span style={{color:'#64748b'}}>{adminRequests.length} pedido(s) no total</span>
           </div>
-          {adminRequests.some(request => ['pending_review','needs_changes','open'].includes(request.status) && request.id > 0) && <div style={{display:'flex',gap:12,alignItems:'center',flexWrap:'wrap',padding:16,marginBottom:24,border:'1px solid #e2e8f0',borderRadius:14,background:'#f8fafc'}}>
+          {adminRequestView==='active' && adminRequests.some(request => ['pending_review','needs_changes','open'].includes(request.status) && request.id > 0) && <div style={{display:'flex',gap:12,alignItems:'center',flexWrap:'wrap',padding:16,marginBottom:24,border:'1px solid #e2e8f0',borderRadius:14,background:'#f8fafc'}}>
             <label style={{display:'flex',gap:8,alignItems:'center',fontWeight:700,cursor:'pointer'}}>
               <input type="checkbox" checked={adminRequests.filter(request => ['pending_review','needs_changes','open'].includes(request.status) && request.id > 0).every(request => selectedAdminRequestIds.includes(request.id))} onChange={event => setSelectedAdminRequestIds(event.target.checked ? adminRequests.filter(request => ['pending_review','needs_changes','open'].includes(request.status) && request.id > 0).map(request => request.id) : [])}/>
               Selecionar todos os pedidos disponíveis
@@ -2922,8 +2927,8 @@ export default function App() {
             <button className="nav-link" onClick={() => bulkModerateRequests('archive')} disabled={adminLoading || selectedAdminRequestIds.length===0}>Arquivar selecionados</button>
           </div>
           {adminError && <div className="auth-message error" role="alert">{adminError}</div>}
-          {adminLoading && adminRequests.length===0 ? <p>Carregando solicitações...</p> : adminRequests.length===0 ? <div style={{padding:24,border:'1px solid #e2e8f0',borderRadius:16}}>Nenhum pedido recebido até agora.</div> : <div style={{display:'grid',gap:16}}>
-            {adminRequests.map(request=><article key={request.id} style={{padding:22,border:'1px solid #e2e8f0',borderRadius:18,background:'#fff',boxShadow:'0 8px 24px rgba(15,23,42,.05)'}}>
+          {adminLoading && adminRequests.length===0 ? <p>Carregando solicitações...</p> : adminRequests.filter(request=>adminRequestView==='archived'?request.status==='archived':request.status!=='archived').length===0 ? <div style={{padding:24,border:'1px solid #e2e8f0',borderRadius:16}}>{adminRequestView==='archived'?'Nenhum pedido arquivado.':'Nenhum pedido ativo no momento.'}</div> : <div style={{display:'grid',gap:16}}>
+            {adminRequests.filter(request=>adminRequestView==='archived'?request.status==='archived':request.status!=='archived').map(request=><article key={request.id} style={{padding:22,border:'1px solid #e2e8f0',borderRadius:18,background:'#fff',boxShadow:'0 8px 24px rgba(15,23,42,.05)'}}>
               <div style={{display:'flex',justifyContent:'space-between',gap:12,flexWrap:'wrap',alignItems:'center'}}>
                 <div style={{display:'flex',gap:10,alignItems:'center'}}>
                   {['pending_review','needs_changes','open'].includes(request.status) && request.id > 0 && <input type="checkbox" aria-label={`Selecionar pedido ${request.id}`} checked={selectedAdminRequestIds.includes(request.id)} onChange={event => setSelectedAdminRequestIds(current => event.target.checked ? [...current,request.id] : current.filter(id => id !== request.id))}/>}
@@ -2939,7 +2944,7 @@ export default function App() {
                 <span>Região: {request.neighborhood_name||'Não informada'} · Recebido: {new Date(request.created_at).toLocaleString('pt-BR')}</span>
               </div>
               {request.photo_urls?.length > 0 && <div style={{display:'flex',gap:10,flexWrap:'wrap',marginTop:14}}>{request.photo_urls.map((url,index)=><a key={url} href={url} target="_blank" rel="noreferrer"><img src={url} alt={'Foto do pedido '+request.id+' '+(index+1)} style={{width:112,height:88,objectFit:'cover',borderRadius:10,border:'1px solid #e2e8f0'}}/></a>)}</div>}
-              {['pending_review','needs_changes','open'].includes(request.status)&&<div style={{display:'flex',gap:8,flexWrap:'wrap',marginTop:18}}>
+              {adminRequestView==='archived' ? <div style={{display:'flex',gap:8,flexWrap:'wrap',marginTop:18}}><button className="access-primary" onClick={()=>moderateRequest(request.id,'restore')}>Restaurar para análise</button></div> : ['pending_review','needs_changes','open'].includes(request.status)&&<div style={{display:'flex',gap:8,flexWrap:'wrap',marginTop:18}}>
                 <button className="access-primary" onClick={()=>moderateRequest(request.id,'publish')}>Aprovar e publicar</button>
                 <button className="nav-link" onClick={()=>moderateRequest(request.id,'reserve')}>Reservar</button>
                 <button className="nav-link" onClick={()=>moderateRequest(request.id,'request_changes')}>Pedir ajustes</button>
