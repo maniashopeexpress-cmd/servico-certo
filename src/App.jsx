@@ -2907,7 +2907,7 @@ export default function App() {
         <section className="clean-hero clean-hero-simple" id="inicio">
           <div className="clean-hero-copy">
             <span className="clean-eyebrow">SERVIÇO CERTO</span>
-            <h1>Unindo quem precisa<br/><em>a quem sabe fazer.</em></h1>
+            <h1 style={{fontFamily:"Georgia, \"Times New Roman\", serif",fontSize:"clamp(2.35rem, 5.2vw, 4.1rem)",fontWeight:800,lineHeight:1.04,letterSpacing:"-0.045em",color:"#16324f",textShadow:"0 2px 0 rgba(255,255,255,.35)"}}>Unindo quem precisa<br/><span style={{font: "inherit",color:"#0f766e"}}>a quem sabe fazer.</span></h1>
             <p>Encontre profissionais para cuidar da sua casa com praticidade e confiança.</p>
           </div>
         </section>
