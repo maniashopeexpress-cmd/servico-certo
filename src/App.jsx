@@ -2907,7 +2907,7 @@ export default function App() {
         <section className="clean-hero clean-hero-simple" id="inicio">
           <div className="clean-hero-copy">
             <span className="clean-eyebrow">SERVIÇO CERTO</span>
-            <h1 style={{fontFamily:"'Palatino Linotype', 'Book Antiqua', Georgia, serif",fontSize:"clamp(3rem, 7vw, 5.2rem)",fontWeight:700,fontStyle:"italic",lineHeight:0.98,letterSpacing:"-0.055em",color:"#16324f",textShadow:"0 2px 0 rgba(255,255,255,.35)"}}>Unindo quem precisa<br/><span style={{font:"inherit",color:"#0f766e"}}>a quem sabe fazer.</span></h1>
+            <h1 style={{fontFamily:"'Palatino Linotype', 'Book Antiqua', Georgia, serif",fontSize:"clamp(3rem, 7vw, 5.2rem)",fontWeight:700,fontStyle:"italic",lineHeight:0.98,letterSpacing:"-0.055em",color:"#16324f",textShadow:"0 2px 0 rgba(255,255,255,.35)"}}>Unindo quem precisa<br/><span style={{fontFamily:"'Palatino Linotype', 'Book Antiqua', Georgia, serif",fontSize:"inherit",fontWeight:"inherit",fontStyle:"inherit",letterSpacing:"inherit",lineHeight:"inherit",color:"#0f766e"}}>a quem sabe fazer.</span></h1>
             <p>Encontre profissionais para cuidar da sua casa com praticidade e confiança.</p>
           </div>
         </section>
