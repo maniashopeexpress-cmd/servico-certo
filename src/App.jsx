@@ -2202,6 +2202,8 @@ export default function App() {
   const [categoryMenuOpen, setCategoryMenuOpen] = useState(false)
   const [experienceMenuOpen, setExperienceMenuOpen] = useState(false)
   const [currentPage, setCurrentPage] = useState('home')
+  // The original GPT home remains available with ?layout=gpt; this branch defaults to Layout 3.
+  const showLayout3Home = currentPage === 'home' && new URLSearchParams(window.location.search).get('layout') !== 'gpt'
   const [isAdmin, setIsAdmin] = useState(false)
   const [adminRequests, setAdminRequests] = useState([])
   const [adminLoading, setAdminLoading] = useState(false)
@@ -2854,19 +2856,24 @@ export default function App() {
   }
 
   return (
-    <div className={`app-shell ${currentPage === 'professional' ? 'professional-mode' : ''}`} id="inicio">
+    <div className={`app-shell ${currentPage === 'professional' ? 'professional-mode' : ''} ${showLayout3Home ? 'layout3-home' : ''}`} id="inicio">
       <header className="site-header">
         <a className="brand" href="#inicio" aria-label="Serviço Certo, início">
           <span className="brand-mark"><Icon name="check" size={19} strokeWidth={2.5}/></span>
-          <span>serviço<span className="brand-accent">certo</span></span>
+          <span>{showLayout3Home ? <>Serviço<span className="brand-accent">Certo</span></> : <>serviço<span className="brand-accent">certo</span></>}</span>
         </a>
         <nav className="desktop-nav" aria-label="Navegação principal">
-          {currentPage === 'home' ? <><a className="nav-link active" href="#inicio">Início</a><a className="nav-link" href="#categorias">Serviços</a><a className="nav-link" href="#como-funciona">Como funciona</a></> : <button className="nav-link" onClick={() => {setCurrentPage('home');window.scrollTo(0,0)}}>Voltar para clientes</button>}
+          {currentPage === 'home' ? (showLayout3Home ? <><a className="nav-link active" href="#inicio">Início</a><a className="nav-link" href="#categorias">Categorias</a><a className="nav-link" href="#beneficios">Sobre</a><a className="nav-link" href="#acesso">Ajuda</a><a className="nav-link layout3-version-link" href="?layout=gpt">Layout GPT</a></> : <><a className="nav-link active" href="#inicio">Início</a><a className="nav-link" href="#categorias">Serviços</a><a className="nav-link" href="#como-funciona">Como funciona</a><a className="nav-link layout3-version-link" href="?layout=3">Layout 3</a></>) : <button className="nav-link" onClick={() => {setCurrentPage('home');window.scrollTo(0,0)}}>Voltar para clientes</button>}
         </nav>
         <div className="header-actions">
           {isAdmin && <button className="nav-link" onClick={() => { setCurrentPage('admin'); loadAdminRequests(); window.scrollTo(0,0) }}>Administração</button>}
-          <button className="clean-client-login" onClick={() => openAuth('login','client',null)}>Entrar</button>
-          <button className="clean-pro-login" onClick={() => {setCurrentPage('professional');window.scrollTo(0,0)}}>Sou profissional</button>
+          {showLayout3Home ? <>
+            <button className="layout3-login" onClick={() => openAuth('login','client',null)}>Entrar</button>
+            <button className="layout3-register" onClick={() => openAuth('signup','client',null)}>Cadastrar</button>
+          </> : <>
+            <button className="clean-client-login" onClick={() => openAuth('login','client',null)}>Entrar</button>
+            <button className="clean-pro-login" onClick={() => {setCurrentPage('professional');window.scrollTo(0,0)}}>Sou profissional</button>
+          </>}
         </div>
       </header>
 
@@ -2904,13 +2911,25 @@ export default function App() {
             </article>)}
           </div>}
         </section> : currentPage === 'home' ? <>
-        <section className="clean-hero clean-hero-simple" id="inicio">
+        {showLayout3Home ? <section className="layout3-hero" id="inicio">
+          <div className="layout3-hero-copy">
+            <span className="layout3-eyebrow"><span/> CONECTANDO CLIENTES E PROFISSIONAIS</span>
+            <h1>Unindo quem precisa<br/>a quem sabe fazer.</h1>
+            <p>Encontre profissionais qualificados para resolver seu problema com rapidez, segurança e preço justo.</p>
+            <button className="layout3-primary-cta" onClick={() => openServiceRequest('')}><Icon name="search" size={22}/> Solicitar um orçamento</button>
+            <div className="layout3-hero-note"><Icon name="shield-check" size={17}/> Encontre o profissional certo para o seu serviço</div>
+          </div>
+          <div className="layout3-hero-image">
+            <img src="https://www.cmabenin.bj/images/Branches_artisanat/LeBatiment.jpg" alt="Pedreiro sorridente usando capacete de segurança em uma obra" fetchPriority="high"/>
+            <div className="layout3-image-caption"><span className="layout3-caption-check"><Icon name="check" size={15}/></span><span><b>Profissionais que fazem acontecer</b><small>Serviços para sua casa e seu dia a dia</small></span></div>
+          </div>
+        </section> : <section className="clean-hero clean-hero-simple" id="inicio">
           <div className="clean-hero-copy">
             <span className="clean-eyebrow">SERVIÇO CERTO</span>
             <h1>Unindo quem precisa<br/><em>a quem sabe fazer.</em></h1>
             <p>Encontre profissionais para cuidar da sua casa com praticidade e confiança.</p>
           </div>
-        </section>
+        </section>}
 
         {requestOpen && <div className="request-modal-backdrop" onClick={() => setRequestOpen(false)}>
           <section className="request-modal-client" id="solicitar-servico" aria-label="Solicitar um serviço" role="dialog" aria-modal="true" onClick={e => e.stopPropagation()}>
@@ -2982,7 +3001,41 @@ export default function App() {
           </section>
         </div>}
 
-        <section className="clean-categories" id="categorias">
+        {showLayout3Home ? <section className="layout3-categories" id="categorias">
+          <div className="layout3-section-heading">
+            <span className="layout3-eyebrow"><span/> SERVIÇOS PARA SUA CASA</span>
+            <h2>Encontre quem resolve.</h2>
+            <p>Escolha uma categoria e encontre o profissional ideal para o que você precisa.</p>
+          </div>
+          {expandedCategory ? (
+            <div className="photo-category-page layout3-category-detail">
+              <button type="button" className="photo-category-back" onClick={()=>setExpandedCategory('')}>← Voltar às categorias</button>
+              {services.filter(service=>service.active && service.name===expandedCategory).map(service=>(
+                <article className="photo-category-detail-page" key={service.id}>
+                  <h3>{service.name}</h3>
+                  <p>{service.description}</p>
+                  <div className="category-service-catalog"><h4>O que você precisa?</h4><p>Selecione os serviços específicos para encontrarmos profissionais que atendam exatamente ao que você procura.</p><ServiceOptionsPicker category={service.name} value={requestSelectedServices} onChange={setRequestSelectedServices} idPrefix="client-service"/></div>
+                  <button type="button" onClick={()=>chooseCategory(service)}>Continuar com estes serviços <Icon name="arrow" size={15}/></button>
+                </article>
+              ))}
+            </div>
+          ) : (
+            <>
+              <div className="layout3-category-grid">
+                {services.filter(service=>service.active).slice(0,8).map((service,index)=>(
+                  <button type="button" key={service.id} className="layout3-category-card" onClick={()=>{setExpandedCategory(service.name);window.scrollTo({top:document.getElementById('categorias')?.offsetTop||0,behavior:'smooth'})}} aria-label={`Ver serviços de ${service.name}`}>
+                    <span className={`layout3-category-image ${service.name === 'Pedreiro' ? 'layout3-category-image-photo' : ''}`}>
+                      <img src={service.name === 'Pedreiro' ? "https://www.cmabenin.bj/images/Branches_artisanat/LeBatiment.jpg" : service.image} alt={service.name === 'Pedreiro' ? 'Pedreiro trabalhando em uma obra' : `Ícone de ${service.name}`} loading={index < 2 ? "eager" : "lazy"} decoding="async"/>
+                    </span>
+                    <span className="layout3-category-name">{service.name}</span>
+                    <span className="layout3-category-arrow"><Icon name="arrow" size={15}/></span>
+                  </button>
+                ))}
+              </div>
+              <div className="layout3-category-footer"><button onClick={()=>openServiceRequest('')}>Não encontrou o que precisa? Solicite um orçamento <Icon name="arrow" size={16}/></button></div>
+            </>
+          )}
+        </section> : <section className="clean-categories" id="categorias">
           <div className="clean-section-heading"><div><span className="clean-eyebrow">ESCOLHA UMA CATEGORIA</span><h2>Selecione o que você precisa</h2></div></div>
           {expandedCategory ? (
             <div className="photo-category-page">
@@ -3011,7 +3064,12 @@ export default function App() {
               <div className="clean-bottom-cta clean-bottom-cta-centered"><button onClick={()=>openServiceRequest('')}>Solicitar orçamento <Icon name="arrow" size={16}/></button></div>
             </>
           )}
-        </section>
+        </section>}
+        {showLayout3Home && <section className="layout3-benefits" id="beneficios">
+          <article><span className="layout3-benefit-icon"><Icon name="shield-check" size={36}/></span><span><b>Profissionais verificados</b><small>Mais segurança para você</small></span></article>
+          <article><span className="layout3-benefit-icon"><Icon name="handshake" size={38}/></span><span><b>Atendimento rápido</b><small>Seu serviço sem demora</small></span></article>
+          <article><span className="layout3-benefit-icon"><Icon name="star" size={38}/></span><span><b>Qualidade garantida</b><small>Serviço bem feito</small></span></article>
+        </section>}
 
 
         <section className="professional-invite"><span>É profissional?</span><button onClick={() => {setCurrentPage('professional');window.scrollTo(0,0)}}>Conheça a área para profissionais <Icon name="arrow" size={17}/></button></section>
