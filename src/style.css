@@ -1126,3 +1126,12 @@ html,body,.app-shell{background:#fff;color:#252a2b;color-scheme:light}
 .professional-service-selection .form-subtitle{margin-bottom:6px}
 .professional-service-selection .form-help{margin:0 0 12px;color:#68756f;font-size:13px;line-height:1.5}
 @media(max-width:600px){.service-option-grid{grid-template-columns:1fr}.category-service-catalog{padding:13px}.service-option-check{padding:11px}}
+
+
+.request-final-note {
+  margin: 10px 0 0;
+  color: #64748b;
+  font-size: 0.88rem;
+  line-height: 1.5;
+  text-align: center;
+}
