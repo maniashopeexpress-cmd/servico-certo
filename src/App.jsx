@@ -3137,7 +3137,7 @@ export default function App() {
 
       <footer className="site-footer"><div className="footer-bottom"><span>© 2026 Serviço Certo. Todos os direitos reservados.</span><span>Feito para facilitar a vida.</span></div></footer>
 
-      <nav className="mobile-nav clean-mobile-nav" aria-label="Acesso rápido"><button type="button" onClick={()=>{setExpandedCategory('');if(currentPage!=='home'){setCurrentPage('home');window.setTimeout(()=>document.getElementById('categorias')?.scrollIntoView({behavior:'smooth'}),80)}else{document.getElementById('categorias')?.scrollIntoView({behavior:'smooth'})}}}><Icon name="search" size={19}/>Quero contratar</button><button type="button" onClick={()=>{setCurrentPage('professional');window.scrollTo({top:0,behavior:'smooth'})}}><Icon name="user-round" size={19}/>Quero trabalhar</button></nav>
+      {currentPage === 'home' && !expandedCategory && <nav className="mobile-nav clean-mobile-nav" aria-label="Acesso rápido"><button type="button" onClick={()=>{setExpandedCategory('');if(currentPage!=='home'){setCurrentPage('home');window.setTimeout(()=>document.getElementById('categorias')?.scrollIntoView({behavior:'smooth'}),80)}else{document.getElementById('categorias')?.scrollIntoView({behavior:'smooth'})}}}><Icon name="search" size={19}/>Quero contratar</button><button type="button" onClick={()=>{setCurrentPage('professional');window.scrollTo({top:0,behavior:'smooth'})}}><Icon name="user-round" size={19}/>Quero trabalhar</button></nav>}
     </div>
   )
 }
