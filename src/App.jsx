@@ -3083,7 +3083,7 @@ export default function App() {
         </section>}
       </main>
 
-      <footer className="site-footer"><div className="footer-main"><a className="brand footer-brand" href="#inicio"><span className="brand-mark"><Icon name="check" size={19}/></span><span>serviço<span className="brand-accent">certo</span></span></a><p>Conectando quem precisa a quem sabe fazer.</p></div><div className="footer-bottom"><span>© 2026 Serviço Certo. Todos os direitos reservados.</span><span>Feito para facilitar a vida.</span></div></footer>
+      <footer className="site-footer"><div className="footer-bottom"><span>© 2026 Serviço Certo. Todos os direitos reservados.</span><span>Feito para facilitar a vida.</span></div></footer>
 
       <nav className="mobile-nav clean-mobile-nav" aria-label="Acesso rápido"><button type="button" onClick={()=>{setExpandedCategory('');if(currentPage!=='home'){setCurrentPage('home');window.setTimeout(()=>document.getElementById('categorias')?.scrollIntoView({behavior:'smooth'}),80)}else{document.getElementById('categorias')?.scrollIntoView({behavior:'smooth'})}}}><Icon name="search" size={19}/>Quero contratar</button><button type="button" onClick={()=>{setCurrentPage('professional');window.scrollTo({top:0,behavior:'smooth'})}}><Icon name="user-round" size={19}/>Quero trabalhar</button></nav>
     </div>
