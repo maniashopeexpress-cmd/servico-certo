@@ -1891,7 +1891,7 @@ const SERVICE_CATALOG = {
     services: ['Instalação', 'Remoção', 'Manutenção', 'Higienização'],
     machines: ['Split', 'Piso-teto', 'Janela', 'Cassete', 'Portátil', 'Multi-split / VRF', 'Outro tipo'],
   },
-  'Eletricista': ['Quadro de distribuição e disjuntores', 'Instalação ou troca de fiação', 'Tomadas', 'Interruptores', 'Iluminação e luminárias', 'Chuveiro elétrico', 'DPS e DR/IDR', 'Instalação ou troca de equipamentos elétricos', 'Identificação de curto-circuito e falhas', 'Outro serviço'],
+  'Eletricista': ['Quadro de distribuição e disjuntores', 'Instalação ou troca de fiação', 'Tomadas', 'Interruptores', 'Iluminação e luminárias', 'Chuveiro / Torneira elétrica', 'DPS e DR/IDR', 'Instalação ou troca de equipamentos elétricos', 'Identificação de curto-circuito e falhas', 'Outro serviço'],
   'Pedreiro': ['Reboco e emboço', 'Alvenaria e construção de paredes', 'Assentamento de pisos', 'Revestimentos e azulejos', 'Remoção ou troca de azulejos', 'Contrapiso', 'Lajes', 'Reparos estruturais', 'Demolição e abertura de paredes', 'Abertura de portas e vãos', 'Fechamento e recomposição de paredes e vãos', 'Outro serviço'],
   'Encanador': ['Reparo de vazamentos', 'Instalação ou troca de torneiras', 'Sifões e válvulas', 'Descargas e caixas acopladas', 'Tubulações de água', 'Tubulações de esgoto', 'Desentupimento', 'Instalação de louças e metais', 'Outro serviço'],
   'Marido de aluguel': ['Instalação de suportes e prateleiras', 'Troca de lâmpadas e luminárias', 'Fixação de quadros e cortinas', 'Pequenos reparos residenciais', 'Montagem de acessórios', 'Ajustes em portas e fechaduras', 'Vedação e pequenos acabamentos', 'Outro serviço'],
@@ -1915,7 +1915,7 @@ function getRequestServiceOptionIds(category, selections) {
     }
   } else {
     const maps = {
-      'Eletricista': [['Quadro de distribuição',7],['fiação',2],['Tomadas',5],['Interruptores',5],['Iluminação',4],['Chuveiro elétrico',3],['DPS e DR',6],['equipamentos elétricos',8],['curto-circuito',1]],
+      'Eletricista': [['Quadro de distribuição',7],['fiação',2],['Tomadas',5],['Interruptores',5],['Iluminação',4],['Chuveiro',3],['DPS e DR',6],['equipamentos elétricos',8],['curto-circuito',1]],
       'Encanador': [['vazamentos',24],['torneiras',23],['Sifões',22],['Descargas',21],['Tubulações',20],['Desentupimento',19],['louças e metais',18]],
       'Pedreiro': [['Reboco',44],['Alvenaria',45],['pisos',43],['azulejos',43],['Contrapiso',43],['Lajes',45],['estruturais',46],['Demolição',39],['Abertura de portas',45],['Fechamento',45]],
       'Pintor': [['Pintura interna',31],['Pintura externa',30],['teto',31],['portas e janelas',29],['Texturas',27],['Retoques',28],['Preparação',28],['massa corrida',28]],
