@@ -1877,10 +1877,10 @@ const saoPauloNeighborhoods = [
 const defaultServices = [
   { id: 2, name: 'Ar-condicionado', description: 'Instalação, limpeza, higienização e manutenção', active: true, symbol: 'snow', image: '/images/ar-condicionado.webp' },
   { id: 1, name: 'Eletricista', description: 'Instalações, quadros, tomadas, iluminação e manutenção elétrica', active: true, symbol: 'bolt', image: 'https://images.unsplash.com/photo-1621905251189-08b45d6a269e?auto=format&fit=crop&w=640&q=65&fm=webp' },
-  { id: 3, name: 'Encanador', description: 'Torneiras, vazamentos, sifões, descargas e tubulações', active: true, symbol: 'drop', image: 'https://images.unsplash.com/photo-1581578731548-c64695cc6952?auto=format&fit=crop&w=900&q=80' },
-  { id: 9, name: 'Marido de aluguel', description: 'Pequenos reparos, instalações e manutenção residencial', active: true, symbol: 'hammer', image: 'https://www.bizinsure.com/wp-content/uploads/2022/05/handyman-license-requirements-florida-scaled.jpg' },
+  { id: 3, name: 'Encanador', description: 'Torneiras, vazamentos, sifões, descargas e tubulações', active: true, symbol: 'drop', image: 'https://ntlofnyc.com/img/industries/plumbing-hero.webp' },
+  { id: 9, name: 'Marido de aluguel', description: 'Pequenos reparos, instalações e manutenção residencial', active: true, symbol: 'hammer', image: 'https://theprofessionalhomerepair.com/assets/hero-homepage-CVBMyCft.jpg' },
   { id: 5, name: 'Montagem de móveis e marcenaria', description: 'Montagem e desmontagem de móveis prontos e fabricação ou instalação de móveis simples em MDF, com desenho reto e acabamento', active: true, symbol: 'wood', image: 'https://www.mobilyamontajkurulum.com/assets/img/hero-photo.webp' },
-  { id: 10, name: 'Mudanças e carretos', description: 'Pequenas mudanças, transporte de móveis e carretos', active: true, symbol: 'truck', image: 'https://fasttracklogistics.nz/images/ai-movers-carrying-sofa.jpg' },
+  { id: 10, name: 'Mudanças e carretos', description: 'Pequenas mudanças, transporte de móveis e carretos', active: true, symbol: 'truck', image: 'https://lirp.cdn-website.com/c61db21f/dms3rep/multi/opt/shutterstock_782696686-1280w.jpg' },
   { id: 6, name: 'Pedreiro', description: 'Pequenos reparos de alvenaria, reboco, assentamento de pisos e revestimentos e manutenção residencial', active: true, symbol: 'hammer', image: 'https://www.biome.immo/medias-site/partenaires/01KXJVPYB20GGG9FDB8ZFZC02D.png' },
   { id: 4, name: 'Pintor', description: 'Pintura residencial, retoques e acabamentos', active: true, symbol: 'paint', image: 'https://images.unsplash.com/photo-1562259949-e8e7689d7828?auto=format&fit=crop&w=640&q=65&fm=webp' },
 ]
