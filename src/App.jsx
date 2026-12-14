@@ -1896,7 +1896,7 @@ const SERVICE_CATALOG = {
   'Encanador': ['Reparo de vazamentos', 'Instalação ou troca de torneiras', 'Sifões e válvulas', 'Descargas e caixas acopladas', 'Tubulações de água', 'Tubulações de esgoto', 'Desentupimento', 'Instalação de louças e metais', 'Outro serviço'],
   'Marido de aluguel': ['Instalação de suportes e prateleiras', 'Troca de lâmpadas e luminárias', 'Fixação de quadros e cortinas', 'Pequenos reparos residenciais', 'Montagem de acessórios', 'Ajustes em portas e fechaduras', 'Vedação e pequenos acabamentos', 'Outro serviço'],
   'Montagem de móveis e marcenaria': ['Montagem de móveis prontos', 'Desmontagem de móveis', 'Instalação de armários e painéis', 'Fabricação de móveis em MDF', 'Ajustes e reparos em móveis', 'Outro serviço'],
-  'Mudanças e carretos': ['Carreto pequeno', 'Mudança residencial', 'Transporte de móveis', 'Retirada ou entrega de eletrodomésticos', 'Desmontagem e montagem para mudança', 'Ajudante para carga e descarga', 'Outro serviço'],
+  'Mudanças e carretos': ['Carreto pequeno', 'Mudança residencial', 'Transporte de móveis', 'Retirada ou entrega de eletrodomésticos', 'Desmontagem e montagem para mudança', 'Retirada de entulho', 'Outro serviço'],
   'Pintor': ['Pintura interna', 'Pintura externa', 'Pintura de teto', 'Pintura de portas e janelas', 'Texturas e efeitos', 'Retoques e reparos', 'Preparação de paredes e lixamento', 'Aplicação de massa corrida', 'Outro serviço'],
 };
 function getRequestServiceOptionIds(category, selections) {
@@ -1920,7 +1920,7 @@ function getRequestServiceOptionIds(category, selections) {
       'Pedreiro': [['Reboco',44],['Alvenaria',45],['pisos',43],['azulejos',43],['Contrapiso',43],['Lajes',45],['estruturais',46],['Demolição',39],['Abertura de portas',45],['Fechamento',45]],
       'Pintor': [['Pintura interna',31],['Pintura externa',30],['teto',31],['portas e janelas',29],['Texturas',27],['Retoques',28],['Preparação',28],['massa corrida',28]],
       'Montagem de móveis e marcenaria': [['Montagem de móveis prontos',38],['Desmontagem',37],['armários e painéis',36],['MDF',34],['reparos em móveis',32],['prateleiras',33]],
-      'Mudanças e carretos': [['Carreto',53],['Mudança residencial',52],['Transporte de móveis',51],['eletrodomésticos',51],['Desmontagem e montagem',50],['carga e descarga',48]],
+      'Mudanças e carretos': [['Carreto',53],['Mudança residencial',52],['Transporte de móveis',51],['eletrodomésticos',51],['Desmontagem e montagem',50],['Retirada de entulho',39]],
       'Marido de aluguel': [['suportes e prateleiras',57],['lâmpadas',55],['luminárias',55],['quadros e cortinas',60],['Pequenos reparos',55],['acessórios',59],['portas e fechaduras',58],['Vedação',55]],
     };
     for (const value of selected) {
