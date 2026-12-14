@@ -1535,3 +1535,30 @@ html,body,.app-shell{background:#fff;color:#252a2b;color-scheme:light}
   font-weight:600;
 }
 .terms-accept a.terms-link:hover{color:#0d4f86!important}
+
+
+/* Aceite do cliente: checkbox e texto lado a lado no formulário de solicitação */
+#root .request-modal-client label.terms-accept{
+  display:flex!important;
+  flex-direction:row!important;
+  align-items:flex-start!important;
+  justify-content:flex-start!important;
+  gap:9px!important;
+  width:100%;
+  text-align:left;
+}
+#root .request-modal-client label.terms-accept>input[type="checkbox"]{
+  display:block!important;
+  flex:0 0 17px!important;
+  width:17px!important;
+  min-width:17px!important;
+  max-width:17px!important;
+  height:17px!important;
+  margin:2px 0 0!important;
+}
+#root .request-modal-client label.terms-accept>span{
+  display:inline!important;
+  flex:1 1 auto!important;
+  min-width:0!important;
+  width:auto!important;
+}
