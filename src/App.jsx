@@ -2962,7 +2962,7 @@ export default function App() {
               <span className="request-confirm-icon"><Icon name="chat" size={28}/></span><span className="section-kicker">SÓ MAIS UM PASSO</span>
               <h2>Confira seu e-mail.</h2><p>Enviamos um código para <b>{requestEmail}</b>. Digite-o abaixo para confirmar seu acesso.</p>
               <form className="request-form" noValidate onSubmit={verifyServiceRequest}>
-                <label>Código de verificação<input type="text" value={requestCode} onChange={e => setRequestCode(e.target.value.replace(/\D/g,'').slice(0,8))} placeholder="Código recebido por e-mail" inputMode="numeric" autoComplete="one-time-code" autoCapitalize="off" spellCheck={false} required/></label>
+                <label>Código de verificação<input type="text" value={requestCode} onChange={e => setRequestCode(e.target.value.replace(/\D/g,'').slice(0,8))} placeholder="Código recebido por e-mail" inputMode="text" autoComplete="off" autoCapitalize="off" spellCheck={false} maxLength={8} required/></label>
                 {requestNotice && <div className="request-notice" role="status">{requestNotice}</div>}
                 <button className="request-submit" type="submit" disabled={requestBusy}>{requestBusy ? 'Confirmando...' : 'Confirmar e acessar'} <Icon name="arrow" size={18}/></button>
               </form>
