@@ -1286,6 +1286,9 @@ html,body,.app-shell{background:#fff;color:#252a2b;color-scheme:light}
   font-size:var(--sc-font-title) !important;
   line-height:1.4;
 }
+#root :is(h1,h2,h3,h4,h5,h6,legend,.brand,.form-subtitle,[class*="title"],[class*="heading"],[class*="name"]) :not(svg):not(path){
+  font-size:var(--sc-font-title) !important;
+}
 #root :is(svg,svg *,path){
   font-size:inherit !important;
 }
