@@ -2246,6 +2246,7 @@ export default function App() {
   const [requestCategory, setRequestCategory] = useState('')
   const [expandedCategory, setExpandedCategory] = useState('')
   const [requestCategoryExpanded, setRequestCategoryExpanded] = useState(false)
+  const [requestSelectionConfirmed, setRequestSelectionConfirmed] = useState(false)
   const [requestDescription, setRequestDescription] = useState('')
   const [requestSelectedServices, setRequestSelectedServices] = useState([])
   const [professionalSelectedServices, setProfessionalSelectedServices] = useState([])
@@ -2484,7 +2485,8 @@ export default function App() {
     setMessageType('')
   }
 
-  function openServiceRequest(category = '', preserveSelections = false) {
+  function openServiceRequest(category = '', preserveSelections = false, selectionConfirmed = false) {
+    setRequestSelectionConfirmed(selectionConfirmed)
     setRequestCategory(category)
     setRequestDescription('')
     if (!preserveSelections) setRequestSelectedServices([])
@@ -2740,7 +2742,7 @@ export default function App() {
 
   function chooseCategory(service) {
     if (!service.active) return
-    openServiceRequest(service.name, true)
+    openServiceRequest(service.name, true, true)
   }
 
   async function handleSignup(event) {
@@ -2969,23 +2971,25 @@ export default function App() {
               <span className="section-kicker">SOLICITAR ORÇAMENTO</span>
               
               <form className="request-form" autoComplete="off" noValidate onSubmit={submitServiceRequest}>
-                <div className="request-category-field">
-                  <div className="request-field-title">Categoria selecionada</div>
-                  {requestCategory ? <button type="button" className="request-selected-category" aria-expanded={requestCategoryExpanded} onClick={() => setRequestCategoryExpanded(value => !value)}>
-                    <span><small><span className="request-selected-line">Você selecionou <b className="request-selected-value">{requestCategory}</b></span>{requestCategory === 'Ar-condicionado' ? <>{requestSelectedServices.filter(item => item.startsWith('Equipamento: ')).map((item, index) => <span key={'equip-' + index} className="request-selected-line">Tipo de equipamento: <b className="request-selected-value">{item.replace(/^Equipamento: /, '')}</b></span>)}{requestSelectedServices.filter(item => item.startsWith('Serviço: ')).map((item, index) => <span key={'service-' + index} className="request-selected-line">Serviço: <b className="request-selected-value">{item.replace(/^Serviço: /, '')}</b></span>)}</> : requestSelectedServices.length ? requestSelectedServices.map((item, index) => <span key={index} className="request-selected-line"><b className="request-selected-value">{item.replace(/^Serviço: /, '')}</b></span>) : 'Nenhum serviço selecionado'}</small></span>
-                    <span>{requestCategoryExpanded ? 'Fechar' : 'Alterar'} <Icon name="arrow" size={16}/></span>
-                  </button> : <button type="button" className="request-selected-category" onClick={() => setRequestCategoryExpanded(true)}><b>Escolher categoria</b><span>Selecionar <Icon name="arrow" size={16}/></span></button>}
-                  {requestCategoryExpanded && <div className="request-category-change" role="list">
-                    {services.filter(s => s.active).map(s => <button type="button" key={s.id} className={requestCategory === s.name ? 'selected' : ''} onClick={() => {setRequestCategory(s.name);setRequestSelectedServices([]);setRequestCategoryExpanded(false)}}>
-                      <b>{s.name}</b><small>{s.description}</small>
-                    </button>)}
+                {!requestSelectionConfirmed && <>
+                  <div className="request-category-field">
+                    <div className="request-field-title">Categoria selecionada</div>
+                    {requestCategory ? <button type="button" className="request-selected-category" aria-expanded={requestCategoryExpanded} onClick={() => setRequestCategoryExpanded(value => !value)}>
+                      <span><small><span className="request-selected-line">Você selecionou <b className="request-selected-value">{requestCategory}</b></span>{requestCategory === 'Ar-condicionado' ? <>{requestSelectedServices.filter(item => item.startsWith('Equipamento: ')).map((item, index) => <span key={'equip-' + index} className="request-selected-line">Tipo de equipamento: <b className="request-selected-value">{item.replace(/^Equipamento: /, '')}</b></span>)}{requestSelectedServices.filter(item => item.startsWith('Serviço: ')).map((item, index) => <span key={'service-' + index} className="request-selected-line">Serviço: <b className="request-selected-value">{item.replace(/^Serviço: /, '')}</b></span>)}</> : requestSelectedServices.length ? requestSelectedServices.map((item, index) => <span key={index} className="request-selected-line"><b className="request-selected-value">{item.replace(/^Serviço: /, '')}</b></span>) : 'Nenhum serviço selecionado'}</small></span>
+                      <span>{requestCategoryExpanded ? 'Fechar' : 'Alterar'} <Icon name="arrow" size={16}/></span>
+                    </button> : <button type="button" className="request-selected-category" onClick={() => setRequestCategoryExpanded(true)}><b>Escolher categoria</b><span>Selecionar <Icon name="arrow" size={16}/></span></button>}
+                    {requestCategoryExpanded && <div className="request-category-change" role="list">
+                      {services.filter(s => s.active).map(s => <button type="button" key={s.id} className={requestCategory === s.name ? 'selected' : ''} onClick={() => {setRequestCategory(s.name);setRequestSelectedServices([]);setRequestCategoryExpanded(false)}}>
+                        <b>{s.name}</b><small>{s.description}</small>
+                      </button>)}
+                    </div>}
+                  </div>
+                  {requestCategory && <div className="category-service-catalog">
+                    <h4>O que você precisa?</h4>
+                    <p>Selecione os serviços específicos para encontrarmos profissionais que atendam exatamente ao que você procura.</p>
+                    <ServiceOptionsPicker category={requestCategory} value={requestSelectedServices} onChange={setRequestSelectedServices} idPrefix="request-service"/>
                   </div>}
-                </div>
-                {requestCategory && <div className="category-service-catalog">
-                  <h4>O que você precisa?</h4>
-                  <p>Selecione os serviços específicos para encontrarmos profissionais que atendam exatamente ao que você procura.</p>
-                  <ServiceOptionsPicker category={requestCategory} value={requestSelectedServices} onChange={setRequestSelectedServices} idPrefix="request-service"/>
-                </div>}
+                </>}
                 <label>Descreva o serviço <span>Obrigatório</span>
                   <textarea value={requestDescription} onChange={e => setRequestDescription(e.target.value)} placeholder="Descreva o que precisa" rows="4" maxLength="1200" required/>
                 </label>
