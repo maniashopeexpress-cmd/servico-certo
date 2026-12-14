@@ -2216,6 +2216,7 @@ export default function App() {
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
   const [pendingVerification, setPendingVerification] = useState(false)
+  const [pendingOtpPurpose, setPendingOtpPurpose] = useState('login')
   const [otp, setOtp] = useState('')
   const [birthDate, setBirthDate] = useState('')
   const [cpf, setCpf] = useState('')
@@ -2738,8 +2739,6 @@ export default function App() {
     if (account !== 'client' && !professionalNeighborhoodId) return showMessage('Selecione seu bairro na lista de sugestões.')
     if (account !== 'client' && !yearsExperience) return showMessage('Informe seu tempo de experiência.')
     if (!email.trim()) return showMessage('Informe seu e-mail.')
-    if (password.length < 6) return showMessage('A senha precisa ter pelo menos 6 caracteres.')
-    if (password !== confirmPassword) return showMessage('As senhas não são iguais.')
     if (account !== 'client' && !selectedCategory) return showMessage('Escolha uma categoria profissional.')
 
     setLoading(true)
@@ -2760,21 +2759,19 @@ export default function App() {
           professional_services: professionalSelectedServices,
         } : {}),
       }
-      const { data, error } = await supabase.auth.signUp({
+      const { error } = await supabase.auth.signInWithOtp({
         email: email.trim(),
-        password,
-        options: { data: metadata },
+        options: {
+          shouldCreateUser: true,
+          emailRedirectTo: `${window.location.origin}/`,
+          data: metadata,
+        },
       })
       if (error) throw error
-      if (data.user && !data.session) {
-        setPendingVerification(true)
-        setOtp('')
-        showMessage(`Cadastro iniciado! Enviamos um código de confirmação para ${email.trim()}. Digite os 6 números para ativar sua conta.`, 'success')
-      } else {
-        showMessage(account !== 'client' ? 'Conta criada! Seu perfil profissional foi enviado e ficará sujeito à ativação pela plataforma.' : 'Conta criada com sucesso. Você já pode acessar o Serviço Certo.', 'success')
-      }
-      setPassword('')
-      setConfirmPassword('')
+      setPendingVerification(true)
+      setPendingOtpPurpose('signup')
+      setOtp('')
+      showMessage(`Enviamos um código de acesso para ${email.trim()}. Digite os 6 números para concluir seu cadastro.`, 'success')
     } catch (error) {
       showMessage(error.message === 'User already registered'
         ? 'Este e-mail já possui cadastro. Entre na sua conta para continuar.'
@@ -2791,16 +2788,31 @@ export default function App() {
     setLoading(true)
     setMessage('')
     try {
-      const { error } = await supabase.auth.verifyOtp({
+      const { data, error } = await supabase.auth.verifyOtp({
         email: email.trim(),
         token,
-        type: 'signup',
+        type: 'email',
       })
       if (error) throw error
+      if (!data.user) throw new Error('Não foi possível confirmar o acesso. Solicite um novo código.')
+      const completedSignup = pendingOtpPurpose === 'signup'
       setPendingVerification(false)
       setOtp('')
-      setAuthMode('login')
-      showMessage('E-mail confirmado! Sua conta do Serviço Certo está ativada. Agora você pode entrar.', 'success')
+      const { data: adminAccess, error: adminCheckError } = await supabase.rpc('is_current_user_admin')
+      const hasAdminAccess = !adminCheckError && adminAccess === true
+      setIsAdmin(hasAdminAccess)
+      setAuthMode(null)
+      setMessage('')
+      setMessageType('')
+      if (hasAdminAccess) {
+        setCurrentPage('admin')
+        await loadAdminRequests()
+        window.scrollTo(0, 0)
+      } else if (completedSignup) {
+        showMessage(account !== 'client'
+          ? 'Cadastro concluído! Seu perfil profissional foi enviado e ficará sujeito à ativação pela plataforma.'
+          : 'Cadastro concluído! Você já está conectado ao Serviço Certo.', 'success')
+      }
     } catch (error) {
       showMessage(`Não foi possível confirmar o código: ${error.message}`)
     } finally {
@@ -2812,12 +2824,12 @@ export default function App() {
     setLoading(true)
     setMessage('')
     try {
-      const { error } = await supabase.auth.resend({
-        type: 'signup',
+      const { error } = await supabase.auth.signInWithOtp({
         email: email.trim(),
+        options: { shouldCreateUser: pendingOtpPurpose === 'signup' },
       })
       if (error) throw error
-      showMessage('Se o cadastro estiver aguardando confirmação, um novo código foi enviado.', 'success')
+      showMessage('Se o endereço estiver cadastrado e puder receber acesso, um novo código foi enviado.', 'success')
     } catch (error) {
       showMessage(`Não foi possível reenviar o código: ${error.message}`)
     } finally {
@@ -2827,27 +2839,21 @@ export default function App() {
 
   async function handleLogin(event) {
     event.preventDefault()
+    if (!email.trim()) return showMessage('Informe seu e-mail.')
     setLoading(true)
     setMessage('')
     try {
-      const { data: loginData, error } = await supabase.auth.signInWithPassword({ email: email.trim(), password })
+      const { error } = await supabase.auth.signInWithOtp({
+        email: email.trim(),
+        options: { shouldCreateUser: false },
+      })
       if (error) throw error
-      setPassword('')
-      const { data: adminAccess, error: adminCheckError } = await supabase.rpc('is_current_user_admin')
-      const hasAdminAccess = !adminCheckError && adminAccess === true
-      setIsAdmin(hasAdminAccess)
-      setAuthMode(null)
-      setMessage('')
-      setMessageType('')
-      if (hasAdminAccess) {
-        setCurrentPage('admin')
-        await loadAdminRequests()
-        window.scrollTo(0, 0)
-      }
+      setPendingVerification(true)
+      setPendingOtpPurpose('login')
+      setOtp('')
+      showMessage(`Enviamos um código de acesso para ${email.trim()}. Digite os 6 números para entrar.`, 'success')
     } catch (error) {
-      showMessage(error.message === 'Invalid login credentials'
-        ? 'E-mail ou senha incorretos. Se acabou de se cadastrar, confirme primeiro seu e-mail.'
-        : `Não foi possível entrar: ${error.message}`)
+      showMessage(`Não foi possível enviar o código. Confira o e-mail informado e tente novamente: ${error.message}`)
     } finally {
       setLoading(false)
     }
@@ -3031,12 +3037,12 @@ export default function App() {
             <div className="auth-modal" role="dialog" aria-modal="true" aria-label={authMode === 'signup' ? 'Cadastro no Serviço Certo' : 'Entrar no Serviço Certo'} onClick={e => e.stopPropagation()}>
               <button className="auth-modal-close" aria-label="Fechar" onClick={() => {setAuthMode(null);setMessage('');setMessageType('')}}>×</button>
               <div className="auth-panel">
-              <div className="auth-panel-heading"><span className="section-kicker">{authMode === 'signup' ? 'NOVO CADASTRO' : 'BEM-VINDO DE VOLTA'}</span><h3>{authMode === 'signup' ? 'Crie seu acesso.' : 'Entre na sua conta.'}</h3><p>{authMode === 'signup' ? 'Seus dados ficam protegidos e sua conta é única.' : 'Acesse sua área do Serviço Certo.'}</p></div>
+              <div className="auth-panel-heading"><span className="section-kicker">{authMode === 'signup' ? 'NOVO CADASTRO' : 'BEM-VINDO DE VOLTA'}</span><h3>{authMode === 'signup' ? 'Crie seu acesso.' : 'Entre na sua conta.'}</h3><p>{authMode === 'signup' ? 'Seus dados ficam protegidos e sua conta é única.' : 'Informe seu e-mail e receba um código para entrar, sem precisar de senha.'}</p></div>
               {pendingVerification ? <form className="auth-form" onSubmit={handleVerifyOtp}>
-                <div className="form-subtitle">CONFIRME SEU E-MAIL</div>
+                <div className="form-subtitle">{pendingOtpPurpose === 'signup' ? 'CONFIRME SEU E-MAIL' : 'CÓDIGO DE ACESSO'}</div>
                 <p className="form-help">Enviamos um código de 6 dígitos para <b>{email}</b>. Confira também a caixa de spam.</p>
-                <label>Código de confirmação<input type="text" value={otp} onChange={e => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))} placeholder="000000" inputMode="numeric" autoComplete="one-time-code" maxLength={6} required/></label><button type="button" className="auth-cancel" onClick={async () => { try { await navigator.clipboard.writeText(otp); showMessage('Código copiado.', 'success') } catch { showMessage('Não foi possível copiar. Selecione o código e copie manualmente.') } }} disabled={otp.length !== 6}>Copiar código digitado</button>
-                <button className="access-primary" type="submit" disabled={loading}>{loading ? 'Verificando...' : 'Confirmar e-mail'} <Icon name="arrow" size={18}/></button>
+                <label>Código de verificação<input type="text" value={otp} onChange={e => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))} placeholder="000000" inputMode="numeric" autoComplete="one-time-code" maxLength={6} required/></label><button type="button" className="auth-cancel" onClick={async () => { try { await navigator.clipboard.writeText(otp); showMessage('Código copiado.', 'success') } catch { showMessage('Não foi possível copiar. Selecione o código e copie manualmente.') } }} disabled={otp.length !== 6}>Copiar código digitado</button>
+                <button className="access-primary" type="submit" disabled={loading}>{loading ? 'Verificando...' : pendingOtpPurpose === 'signup' ? 'Confirmar cadastro' : 'Entrar com código'} <Icon name="arrow" size={18}/></button>
                 <button type="button" className="auth-cancel" onClick={handleResendOtp} disabled={loading}>{loading ? 'Aguarde...' : 'Reenviar código'}</button>
               </form> : <form className="auth-form" onSubmit={authMode === 'signup' ? handleSignup : handleLogin}>
                 {authMode === 'signup' && (account === 'professional' || account === 'both') && <div className="professional-signup-invite" style={{padding:'14px 16px',marginBottom:16,border:'1px solid #cfe8dc',borderRadius:12,background:'#f2faf6',color:'#204b38'}}><strong style={{display:'block',fontSize:16,marginBottom:5}}>Cansado de pagar caro por clientes?</strong><span>Também somos profissionais. Sabemos dos desafios de quem trabalha por conta própria.</span><strong style={{display:'block',marginTop:7}}>Preços justos. Oportunidades reais.</strong><small style={{display:'block',marginTop:7,color:'#28734f'}}>Desbloqueios grátis durante os testes. Cresça com a gente!</small></div>}
@@ -3066,9 +3072,7 @@ export default function App() {
                 </>}
                 <label>E-mail<input type="text" inputMode="text" name="account-contact-address" id="account-contact-address" value={email} onChange={e => setEmail(e.target.value)} placeholder="seuemail@exemplo.com" autoComplete="off" autoCapitalize="none" autoCorrect="on" spellCheck={true} data-lpignore="true" data-1p-ignore="true" required/></label>
                 {authMode === 'signup' && <label className="terms-accept"><input type="checkbox" checked={termsAccepted} onChange={e => setTermsAccepted(e.target.checked)} required/> <span>Confirmo que li e concordo com os <a className="terms-link" href="/termos-de-uso.html" target="_blank" rel="noreferrer">Termos de Uso</a>{(account === 'professional' || account === 'both') && <> e o <a className="terms-link" href="/regulamento-profissional.html" target="_blank" rel="noreferrer">Regulamento do Profissional</a></>} e com a <a className="terms-link" href="/politica-de-privacidade.html" target="_blank" rel="noreferrer">Política de Privacidade</a>.</span></label>}
-                <label>Senha<input type="password" value={password} onChange={e => setPassword(e.target.value)} placeholder="Mínimo de 6 caracteres" autoComplete={authMode === 'signup' ? 'new-password' : 'current-password'} minLength={6} required/></label>
-                {authMode === 'signup' && <label>Confirmar senha<input type="password" value={confirmPassword} onChange={e => setConfirmPassword(e.target.value)} placeholder="Digite novamente" autoComplete="new-password" minLength={6} required/></label>}
-                <button className="access-primary" type="submit" disabled={loading}>{loading ? 'Aguarde...' : authMode === 'signup' ? 'Finalizar cadastro' : 'Entrar'} <Icon name="arrow" size={18}/></button>
+                <button className="access-primary" type="submit" disabled={loading}>{loading ? 'Enviando código...' : authMode === 'signup' ? 'Enviar código e criar conta' : 'Enviar código para entrar'} <Icon name="arrow" size={18}/></button>
               </form>}
               {message && <div className={`auth-message ${messageType}`} role="status">{message}</div>}
               <div className="auth-footer">{authMode === 'signup' ? <>Já tem cadastro? <button onClick={() => openAuth('login')}>Entrar</button></> : <>Ainda não tem conta? <button onClick={() => openAuth('signup')}>Cadastre-se</button></>}</div>
