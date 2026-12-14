@@ -2872,7 +2872,7 @@ export default function App() {
     <div className={`app-shell ${currentPage === 'professional' ? 'professional-mode' : ''} ${showLayout3Home ? 'layout3-home' : ''}`} id="inicio">
       <header className="site-header">
         <a className="brand" href="#inicio" aria-label="Serviço Certo, início">
-          <span className="brand-mark"><Icon name="house" size={72} strokeWidth={2.1}/><span className="brand-check"><Icon name="check" size={40} strokeWidth={4}/></span></span>
+          {showLayout3Home ? <span className="brand-mark"><Icon name="house" size={72} strokeWidth={2.1}/><span className="brand-check"><Icon name="check" size={40} strokeWidth={4}/></span></span> : <span className="brand-mark"><Icon name="house-check" size={52} strokeWidth={2.3}/></span>}
           <span>{showLayout3Home ? <>Serviço<span className="brand-accent">Certo</span></> : <>serviço<span className="brand-accent">certo</span></>}</span>
         </a>
         <nav className="desktop-nav" aria-label="Navegação principal">
