@@ -1877,7 +1877,7 @@ const saoPauloNeighborhoods = [
 const defaultServices = [
   { id: 2, name: 'Ar-condicionado', description: 'Instalação, limpeza, higienização e manutenção', active: true, symbol: 'snow', image: '/images/ar-condicionado.webp' },
   { id: 1, name: 'Eletricista', description: 'Instalações, quadros, tomadas, iluminação e manutenção elétrica', active: true, symbol: 'bolt', image: 'https://images.unsplash.com/photo-1621905251189-08b45d6a269e?auto=format&fit=crop&w=640&q=65&fm=webp' },
-  { id: 3, name: 'Encanador', description: 'Torneiras, vazamentos, sifões, descargas e tubulações', active: true, symbol: 'drop', image: '/images/marido-reparos.webp' },
+  { id: 3, name: 'Encanador', description: 'Torneiras, vazamentos, sifões, descargas e tubulações', active: true, symbol: 'drop', image: 'https://images.unsplash.com/photo-1581578731548-c64695cc6952?auto=format&fit=crop&w=900&q=80' },
   { id: 9, name: 'Marido de aluguel', description: 'Pequenos reparos, instalações e manutenção residencial', active: true, symbol: 'hammer', image: 'https://www.bizinsure.com/wp-content/uploads/2022/05/handyman-license-requirements-florida-scaled.jpg' },
   { id: 5, name: 'Montagem de móveis e marcenaria', description: 'Montagem e desmontagem de móveis prontos e fabricação ou instalação de móveis simples em MDF, com desenho reto e acabamento', active: true, symbol: 'wood', image: 'https://www.mobilyamontajkurulum.com/assets/img/hero-photo.webp' },
   { id: 10, name: 'Mudanças e carretos', description: 'Pequenas mudanças, transporte de móveis e carretos', active: true, symbol: 'truck', image: 'https://fasttracklogistics.nz/images/ai-movers-carrying-sofa.jpg' },
@@ -1887,6 +1887,8 @@ const defaultServices = [
 
 function Icon({ name, size = 22, strokeWidth = 1.7 }) {
   const paths = {
+    house: <><path d="m3 10 9-7 9 7"/><path d="M5 9v11h14V9M9 20v-6h6v6"/></>,
+    user-round: <><circle cx="12" cy="8" r="4"/><path d="M5 21a7 7 0 0 1 14 0"/></>,
     wrench: <><path d="M14.7 6.3a5 5 0 0 0-6.9 6.9l-4.5 4.5a2.1 2.1 0 0 0 3 3l4.5-4.5a5 5 0 0 0 6.9-6.9l-3 3-3-3 3-3Z"/></>,
     file: <><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h8"/></>,
     bolt: <><path d="m13 2-3 8h7l-6 12 1-9H5l8-11Z" /></>,
