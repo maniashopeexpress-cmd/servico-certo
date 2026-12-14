@@ -1211,6 +1211,11 @@ html,body,.app-shell{background:#fff;color:#252a2b;color-scheme:light}
 }
 .request-modal-client .request-selected-category>span:first-child>small{
   color:#344239;
-  font-weight:650;
+  font-weight:500;
+  text-transform:none;
+}
+.request-modal-client .request-selected-value{
+  color:#202a23;
+  font-weight:800;
   text-transform:uppercase;
 }
