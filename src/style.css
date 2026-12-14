@@ -1135,3 +1135,11 @@ html,body,.app-shell{background:#fff;color:#252a2b;color-scheme:light}
   line-height: 1.5;
   text-align: center;
 }
+
+
+/* Formulário de solicitação: largura integral e alinhamento após remover o título */
+.request-modal-client .section-kicker{display:flex;clear:both;width:100%;}
+.request-modal-client .request-form,.request-modal-client .request-category-field,.request-modal-client .request-selected-category,.request-modal-client .request-form>label,.request-modal-client .request-upload,.request-modal-client .request-two-cols,.request-modal-client .request-location-field,.request-modal-client .request-email-field{width:100%;max-width:none;box-sizing:border-box;}
+.request-modal-client .request-form input,.request-modal-client .request-form textarea{width:100%;max-width:100%;box-sizing:border-box;}
+.request-modal-client .request-selected-category>span:first-child{flex:1;min-width:0;}
+.request-modal-client .request-selected-category small{white-space:normal;overflow-wrap:anywhere;}
