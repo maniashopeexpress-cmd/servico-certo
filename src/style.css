@@ -1028,3 +1028,10 @@ html,body,.app-shell{background:#fff;color:#252a2b;color-scheme:light}
   .photo-category-card{height:142px;min-height:142px;border-radius:12px}
   .photo-category-name{left:10px;bottom:10px;max-width:calc(100% - 20px);padding:8px 11px;font-size:14px}
 }
+
+
+/* Altura maior para a fotografia ser o elemento principal de cada categoria. */
+.photo-category-card{height:230px;min-height:230px}
+@media(max-width:760px){
+  .photo-category-card{height:205px;min-height:205px}
+}
