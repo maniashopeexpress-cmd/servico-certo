@@ -1203,12 +1203,6 @@ html,body,.app-shell{background:#fff;color:#252a2b;color-scheme:light}
 
 
 /* Destaque visual das seleções no resumo do pedido */
-.request-modal-client .request-selected-category>span:first-child>b{
-  color:#202a23;
-  font-weight:800;
-  text-transform:uppercase;
-  letter-spacing:.25px;
-}
 .request-modal-client .request-selected-category>span:first-child>small{
   color:#344239;
   font-weight:500;
@@ -1216,6 +1210,7 @@ html,body,.app-shell{background:#fff;color:#252a2b;color-scheme:light}
 }
 .request-modal-client .request-selected-value{
   color:#202a23;
+  font-size:inherit;
   font-weight:800;
   text-transform:uppercase;
 }
