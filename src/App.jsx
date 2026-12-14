@@ -2204,6 +2204,7 @@ export default function App() {
   const [currentPage, setCurrentPage] = useState('home')
   const [isAdmin, setIsAdmin] = useState(false)
   const [adminRequests, setAdminRequests] = useState([])
+  const [selectedAdminRequestIds, setSelectedAdminRequestIds] = useState([])
   const [adminLoading, setAdminLoading] = useState(false)
   const [adminError, setAdminError] = useState('')
   const [account, setAccount] = useState('client')
@@ -2428,6 +2429,32 @@ export default function App() {
     } finally {
       setAdminLoading(false)
     }
+  }
+
+  async function bulkModerateRequests(action) {
+    const eligible = adminRequests.filter(request =>
+      selectedAdminRequestIds.includes(request.id) &&
+      ['pending_review', 'needs_changes', 'open'].includes(request.status) &&
+      request.id > 0
+    )
+    if (!eligible.length) {
+      setAdminError('Selecione ao menos um pedido confirmado e disponível para moderação.')
+      return
+    }
+    const label = action === 'publish' ? 'publicar' : 'arquivar'
+    if (!window.confirm(`Confirma ${label} ${eligible.length} pedido(s) selecionado(s)?`)) return
+    setAdminLoading(true)
+    setAdminError('')
+    const failures = []
+    for (const request of eligible) {
+      const { error } = await supabase.rpc('admin_moderate_service_request', {
+        p_request_id: request.id, p_action: action, p_reason: null,
+      })
+      if (error) failures.push(`#${request.id}: ${error.message}`)
+    }
+    setSelectedAdminRequestIds([])
+    await loadAdminRequests()
+    if (failures.length) setAdminError(`Alguns pedidos não foram atualizados: ${failures.join(' · ')}`)
   }
 
   async function moderateRequest(requestId, action) {
@@ -2881,15 +2908,27 @@ export default function App() {
           <span className="section-kicker">PAINEL RESTRITO</span>
           <h1 style={{fontSize:'clamp(2rem, 5vw, 3.4rem)',margin:'12px 0'}}>Moderação de solicitações</h1>
           <p style={{color:'#64748b',marginBottom:24}}>Os pedidos ficam privados até sua aprovação. Aqui você controla o que será publicado para os profissionais.</p>
-          <div style={{display:'flex',gap:12,alignItems:'center',flexWrap:'wrap',marginBottom:24}}>
+          <div style={{display:'flex',gap:12,alignItems:'center',flexWrap:'wrap',marginBottom:16}}>
             <button className="access-primary" onClick={loadAdminRequests} disabled={adminLoading}>{adminLoading?'Atualizando...':'Atualizar pedidos'}</button>
             <span style={{color:'#64748b'}}>{adminRequests.length} pedido(s) no total</span>
+          </div>
+          {adminRequests.some(request => ['pending_review','needs_changes','open'].includes(request.status) && request.id > 0) && <div style={{display:'flex',gap:12,alignItems:'center',flexWrap:'wrap',padding:16,marginBottom:24,border:'1px solid #e2e8f0',borderRadius:14,background:'#f8fafc'}}>
+            <label style={{display:'flex',gap:8,alignItems:'center',fontWeight:700,cursor:'pointer'}}>
+              <input type="checkbox" checked={adminRequests.filter(request => ['pending_review','needs_changes','open'].includes(request.status) && request.id > 0).every(request => selectedAdminRequestIds.includes(request.id))} onChange={event => setSelectedAdminRequestIds(event.target.checked ? adminRequests.filter(request => ['pending_review','needs_changes','open'].includes(request.status) && request.id > 0).map(request => request.id) : [])}/>
+              Selecionar todos os pedidos disponíveis
+            </label>
+            <span style={{color:'#64748b',fontSize:13}}>{selectedAdminRequestIds.length} selecionado(s)</span>
+            <button className="access-primary" onClick={() => bulkModerateRequests('publish')} disabled={adminLoading || selectedAdminRequestIds.length===0}>Publicar selecionados</button>
+            <button className="nav-link" onClick={() => bulkModerateRequests('archive')} disabled={adminLoading || selectedAdminRequestIds.length===0}>Arquivar selecionados</button>
           </div>
           {adminError && <div className="auth-message error" role="alert">{adminError}</div>}
           {adminLoading && adminRequests.length===0 ? <p>Carregando solicitações...</p> : adminRequests.length===0 ? <div style={{padding:24,border:'1px solid #e2e8f0',borderRadius:16}}>Nenhum pedido recebido até agora.</div> : <div style={{display:'grid',gap:16}}>
             {adminRequests.map(request=><article key={request.id} style={{padding:22,border:'1px solid #e2e8f0',borderRadius:18,background:'#fff',boxShadow:'0 8px 24px rgba(15,23,42,.05)'}}>
               <div style={{display:'flex',justifyContent:'space-between',gap:12,flexWrap:'wrap',alignItems:'center'}}>
-                <strong>Pedido #{request.id} · {request.category_name||request.title}</strong>
+                <div style={{display:'flex',gap:10,alignItems:'center'}}>
+                  {['pending_review','needs_changes','open'].includes(request.status) && request.id > 0 && <input type="checkbox" aria-label={`Selecionar pedido ${request.id}`} checked={selectedAdminRequestIds.includes(request.id)} onChange={event => setSelectedAdminRequestIds(current => event.target.checked ? [...current,request.id] : current.filter(id => id !== request.id))}/>}
+                  <strong>Pedido #{request.id} · {request.category_name||request.title}</strong>
+                </div>
                 <span style={{fontSize:12,fontWeight:700,padding:'6px 10px',borderRadius:999,background:request.status==='pending_review'?'#fff7ed':'#f1f5f9',color:request.status==='pending_review'?'#c2410c':'#475569'}}>{({email_unverified:'E-mail ainda não confirmado',pending_review:'Aguardando análise',needs_changes:'Aguardando ajustes',open:'Publicado',reserved:'Reservado',rejected:'Recusado',archived:'Arquivado',in_progress:'Em andamento',completed:'Concluído',cancelled:'Cancelado'})[request.status]||request.status}</span>
               </div>
               {request.status==='email_unverified' && <p style={{margin:'12px 0',padding:'10px 12px',borderRadius:10,background:'#fff7ed',color:'#9a3412',fontSize:13}}>Solicitação recebida para testes. O cliente ainda precisa confirmar o e-mail. Ela permanece privada e não será encaminhada aos profissionais até a confirmação e sua aprovação.</p>}
