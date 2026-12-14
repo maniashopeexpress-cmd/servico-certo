@@ -2882,21 +2882,32 @@ export default function App() {
 
         <section className="clean-categories" id="categorias">
           <div className="clean-section-heading"><div><span className="clean-eyebrow">ESCOLHA UMA CATEGORIA</span><h2>Selecione o que você precisa</h2></div></div>
-          <div className="photo-category-grid">
-            {services.filter(service=>service.active).slice(0,8).map((service,index)=>(
-              <div key={service.id} className={`photo-category-item ${expandedCategory === service.name ? 'is-expanded' : ''}`}>
-                <button type="button" className="photo-category-card" onClick={()=>setExpandedCategory(current => current === service.name ? '' : service.name)} aria-expanded={expandedCategory === service.name} aria-label={`Ver serviços de ${service.name}`}>
-                  <img src={service.image} alt={`Profissional realizando serviço de ${service.name}`} loading={index < 2 ? "eager" : "lazy"} decoding="async" fetchPriority={index < 2 ? "high" : "auto"} width="800" height="600"/>
-                  <span className="photo-category-name">{service.name}</span>
-                </button>
-                {expandedCategory === service.name && <div className="photo-category-details">
+          {expandedCategory ? (
+            <div className="photo-category-page">
+              <button type="button" className="photo-category-back" onClick={()=>setExpandedCategory('')}>← Voltar às categorias</button>
+              {services.filter(service=>service.active && service.name===expandedCategory).map(service=>(
+                <article className="photo-category-detail-page" key={service.id}>
+                  <h3>{service.name}</h3>
                   <p>{service.description}</p>
-                  <button type="button" onClick={()=>chooseCategory(service)}>Selecionar <Icon name="arrow" size={15}/></button>
-                </div>}
+                  <button type="button" onClick={()=>chooseCategory(service)}>Solicitar este serviço <Icon name="arrow" size={15}/></button>
+                </article>
+              ))}
+            </div>
+          ) : (
+            <>
+              <div className="photo-category-grid">
+                {services.filter(service=>service.active).slice(0,8).map((service,index)=>(
+                  <div key={service.id} className="photo-category-item">
+                    <button type="button" className="photo-category-card" onClick={()=>{setExpandedCategory(service.name);window.scrollTo({top:document.getElementById('categorias')?.offsetTop||0,behavior:'smooth'})}} aria-label={`Ver serviços de ${service.name}`}>
+                      <img src={service.image} alt={`Profissional realizando serviço de ${service.name}`} loading={index < 2 ? "eager" : "lazy"} decoding="async" fetchPriority={index < 2 ? "high" : "auto"} width="800" height="600"/>
+                      <span className="photo-category-name">{service.name}</span>
+                    </button>
+                  </div>
+                ))}
               </div>
-            ))}
-          </div>
-          <div className="clean-bottom-cta clean-bottom-cta-centered"><button onClick={()=>openServiceRequest('')}>Solicitar orçamento <Icon name="arrow" size={16}/></button></div>
+              <div className="clean-bottom-cta clean-bottom-cta-centered"><button onClick={()=>openServiceRequest('')}>Solicitar orçamento <Icon name="arrow" size={16}/></button></div>
+            </>
+          )}
         </section>
 
 
