@@ -1451,3 +1451,27 @@ html,body,.app-shell{background:#fff;color:#252a2b;color-scheme:light}
  .clean-mobile-nav button:first-child svg{color:#fff;}
  .clean-mobile-nav button:last-child{background:#f4f6f3;color:#263a32;border:1px solid #dfe6df;border-radius:10px;}
 }
+
+
+/* Página profissional: mesma hierarquia tipográfica da chamada principal da home */
+#root .pro-page-hero h1{
+  font-family:Manrope,sans-serif!important;
+  font-size:clamp(32px,4vw,42px)!important;
+  line-height:1.12!important;
+  letter-spacing:-1.25px!important;
+  font-weight:800!important;
+  font-style:normal!important;
+}
+#root .pro-page-hero h1 em{
+  font-family:inherit!important;
+  font-weight:inherit!important;
+  font-style:inherit!important;
+  color:var(--orange)!important;
+}
+@media(max-width:760px){
+  #root .pro-page-hero h1{
+    font-size:32px!important;
+    line-height:1.14!important;
+    letter-spacing:-.8px!important;
+  }
+}
