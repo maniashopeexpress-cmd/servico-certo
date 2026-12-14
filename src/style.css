@@ -1562,3 +1562,27 @@ html,body,.app-shell{background:#fff;color:#252a2b;color-scheme:light}
   min-width:0!important;
   width:auto!important;
 }
+
+
+/* Aceite do cliente: texto flui ao redor do checkbox e ocupa toda a largura nas linhas seguintes */
+#root .request-modal-client label.terms-accept{
+  display:block!important;
+  width:100%!important;
+  text-align:left!important;
+  line-height:1.55!important;
+}
+#root .request-modal-client label.terms-accept>input[type="checkbox"]{
+  display:block!important;
+  float:left!important;
+  flex:none!important;
+  width:17px!important;
+  min-width:17px!important;
+  max-width:17px!important;
+  height:17px!important;
+  margin:3px 9px 2px 0!important;
+}
+#root .request-modal-client label.terms-accept>span{
+  display:inline!important;
+  width:auto!important;
+  min-width:0!important;
+}
