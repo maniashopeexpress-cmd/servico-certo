@@ -2983,7 +2983,7 @@ export default function App() {
         </div>}
 
         <section className="clean-categories" id="categorias">
-          <div className="clean-section-heading"><div><span className="clean-eyebrow">ESCOLHA UMA CATEGORIA</span><h2>Selecione o que você precisa</h2></div></div>
+          <div className="clean-section-heading"><div><h2>Selecione o que você precisa</h2></div></div>
           {expandedCategory ? (
             <div className="photo-category-page">
               <button type="button" className="photo-category-back" onClick={()=>setExpandedCategory('')}>← Voltar às categorias</button>
