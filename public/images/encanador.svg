@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" role="img" aria-labelledby="title desc">
+  <title id="title">Encanador realizando reparo hidráulico</title>
+  <desc id="desc">Ilustração clara de um profissional de uniforme azul verificando a conexão de um sifão sob uma pia branca.</desc>
+  <defs>
+    <linearGradient id="wall" x2="0" y2="1"><stop stop-color="#f8fbfc"/><stop offset="1" stop-color="#eaf2f3"/></linearGradient>
+    <linearGradient id="shirt" x2="1" y2="1"><stop stop-color="#3d789b"/><stop offset="1" stop-color="#24516f"/></linearGradient>
+  </defs>
+  <rect width="800" height="600" fill="url(#wall)"/>
+  <rect x="0" y="438" width="800" height="162" fill="#e1e9e8"/>
+  <rect x="115" y="105" width="570" height="28" rx="8" fill="#d8e3e4"/>
+  <rect x="168" y="130" width="464" height="18" rx="8" fill="#c5d3d5"/>
+  <path d="M190 148h420v42H190z" fill="#fff" stroke="#d9e2e3" stroke-width="4"/>
+  <path d="M250 190h300l-24 50H274z" fill="#fdfefe" stroke="#d6e0e2" stroke-width="5"/>
+  <path d="M350 240v22c0 16 13 29 29 29h42c16 0 29 13 29 29v50" fill="none" stroke="#a8b6bc" stroke-width="18" stroke-linecap="round"/>
+  <path d="M350 240v22c0 16 13 29 29 29h42c16 0 29 13 29 29v50" fill="none" stroke="#eef3f4" stroke-width="8" stroke-linecap="round"/>
+  <path d="M450 370v22h-78v-22" fill="none" stroke="#9eafb5" stroke-width="15" stroke-linejoin="round"/>
+  <path d="M437 391h-52" stroke="#d5e0e2" stroke-width="8" stroke-linecap="round"/>
+  <path d="M260 150c0-26 20-46 46-46s46 20 46 46" fill="none" stroke="#aebfc3" stroke-width="10"/>
+  <path d="M280 149h52" stroke="#9aaeb4" stroke-width="8" stroke-linecap="round"/>
+  <g transform="translate(480 170)">
+    <path d="M75 75c-2-30 17-57 44-63 17-4 35 3 46 16l-27 13-4 24 23 14c-17 19-43 24-63 13-11-6-18-11-19-17z" fill="#d99b73"/>
+    <path d="M108 20c-4-18 7-31 23-34 19-3 34 10 37 26l-25 10-4 21" fill="#d99b73"/>
+    <path d="M119-8c13-22 45-21 57-1-8-2-18 0-25 7-8 8-18 11-31 8z" fill="#34434a"/>
+    <path d="M56 120c12-46 41-65 73-65 30 0 54 18 68 65l-15 125H62z" fill="url(#shirt)"/>
+    <path d="M87 92l31 38 31-38" fill="none" stroke="#d7e8ed" stroke-width="5"/>
+    <path d="M73 113l-33 55 24 17 41-51M175 112l35 42-18 21-44-35" fill="#d99b73"/>
+    <path d="M53 164l-21 34 13 9 30-34M198 155l24 22-12 14-31-19" fill="none" stroke="#d99b73" stroke-width="17" stroke-linecap="round"/>
+    <path d="M30 195l20-24 19 15-21 28z" fill="#8e9fa4"/>
+    <path d="M211 176l-17 21-18-13 17-23z" fill="#8e9fa4"/>
+  </g>
+  <path d="M465 352l-14 18 14 18 14-18z" fill="#e4b44e"/>
+  <path d="M462 370h-23" stroke="#e4b44e" stroke-width="7" stroke-linecap="round"/>
+  <rect x="0" y="0" width="800" height="600" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="12"/>
+</svg>
