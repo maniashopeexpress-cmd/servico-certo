@@ -2967,9 +2967,9 @@ export default function App() {
                     </button>)}
                   </div>}
                 </div>
-                {requestCategory && <div className="request-service-selection">
-                  <div className="request-field-title">Detalhe o serviço</div>
-                  <p className="request-service-help">Selecione uma ou mais opções para identificarmos exatamente o que você precisa.</p>
+                {requestCategory && <div className="category-service-catalog">
+                  <h4>O que você precisa?</h4>
+                  <p>Selecione os serviços específicos para encontrarmos profissionais que atendam exatamente ao que você procura.</p>
                   <ServiceOptionsPicker category={requestCategory} value={requestSelectedServices} onChange={setRequestSelectedServices} idPrefix="request-service"/>
                 </div>}
                 <label>Descreva o serviço <span>Obrigatório</span>
