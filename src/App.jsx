@@ -1902,7 +1902,7 @@ const SERVICE_CATALOG = {
   'Pintor': ['Pintura interna', 'Pintura externa', 'Pintura de teto', 'Pintura de portas e janelas', 'Texturas e efeitos', 'Retoques e reparos', 'Preparação de paredes e lixamento', 'Aplicação de massa corrida', 'Outro serviço'],
 };
 function ServiceOptionsPicker({ category, value = [], onChange, idPrefix = 'service' }) {
-  const [otherText, setOtherText] = React.useState('');
+  const [otherText, setOtherText] = useState('');
   const catalog = SERVICE_CATALOG[category] || [];
   const toggle = item => onChange(value.includes(item) ? value.filter(v => v !== item) : [...value, item]);
   const otherSelected = value.includes('Outro serviço') || value.some(v => v.startsWith('Outro serviço:'));
@@ -1915,11 +1915,11 @@ function ServiceOptionsPicker({ category, value = [], onChange, idPrefix = 'serv
       <legend>{group.label}</legend>
       {group.machines.length ? <div className="service-option-grid">{group.machines.map(machine => {
         const item = group.label + ' — ' + machine;
-        return <label className="service-option-check" key={item}><input type="checkbox" checked={value.includes(item)} onChange={() => toggle(item)}/><span>{machine}</span></label>;
+        return <label className="service-option-check" key={item}><input type="checkbox" checked={value.includes(item) || value.some(v => v.startsWith(item + ':'))} onChange={() => toggle(item)}/><span>{machine}</span></label>;
       })}</div> : <label className="service-option-check"><input type="checkbox" checked={value.includes(group.label)} onChange={() => toggle(group.label)}/><span>Higienização de ar-condicionado</span></label>}
     </fieldset>) : <div className="service-option-grid">{catalog.map((item,index) => <label className="service-option-check" key={item}><input id={idPrefix+'-'+index} type="checkbox" checked={value.includes(item) || value.some(v => v.startsWith(item+':'))} onChange={() => toggle(item)}/><span>{item}</span></label>)}</div>}
     {category !== 'Ar-condicionado' && otherSelected && <label className="service-other-field">Especifique o serviço<input value={otherText || (value.find(v=>v.startsWith('Outro serviço:')) || '').replace('Outro serviço: ','')} onChange={e=>changeOther(e.target.value)} placeholder="Descreva o que você faz ou precisa"/></label>}
-    {category === 'Ar-condicionado' && value.some(v=>v.endsWith('Outro tipo')) && <label className="service-other-field">Especifique o tipo de aparelho<input value={otherText} onChange={e=>setOtherText(e.target.value)} placeholder="Ex.: chiller, rooftop..." /></label>}
+    {category === 'Ar-condicionado' && value.some(v=>v.endsWith('Outro tipo') || v.includes('Outro tipo:')) && <label className="service-other-field">Especifique o tipo de aparelho<input value={otherText || (value.find(v=>v.includes('Outro tipo:')) || '').split('Outro tipo:')[1]?.trim() || ''} onChange={e=>{setOtherText(e.target.value);onChange([...value.filter(v=>!v.includes('Outro tipo')), 'Outro tipo: '+e.target.value.trim()])}} placeholder="Ex.: chiller, rooftop..." /></label>}
   </div>;
 }
 
