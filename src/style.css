@@ -1441,3 +1441,13 @@ html,body,.app-shell{background:#fff;color:#252a2b;color-scheme:light}
   }
   #root .request-service-selection{padding:13px}
 }
+
+
+/* Layout 2: atalhos principais na barra inferior */
+@media(max-width:760px){
+ .clean-mobile-nav{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:8px 14px calc(8px + env(safe-area-inset-bottom));}
+ .clean-mobile-nav button{flex-direction:row;gap:9px;min-height:48px;font-size:13px;}
+ .clean-mobile-nav button:first-child{background:#c65a2c;color:#fff;border-radius:10px;}
+ .clean-mobile-nav button:first-child svg{color:#fff;}
+ .clean-mobile-nav button:last-child{background:#f4f6f3;color:#263a32;border:1px solid #dfe6df;border-radius:10px;}
+}
