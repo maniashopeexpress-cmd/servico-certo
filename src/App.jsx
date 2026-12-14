@@ -1888,7 +1888,7 @@ const defaultServices = [
 function Icon({ name, size = 22, strokeWidth = 1.7 }) {
   const paths = {
     house: <><path d="m3 10 9-7 9 7"/><path d="M5 9v11h14V9M9 20v-6h6v6"/></>,
-    user-round: <><circle cx="12" cy="8" r="4"/><path d="M5 21a7 7 0 0 1 14 0"/></>,
+    'user-round': <><circle cx="12" cy="8" r="4"/><path d="M5 21a7 7 0 0 1 14 0"/></>,
     wrench: <><path d="M14.7 6.3a5 5 0 0 0-6.9 6.9l-4.5 4.5a2.1 2.1 0 0 0 3 3l4.5-4.5a5 5 0 0 0 6.9-6.9l-3 3-3-3 3-3Z"/></>,
     file: <><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h8"/></>,
     bolt: <><path d="m13 2-3 8h7l-6 12 1-9H5l8-11Z" /></>,
