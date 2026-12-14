@@ -2863,7 +2863,7 @@ export default function App() {
           <span>{showLayout3Home ? <>Serviço<span className="brand-accent">Certo</span></> : <>serviço<span className="brand-accent">certo</span></>}</span>
         </a>
         <nav className="desktop-nav" aria-label="Navegação principal">
-          {currentPage === 'home' ? (showLayout3Home ? <><a className="nav-link active" href="#inicio">Início</a><a className="nav-link" href="#categorias">Categorias</a><a className="nav-link" href="#beneficios">Sobre</a><a className="nav-link" href="#acesso">Ajuda</a><a className="nav-link layout3-version-link" href="?layout=gpt">Layout GPT</a></> : <><a className="nav-link active" href="#inicio">Início</a><a className="nav-link" href="#categorias">Serviços</a><a className="nav-link" href="#como-funciona">Como funciona</a><a className="nav-link layout3-version-link" href="?layout=3">Layout 3</a></>) : <button className="nav-link" onClick={() => {setCurrentPage('home');window.scrollTo(0,0)}}>Voltar para clientes</button>}
+          {currentPage === 'home' ? (showLayout3Home ? <><a className="nav-link active" href="#inicio">Início</a><a className="nav-link" href="#categorias">Categorias</a><a className="nav-link" href="#beneficios">Sobre</a><a className="nav-link" href="#acesso">Ajuda</a></> : <><a className="nav-link active" href="#inicio">Início</a><a className="nav-link" href="#categorias">Serviços</a><a className="nav-link" href="#como-funciona">Como funciona</a><a className="nav-link layout3-version-link" href="?layout=3">Layout 3</a></>) : <button className="nav-link" onClick={() => {setCurrentPage('home');window.scrollTo(0,0)}}>Voltar para clientes</button>}
         </nav>
         <div className="header-actions">
           {isAdmin && <button className="nav-link" onClick={() => { setCurrentPage('admin'); loadAdminRequests(); window.scrollTo(0,0) }}>Administração</button>}
@@ -2913,15 +2913,12 @@ export default function App() {
         </section> : currentPage === 'home' ? <>
         {showLayout3Home ? <section className="layout3-hero" id="inicio">
           <div className="layout3-hero-copy">
-            <span className="layout3-eyebrow"><span/> CONECTANDO CLIENTES E PROFISSIONAIS</span>
-            <h1>Unindo quem precisa<br/>a quem sabe fazer.</h1>
-            <p>Encontre profissionais qualificados para resolver seu problema com rapidez, segurança e preço justo.</p>
+            <h1>Unindo quem precisa<br/>a quem sabe fazer</h1>
+            <p>Encontre profissionais qualificados para<br className="layout3-desktop-break"/> resolver seu problema com rapidez,<br className="layout3-desktop-break"/> segurança e preço justo.</p>
             <button className="layout3-primary-cta" onClick={() => openServiceRequest('')}><Icon name="search" size={22}/> Solicitar um orçamento</button>
-            <div className="layout3-hero-note"><Icon name="shield-check" size={17}/> Encontre o profissional certo para o seu serviço</div>
           </div>
           <div className="layout3-hero-image">
-            <img src="https://www.cmabenin.bj/images/Branches_artisanat/LeBatiment.jpg" alt="Pedreiro sorridente usando capacete de segurança em uma obra" fetchPriority="high"/>
-            <div className="layout3-image-caption"><span className="layout3-caption-check"><Icon name="check" size={15}/></span><span><b>Profissionais que fazem acontecer</b><small>Serviços para sua casa e seu dia a dia</small></span></div>
+            <img src="/images/pedreiro-layout3.jpg" alt="Pedreiro sorridente com capacete amarelo, dando sinal positivo e segurando uma colher de pedreiro" fetchPriority="high"/>
           </div>
         </section> : <section className="clean-hero clean-hero-simple" id="inicio">
           <div className="clean-hero-copy">
@@ -3003,9 +3000,7 @@ export default function App() {
 
         {showLayout3Home ? <section className="layout3-categories" id="categorias">
           <div className="layout3-section-heading">
-            <span className="layout3-eyebrow"><span/> SERVIÇOS PARA SUA CASA</span>
-            <h2>Encontre quem resolve.</h2>
-            <p>Escolha uma categoria e encontre o profissional ideal para o que você precisa.</p>
+            
           </div>
           {expandedCategory ? (
             <div className="photo-category-page layout3-category-detail">
@@ -3022,17 +3017,16 @@ export default function App() {
           ) : (
             <>
               <div className="layout3-category-grid">
-                {services.filter(service=>service.active).slice(0,8).map((service,index)=>(
+                {[1,2,6,3,10,5,9,4].map(id=>services.find(service=>service.id===id)).filter(service=>service?.active).map((service,index)=>(
                   <button type="button" key={service.id} className="layout3-category-card" onClick={()=>{setExpandedCategory(service.name);window.scrollTo({top:document.getElementById('categorias')?.offsetTop||0,behavior:'smooth'})}} aria-label={`Ver serviços de ${service.name}`}>
-                    <span className={`layout3-category-image ${service.name === 'Pedreiro' ? 'layout3-category-image-photo' : ''}`}>
-                      <img src={service.name === 'Pedreiro' ? "https://www.cmabenin.bj/images/Branches_artisanat/LeBatiment.jpg" : service.image} alt={service.name === 'Pedreiro' ? 'Pedreiro trabalhando em uma obra' : `Ícone de ${service.name}`} loading={index < 2 ? "eager" : "lazy"} decoding="async"/>
+                    <span className="layout3-category-image">
+                      <Icon name={({1:'zap',2:'snowflake',6:'brick-wall',3:'faucet',10:'truck',5:'wrench',9:'house',4:'paint-roller'})[service.id]} size={42}/>
                     </span>
-                    <span className="layout3-category-name">{service.name}</span>
-                    <span className="layout3-category-arrow"><Icon name="arrow" size={15}/></span>
+                    <span className="layout3-category-name">{({1:'Eletricista',2:'Ar-condicionado',6:'Pedreiro',3:'Encanador',10:'Mudanças e Carretos',5:'Montador de Móveis',9:'Marido de Aluguel',4:'Pintor'})[service.id]}</span>
                   </button>
                 ))}
               </div>
-              <div className="layout3-category-footer"><button onClick={()=>openServiceRequest('')}>Não encontrou o que precisa? Solicite um orçamento <Icon name="arrow" size={16}/></button></div>
+              
             </>
           )}
         </section> : <section className="clean-categories" id="categorias">
@@ -3066,13 +3060,13 @@ export default function App() {
           )}
         </section>}
         {showLayout3Home && <section className="layout3-benefits" id="beneficios">
-          <article><span className="layout3-benefit-icon"><Icon name="shield-check" size={36}/></span><span><b>Profissionais verificados</b><small>Mais segurança para você</small></span></article>
-          <article><span className="layout3-benefit-icon"><Icon name="handshake" size={38}/></span><span><b>Atendimento rápido</b><small>Seu serviço sem demora</small></span></article>
-          <article><span className="layout3-benefit-icon"><Icon name="star" size={38}/></span><span><b>Qualidade garantida</b><small>Serviço bem feito</small></span></article>
+          <article><span className="layout3-benefit-icon"><Icon name="shield-check" size={36}/></span><span><b>Profissionais Verificados</b><small>Mais segurança para você</small></span></article>
+          <article><span className="layout3-benefit-icon"><Icon name="handshake" size={38}/></span><span><b>Atendimento Rápido</b><small>Seu serviço sem demora</small></span></article>
+          <article><span className="layout3-benefit-icon"><Icon name="star" size={38}/></span><span><b>Qualidade Garantida</b><small>Serviço bem feito</small></span></article>
         </section>}
 
 
-        <section className="professional-invite"><span>É profissional?</span><button onClick={() => {setCurrentPage('professional');window.scrollTo(0,0)}}>Conheça a área para profissionais <Icon name="arrow" size={17}/></button></section>
+        {!showLayout3Home && <section className="professional-invite"><span>É profissional?</span><button onClick={() => {setCurrentPage('professional');window.scrollTo(0,0)}}>Conheça a área para profissionais <Icon name="arrow" size={17}/></button></section>}
 
         <section className={`access-section ${authMode ? 'modal-host' : 'modal-hidden'}`} id="acesso">
           <div className="access-heading"><span className="section-kicker">ACESSO</span><h2>Entre na sua conta.</h2></div>
