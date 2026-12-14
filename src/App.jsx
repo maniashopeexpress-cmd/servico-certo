@@ -1972,6 +1972,10 @@ function ServiceOptionsPicker({ category, value = [], onChange, idPrefix = 'serv
 function Icon({ name, size = 22, strokeWidth = 1.7 }) {
   const paths = {
     house: <><path d="m3 10 9-7 9 7"/><path d="M5 9v11h14V9M9 20v-6h6v6"/></>,
+    'brick-wall': <><path d="M3 5h8v5H3zM13 5h8v5h-8zM7 12h8v5H7zM17 12h4v5h-4zM3 19h18"/></>,
+    faucet: <><path d="M4 9h16M7 9V6h10v3M12 6V3M10 3h4M17 9v4a4 4 0 0 1-4 4h-1"/><path d="M12 20c0 1.1-.9 2-2 2s-2-.9-2-2 2-4 2-4 2 2.9 2 4Z"/></>,
+    truck: <><path d="M3 6h11v12H3zM14 10h4l3 4v4h-7z"/><circle cx="7.5" cy="19" r="2"/><circle cx="17.5" cy="19" r="2"/></>,
+    'paint-roller': <><path d="M4 4h15v6H4zM19 7h2v5h-7v3"/><path d="M14 15v2M14 17v5"/></>,
     'user-round': <><circle cx="12" cy="8" r="4"/><path d="M5 21a7 7 0 0 1 14 0"/></>,
     wrench: <><path d="M14.7 6.3a5 5 0 0 0-6.9 6.9l-4.5 4.5a2.1 2.1 0 0 0 3 3l4.5-4.5a5 5 0 0 0 6.9-6.9l-3 3-3-3 3-3Z"/></>,
     file: <><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h8"/></>,
@@ -2859,7 +2863,7 @@ export default function App() {
     <div className={`app-shell ${currentPage === 'professional' ? 'professional-mode' : ''} ${showLayout3Home ? 'layout3-home' : ''}`} id="inicio">
       <header className="site-header">
         <a className="brand" href="#inicio" aria-label="Serviço Certo, início">
-          <span className="brand-mark"><Icon name="house-check" size={52} strokeWidth={2.3}/></span>
+          <span className="brand-mark"><Icon name="house" size={72} strokeWidth={2.1}/><span className="brand-check"><Icon name="check" size={40} strokeWidth={4}/></span></span>
           <span>{showLayout3Home ? <>Serviço<span className="brand-accent">Certo</span></> : <>serviço<span className="brand-accent">certo</span></>}</span>
         </a>
         <nav className="desktop-nav" aria-label="Navegação principal">
@@ -3018,8 +3022,8 @@ export default function App() {
             <>
               <div className="layout3-category-grid">
                 {[
-                  {id:1,name:'Eletricista',icon:'zap',match:['eletricista']},
-                  {id:2,name:'Ar-condicionado',icon:'snowflake',match:['arcondicionado']},
+                  {id:1,name:'Eletricista',icon:'bolt',match:['eletricista']},
+                  {id:2,name:'Ar-condicionado',icon:'snow',match:['arcondicionado']},
                   {id:6,name:'Pedreiro',icon:'brick-wall',match:['pedreiro']},
                   {id:3,name:'Encanador',icon:'faucet',match:['encanador']},
                   {id:10,name:'Mudanças e Carretos',icon:'truck',match:['mudancasecarretos']},
@@ -3031,8 +3035,8 @@ export default function App() {
                   const service = services.find(item=>category.match.includes(normalize(item.name))) || defaultServices.find(item=>item.id===category.id);
                   return (
                     <button type="button" key={category.id} className="layout3-category-card" onClick={()=>{setExpandedCategory(service?.name || category.name);window.scrollTo({top:document.getElementById('categorias')?.offsetTop||0,behavior:'smooth'})}} aria-label={`Ver serviços de ${category.name}`}>
+                      <span className="layout3-category-image"><Icon name={category.icon} size={42}/></span>
                       <span className="layout3-category-name">{category.name}</span>
-                      <span className="layout3-category-image"><Icon name={category.icon} size={32}/></span>
                     </button>
                   );
                 })}
