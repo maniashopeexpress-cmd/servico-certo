@@ -1892,7 +1892,7 @@ const defaultServices = [
 const SERVICE_CATALOG = {
   'Ar-condicionado': {
     services: ['Instalação', 'Remoção', 'Manutenção', 'Higienização'],
-    machines: ['Split', 'Piso-teto', 'Janela', 'Cassete', 'Portátil', 'Multi-split / VRF', 'Outro tipo'],
+    machines: ['Split', 'Piso-teto', 'Janela', 'Cassete', 'Portátil', 'Multi-split / VRF'],
   },
   'Eletricista': ['Quadro de distribuição e disjuntores', 'Instalação ou troca de fiação', 'Tomadas', 'Interruptores', 'Iluminação e luminárias', 'Chuveiro / Torneira elétrica', 'DPS e DR/IDR', 'Instalação ou troca de equipamentos elétricos', 'Identificação de curto-circuito e falhas'],
   'Pedreiro': ['Reboco e emboço', 'Alvenaria e construção de paredes', 'Assentamento de pisos', 'Revestimentos e azulejos', 'Remoção ou troca de azulejos', 'Contrapiso', 'Lajes', 'Reparos estruturais', 'Demolição e abertura de paredes', 'Abertura de portas e vãos', 'Fechamento e recomposição de paredes e vãos'],
@@ -1943,7 +1943,6 @@ function ServiceOptionsPicker({ category, value = [], onChange, idPrefix = 'serv
     const machines = catalog.machines || [];
     const selectedServices = services.filter(item => value.includes('Serviço: ' + item));
     const selectedMachines = machines.filter(item => value.includes('Equipamento: ' + item) || value.some(v => v.startsWith('Equipamento: ' + item + ':')));
-    const otherMachine = value.find(v => v.startsWith('Equipamento: Outro tipo:'));
     const toggleService = item => onChange(value.includes('Serviço: ' + item)
       ? value.filter(v => v !== 'Serviço: ' + item)
       : [...value, 'Serviço: ' + item]);
@@ -1958,7 +1957,6 @@ function ServiceOptionsPicker({ category, value = [], onChange, idPrefix = 'serv
       <fieldset className="service-option-group">
         <legend>Qual o tipo de equipamento?</legend>
         <div className="service-option-grid">{machines.map((item,index) => <label className="service-option-check" key={item}><input id={idPrefix+'-machine-'+index} type="checkbox" checked={selectedMachines.includes(item)} onChange={() => toggleMachine(item)}/><span>{item}</span></label>)}</div>
-        {selectedMachines.includes('Outro tipo') && <label className="service-other-field">Especifique o tipo de equipamento<input value={otherText || (otherMachine || '').replace('Equipamento: Outro tipo: ','')} onChange={e => {const text = e.target.value;setOtherText(text);onChange([...value.filter(v => v !== 'Equipamento: Outro tipo' && !v.startsWith('Equipamento: Outro tipo:')), ...(text.trim() ? ['Equipamento: Outro tipo: ' + text.trim()] : ['Equipamento: Outro tipo'])])}} placeholder="Ex.: chiller, rooftop..."/></label>}
       </fieldset>
     </div>;
   }
@@ -3278,7 +3276,7 @@ export default function App() {
                 </div>
                 <div className="request-location-field request-cep-field">
                   <label htmlFor="request-cep">CEP</label>
-                  <input id="request-cep" type="text" name="service-cep" inputMode="numeric" value={requestCep} onChange={e => { const value = e.target.value.replace(/\D/g, '').slice(0, 8); setRequestCep(value); setRequestCepResult(null); setRequestCepError(''); setRequestAddress(''); setRequestNotice('') }} onBlur={() => { if (requestCep.length === 8 && !requestCepResult && !requestCepLoading) lookupRequestCep() }} onKeyDown={e => { if (e.key === "Enter") { e.preventDefault(); if (!requestCepResult && !requestCepLoading) lookupRequestCep() } }} placeholder="00000-000" autoComplete="postal-code" maxLength={8} aria-describedby="request-cep-help" required/>
+                  <input id="request-cep" type="text" name="service-cep" inputMode="numeric" value={requestCep} onChange={e => { const digits = e.target.value.replace(/\D/g, '').slice(0, 8); const value = digits.length > 5 ? digits.slice(0, 5) + '-' + digits.slice(5) : digits; setRequestCep(value); setRequestCepResult(null); setRequestCepError(''); setRequestAddress(''); setRequestNotice('') }} onBlur={() => { if (requestCep.replace(/\D/g, '').length === 8 && !requestCepResult && !requestCepLoading) lookupRequestCep() }} onKeyDown={e => { if (e.key === "Enter") { e.preventDefault(); if (!requestCepResult && !requestCepLoading) lookupRequestCep() } }} placeholder="00000-000" autoComplete="postal-code" maxLength={9} aria-describedby="request-cep-help" required/>
                   <small id="request-cep-help">Digite os 8 números. O bairro será preenchido automaticamente.</small>
                   {requestCepError && <small className="request-cep-error" role="alert">{requestCepError}</small>}
                   {requestCepResult && <div className={`request-cep-result ${requestCepResult.allowed ? 'is-allowed' : 'is-blocked'}`} role="status"><strong>{requestCepResult.allowed ? 'Área atendida' : 'Fora da área de atendimento'}</strong><span>{requestCepResult.neighborhood || 'Bairro não informado pela busca'} — {requestCepResult.city}/{requestCepResult.state}</span></div>}
