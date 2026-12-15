@@ -2470,32 +2470,40 @@ export default function App() {
 
   useEffect(() => {
     let active = true
+    const processingUsers = new Set()
     async function finishMagicLinkRequest(session) {
+      const user = session?.user
+      if (!active || !user?.id || processingUsers.has(user.id)) return
+      processingUsers.add(user.id)
       try {
-        if (!active || !session?.user) return
         const rawDraft = localStorage.getItem('servico-certo-pending-request')
         if (rawDraft) {
           let draft = null
           try { draft = JSON.parse(rawDraft) } catch (parseError) {
-            console.warn('Rascunho local inválido; tentando recuperar a solicitação pelo e-mail confirmado.')
+            console.warn('Rascunho local inválido; tentando recuperar solicitações pelo e-mail confirmado.')
           }
-          if (draft?.email?.toLowerCase() === session.user.email?.toLowerCase()) {
-            await persistPendingServiceRequest(session.user, draft)
-            // Continue para reivindicar também outros intakes pendentes do mesmo e-mail.
+          if (draft?.email?.toLowerCase() === user.email?.toLowerCase()) {
+            try {
+              // Primeiro tenta concluir o rascunho associado a esta sessão.
+              // Se estiver desatualizado, a recuperação pelo banco ainda deve ocorrer.
+              await persistPendingServiceRequest(user, draft)
+            } catch (draftError) {
+              console.warn('Não foi possível concluir o rascunho local; continuando a recuperação pelo banco.', draftError)
+            }
           }
         }
 
-        // O pedido pode estar no intake privado mesmo quando existe um rascunho
-        // local antigo ou de outro e-mail. A RPC valida o perfil no banco.
+        // A recuperação no banco é sempre executada, independentemente do cache local.
+        // A RPC valida a identidade e associa todas as solicitações pendentes do e-mail confirmado.
         const { error: claimError } = await supabase.rpc('claim_my_pending_service_requests')
         if (claimError) throw claimError
         const { data: profile, error: profileError } = await supabase
           .from('profiles')
           .select('account_type')
-          .eq('id', session.user.id)
+          .eq('id', user.id)
           .maybeSingle()
         if (profileError) throw profileError
-        const accountType = profile?.account_type || session.user.user_metadata?.account_type
+        const accountType = profile?.account_type || user.user_metadata?.account_type
         if (active && (accountType === 'client' || accountType === 'both')) {
           setAuthMode(null)
           setPendingVerification(false)
@@ -2508,6 +2516,8 @@ export default function App() {
           setRequestNotice('Seu acesso foi confirmado, mas ainda estamos tentando registrar o pedido. Não feche esta tela.')
           setRequestOpen(true)
         }
+      } finally {
+        processingUsers.delete(user.id)
       }
     }
     supabase.auth.getSession().then(({ data: { session } }) => finishMagicLinkRequest(session))
