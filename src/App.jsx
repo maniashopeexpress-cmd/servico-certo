@@ -1894,13 +1894,13 @@ const SERVICE_CATALOG = {
     services: ['Instalação', 'Remoção', 'Manutenção', 'Higienização'],
     machines: ['Split', 'Piso-teto', 'Janela', 'Cassete', 'Portátil', 'Multi-split / VRF', 'Outro tipo'],
   },
-  'Eletricista': ['Quadro de distribuição e disjuntores', 'Instalação ou troca de fiação', 'Tomadas', 'Interruptores', 'Iluminação e luminárias', 'Chuveiro / Torneira elétrica', 'DPS e DR/IDR', 'Instalação ou troca de equipamentos elétricos', 'Identificação de curto-circuito e falhas', 'Outro serviço'],
-  'Pedreiro': ['Reboco e emboço', 'Alvenaria e construção de paredes', 'Assentamento de pisos', 'Revestimentos e azulejos', 'Remoção ou troca de azulejos', 'Contrapiso', 'Lajes', 'Reparos estruturais', 'Demolição e abertura de paredes', 'Abertura de portas e vãos', 'Fechamento e recomposição de paredes e vãos', 'Outro serviço'],
-  'Encanador': ['Reparo de vazamentos', 'Instalação ou troca de torneiras', 'Sifões e válvulas', 'Descargas e caixas acopladas', 'Tubulações de água', 'Tubulações de esgoto', 'Desentupimento', 'Instalação de louças e metais', 'Outro serviço'],
-  'Marido de aluguel': ['Instalação de suportes e prateleiras', 'Troca de lâmpadas e luminárias', 'Fixação de quadros e cortinas', 'Pequenos reparos residenciais', 'Montagem de acessórios', 'Ajustes em portas e fechaduras', 'Vedação e pequenos acabamentos', 'Outro serviço'],
-  'Montagem de móveis e marcenaria': ['Montagem de móveis prontos', 'Desmontagem de móveis', 'Instalação de armários e painéis', 'Fabricação de móveis em MDF', 'Ajustes e reparos em móveis', 'Outro serviço'],
-  'Mudanças e carretos': ['Carreto pequeno', 'Mudança residencial', 'Transporte de móveis', 'Retirada ou entrega de eletrodomésticos', 'Desmontagem e montagem para mudança', 'Retirada de entulho', 'Outro serviço'],
-  'Pintor': ['Pintura interna', 'Pintura externa', 'Pintura de teto', 'Pintura de portas e janelas', 'Texturas e efeitos', 'Retoques e reparos', 'Preparação de paredes e lixamento', 'Aplicação de massa corrida', 'Outro serviço'],
+  'Eletricista': ['Quadro de distribuição e disjuntores', 'Instalação ou troca de fiação', 'Tomadas', 'Interruptores', 'Iluminação e luminárias', 'Chuveiro / Torneira elétrica', 'DPS e DR/IDR', 'Instalação ou troca de equipamentos elétricos', 'Identificação de curto-circuito e falhas'],
+  'Pedreiro': ['Reboco e emboço', 'Alvenaria e construção de paredes', 'Assentamento de pisos', 'Revestimentos e azulejos', 'Remoção ou troca de azulejos', 'Contrapiso', 'Lajes', 'Reparos estruturais', 'Demolição e abertura de paredes', 'Abertura de portas e vãos', 'Fechamento e recomposição de paredes e vãos'],
+  'Encanador': ['Reparo de vazamentos', 'Instalação ou troca de torneiras', 'Sifões e válvulas', 'Descargas e caixas acopladas', 'Tubulações de água', 'Tubulações de esgoto', 'Desentupimento', 'Instalação de louças e metais'],
+  'Marido de aluguel': ['Instalação de suportes e prateleiras', 'Troca de lâmpadas e luminárias', 'Fixação de quadros e cortinas', 'Pequenos reparos residenciais', 'Montagem de acessórios', 'Ajustes em portas e fechaduras', 'Vedação e pequenos acabamentos'],
+  'Montagem de móveis e marcenaria': ['Montagem de móveis prontos', 'Desmontagem de móveis', 'Instalação de armários e painéis', 'Fabricação de móveis em MDF', 'Ajustes e reparos em móveis'],
+  'Mudanças e carretos': ['Carreto pequeno', 'Mudança residencial', 'Transporte de móveis', 'Retirada ou entrega de eletrodomésticos', 'Desmontagem e montagem para mudança', 'Retirada de entulho'],
+  'Pintor': ['Pintura interna', 'Pintura externa', 'Pintura de teto', 'Pintura de portas e janelas', 'Texturas e efeitos', 'Retoques e reparos', 'Preparação de paredes e lixamento', 'Aplicação de massa corrida'],
 };
 function getRequestServiceOptionIds(category, selections) {
   const selected = selections || [];
@@ -1938,11 +1938,6 @@ function ServiceOptionsPicker({ category, value = [], onChange, idPrefix = 'serv
   const [otherText, setOtherText] = useState('');
   const catalog = SERVICE_CATALOG[category] || [];
   const toggle = item => onChange(value.some(v => v === item || v.startsWith(item + ':')) ? value.filter(v => v !== item && !v.startsWith(item + ':')) : [...value, item]);
-  const otherSelected = value.includes('Outro serviço') || value.some(v => v.startsWith('Outro serviço:'));
-  const changeOther = text => {
-    setOtherText(text);
-    onChange([...value.filter(v => v !== 'Outro serviço' && !v.startsWith('Outro serviço:')), ...(text.trim() ? ['Outro serviço: ' + text.trim()] : ['Outro serviço'])]);
-  };
   if (category === 'Ar-condicionado') {
     const services = catalog.services || [];
     const machines = catalog.machines || [];
@@ -1969,7 +1964,6 @@ function ServiceOptionsPicker({ category, value = [], onChange, idPrefix = 'serv
   }
   return <div className="service-options-picker">
     <div className="service-option-grid">{catalog.map((item,index) => <label className="service-option-check" key={item}><input id={idPrefix+'-'+index} type="checkbox" checked={value.includes(item) || value.some(v => v.startsWith(item+':'))} onChange={() => toggle(item)}/><span>{item}</span></label>)}</div>
-    {otherSelected && <label className="service-other-field">Especifique o serviço<input value={otherText || (value.find(v=>v.startsWith('Outro serviço:')) || '').replace('Outro serviço: ','')} onChange={e=>changeOther(e.target.value)} placeholder="Descreva o que você faz ou precisa"/></label>}
   </div>;
 }
 function Icon({ name, size = 22, strokeWidth = 1.7 }) {
