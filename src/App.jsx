@@ -2272,6 +2272,16 @@ export default function App() {
   const [categoryMenuOpen, setCategoryMenuOpen] = useState(false)
   const [experienceMenuOpen, setExperienceMenuOpen] = useState(false)
   const [currentPage, setCurrentPage] = useState(() => {
+    // Evita mostrar a home enquanto o Supabase processa o retorno do link de e-mail.
+    const query = new URLSearchParams(window.location.search)
+    const hash = new URLSearchParams(window.location.hash.replace(/^#/, ''))
+    const isAuthCallback =
+      query.has('code') ||
+      query.has('token_hash') ||
+      hash.has('access_token') ||
+      hash.has('refresh_token') ||
+      ['signup', 'magiclink', 'recovery'].includes(hash.get('type'))
+    if (isAuthCallback) return 'auth-return'
     try {
       const savedPage = sessionStorage.getItem('servico-certo-current-page')
       return savedPage || 'home'
@@ -3160,7 +3170,7 @@ export default function App() {
 
   return (
     <div className={`app-shell ${currentPage === 'professional' ? 'professional-mode' : ''}`} id="inicio">
-      <header className="site-header">
+      {currentPage !== 'auth-return' && <header className="site-header">
         <a className="brand" href="#inicio" aria-label="Serviço Certo, início">
           <span className="brand-mark"><Icon name="check" size={19} strokeWidth={2.5}/></span>
           <span>serviço<span className="brand-accent">certo</span></span>
@@ -3172,10 +3182,10 @@ export default function App() {
           {isAdmin && <button className="nav-link" onClick={() => { setCurrentPage('admin'); loadAdminRequests(); window.scrollTo(0,0) }}>Administração</button>}
           <button className="clean-client-login" onClick={() => openAuth('login','client',null)}>Entrar</button>
         </div>
-      </header>
+      </header>}
 
       <main>
-        {currentPage === 'client-portal' ? <ClientRequestsPortal onNewRequest={() => {setCurrentPage('home');openServiceRequest('');window.scrollTo(0,0)}} onSwitchAccount={async () => {await supabase.auth.signOut();setEmail('');setIsAdmin(false);setCurrentPage('home');openAuth('login','client',null);window.scrollTo(0,0)}} onSignOut={async () => {await supabase.auth.signOut();setEmail('');setCurrentPage('home');setIsAdmin(false);window.scrollTo(0,0)}}/> : currentPage === 'client-demo' ? <ClientPortalDemo/> : currentPage === 'admin' ? <section className="admin-page" style={{maxWidth:1080,margin:'0 auto',padding:'56px 24px 100px',minHeight:'70vh'}}>
+        {currentPage === 'auth-return' ? <section role="status" aria-live="polite" style={{minHeight:'75vh',display:'grid',placeContent:'center',textAlign:'center',padding:24,color:'#334155'}}><div style={{width:34,height:34,border:'3px solid #e2e8f0',borderTopColor:'#2563eb',borderRadius:'50%',margin:'0 auto 18px',animation:'sc-auth-spin .8s linear infinite'}}/><h1 style={{fontSize:22,margin:'0 0 8px'}}>Confirmando seu acesso</h1><p style={{margin:0,color:'#64748b'}}>Estamos abrindo seus pedidos com segurança...</p><style>{'@keyframes sc-auth-spin{to{transform:rotate(360deg)}}'}</style></section> : currentPage === 'client-portal' ? <ClientRequestsPortal onNewRequest={() => {setCurrentPage('home');openServiceRequest('');window.scrollTo(0,0)}} onSwitchAccount={async () => {await supabase.auth.signOut();setEmail('');setIsAdmin(false);setCurrentPage('home');openAuth('login','client',null);window.scrollTo(0,0)}} onSignOut={async () => {await supabase.auth.signOut();setEmail('');setCurrentPage('home');setIsAdmin(false);window.scrollTo(0,0)}}/> : currentPage === 'client-demo' ? <ClientPortalDemo/> : currentPage === 'admin' ? <section className="admin-page" style={{maxWidth:1080,margin:'0 auto',padding:'56px 24px 100px',minHeight:'70vh'}}>
           <span className="section-kicker">PAINEL RESTRITO</span>
           <h1 style={{fontSize:'clamp(2rem, 5vw, 3.4rem)',margin:'12px 0'}}>Moderação de solicitações</h1>
           <p style={{color:'#64748b',marginBottom:24}}>Os pedidos ficam privados até sua aprovação. Aqui você controla o que será publicado para os profissionais.</p>
