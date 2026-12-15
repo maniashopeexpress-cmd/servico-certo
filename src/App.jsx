@@ -2254,6 +2254,9 @@ export default function App() {
   const [requestEmail, setRequestEmail] = useState('')
   const [requestPhone, setRequestPhone] = useState('')
   const [requestAddress, setRequestAddress] = useState('')
+  const [requestCep, setRequestCep] = useState('')
+  const [requestCepData, setRequestCepData] = useState(null)
+  const [requestCepStatus, setRequestCepStatus] = useState('')
   const [requestNeighborhoodId, setRequestNeighborhoodId] = useState(null)
   const [neighborhoods, setNeighborhoods] = useState([])
   const [validAreaCodes, setValidAreaCodes] = useState([])
@@ -2598,6 +2601,28 @@ export default function App() {
       : '')
   }
 
+  async function lookupRequestCep(value = requestCep) {
+    const digits = String(value || '').replace(/\\D/g, '')
+    if (digits.length !== 8) { setRequestCepData(null); setRequestCepStatus('Digite um CEP válido com 8 números.'); return }
+    setRequestCepStatus('Consultando CEP...')
+    try {
+      const response = await fetch(`https://viacep.com.br/ws/${digits}/json/`)
+      if (!response.ok) throw new Error('Falha na consulta do CEP.')
+      const data = await response.json()
+      if (data.erro) throw new Error('CEP não encontrado. Confira os números.')
+      setRequestCepData(data)
+      if (data.uf !== 'SP' || (data.localidade || '').normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLowerCase() !== 'sao paulo') {
+        setRequestAddress('')
+        setRequestNeighborhoodId(null)
+        setRequestCepStatus('No momento, o Serviço Certo atende exclusivamente a cidade de São Paulo (capital). Em breve poderemos chegar a outras cidades.')
+        return
+      }
+      setRequestAddress(data.bairro || '')
+      setRequestNeighborhoodId(null)
+      setRequestCepStatus(data.bairro ? `Bairro identificado: ${data.bairro}` : 'CEP de São Paulo identificado. Não foi possível identificar o bairro automaticamente; confirme os dados antes de continuar.')
+    } catch (error) { setRequestCepData(null); setRequestAddress(''); setRequestNeighborhoodId(null); setRequestCepStatus(error.message || 'Não foi possível consultar o CEP.') }
+  }
+
   function handleRequestLocationChange(value) {
     setRequestAddress(value)
     setRequestNeighborhoodId(null)
@@ -2642,8 +2667,17 @@ export default function App() {
       setRequestNotice('Informe um endereço de e-mail válido.')
       return
     }
-    if (!requestNeighborhoodId) {
-      setRequestNotice('Selecione seu bairro na lista de sugestões.')
+    if (requestCep.replace(/\\D/g, '').length !== 8 || !requestCepData) {
+      setRequestNotice('Informe e consulte um CEP válido antes de continuar.')
+      return
+    }
+    const cepCity = (requestCepData.localidade || '').normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLowerCase()
+    if (requestCepData.uf !== 'SP' || cepCity !== 'sao paulo') {
+      setRequestNotice('No momento, o Serviço Certo atende exclusivamente a cidade de São Paulo (capital). Em breve poderemos chegar a outras cidades.')
+      return
+    }
+    if (!requestCepData.bairro) {
+      setRequestNotice('Não foi possível identificar o bairro pelo CEP. Tente outro CEP de São Paulo.')
       return
     }
     const phoneDigits = getPhoneDigits(requestPhone)
@@ -2674,46 +2708,22 @@ export default function App() {
       name: requestName.trim(),
       email: requestEmail.trim(),
       phone: phoneDigits ? formatPhone(phoneDigits) : '',
-      location: requestAddress.trim(),
-      neighborhood_id: requestNeighborhoodId,
+      location: requestCepData.bairro,
+      postalCode: requestCep.replace(/\\D/g, ''),
+      city: requestCepData.localidade,
+      state: requestCepData.uf,
       photoNames: requestPhotos.map(file => file.name),
       serviceOptionIds,
       createdAt: new Date().toISOString(),
     }
     try {
-      await savePendingRequestPhotos(draft.submissionKey, requestPhotos)
-      localStorage.setItem('servico-certo-pending-request', JSON.stringify(draft))
-      const { error: intakeError } = await supabase.rpc('create_pending_service_request', {
-        p_submission_key: draft.submissionKey,
-        p_category_id: Number(draft.categoryId),
-        p_neighborhood_id: Number(draft.neighborhood_id),
-        p_title: draft.category + ' — ' + draft.location,
-        p_description: draft.description,
-        p_client_name: draft.name,
-        p_client_email: draft.email,
-        p_client_phone: draft.phone,
-        p_service_option_ids: draft.serviceOptionIds,
-      })
-      if (intakeError) throw intakeError
-      const { error } = await supabase.auth.signInWithOtp({
-        email: draft.email,
-        options: {
-          shouldCreateUser: true,
-          emailRedirectTo: `${window.location.origin}/`,
-          data: {
-            full_name: draft.name,
-            phone: draft.phone.replace(/\D/g, ''),
-            account_type: 'client',
-            neighborhood_id: String(draft.neighborhood_id),
-            neighborhood: draft.location,
-          },
-        },
-      })
-      if (error) throw error
-      setRequestStep('verify')
-      setRequestNotice('Enviamos um código para seu e-mail. Confira também a caixa de spam.')
+      // Ambiente isolado de teste: não grava no Supabase, não envia e-mail e não publica pedidos reais.
+      localStorage.setItem('servico-certo-cep-test-request', JSON.stringify({ ...draft, testOnly: true }))
+      setClientRequest({ ...draft, testOnly: true })
+      setRequestStep('complete')
+      setRequestNotice('Teste concluído. Nenhum pedido foi enviado ou gravado na base real.')
     } catch (error) {
-      setRequestNotice('Não foi possível enviar o código: ' + error.message)
+      setRequestNotice('Não foi possível preparar a simulação: ' + error.message)
     } finally {
       setRequestBusy(false)
     }
@@ -3005,11 +3015,11 @@ export default function App() {
                   <label>Telefone<input type="text" inputMode="text" name="request-phone-local" value={requestPhone} onChange={e => handleRequestPhoneChange(e.target.value)} placeholder="(11) 99999-9999" maxLength="20" autoComplete="tel" autoCapitalize="off" spellCheck={false} aria-invalid={Boolean(requestPhoneError)} aria-describedby="request-phone-help"/></label>{requestPhoneError && <small id="request-phone-help" role="alert" style={{color:'var(--danger, #c62828)'}}>{requestPhoneError}</small>}
                 </div>
                 <div className="request-location-field">
-                  <label htmlFor="request-location">Bairro</label>
-                  <input id="request-location" type="text" name="service-neighborhood" value={requestAddress} onChange={e => handleRequestLocationChange(e.target.value)} placeholder="Bairro" autoComplete="off" autoCapitalize="words" spellCheck={false}/>
-                  {requestLocationSuggestions.length > 0 && <div className="request-location-suggestions" role="listbox" aria-label="Sugestões de bairros">
-                    {requestLocationSuggestions.map(item => <button type="button" role="option" key={item.id} onMouseDown={e => e.preventDefault()} onClick={() => {setRequestAddress(item.name);setRequestNeighborhoodId(item.id);setRequestLocationSuggestions([])}}>{item.name}</button>)}
-                  </div>}
+                  <label htmlFor="request-cep">CEP</label>
+                  <input id="request-cep" type="text" inputMode="numeric" name="service-cep" value={requestCep.replace(/(\\d{5})(\\d)/, '$1-$2')} onChange={e => { const value=e.target.value.replace(/\\D/g,'').slice(0,8); setRequestCep(value); setRequestCepData(null); setRequestAddress(''); setRequestCepStatus(''); }} onBlur={() => { if (requestCep.length === 8) lookupRequestCep(requestCep) }} onKeyDown={e => { if(e.key==='Enter'){e.preventDefault();lookupRequestCep(requestCep)} }} placeholder="00000-000" maxLength={9} autoComplete="postal-code" required/>
+                  <small>Digite o CEP para identificarmos automaticamente o bairro. Não solicitamos rua nem número nesta etapa.</small>
+                  {requestCepStatus && <div className="request-notice" role="status">{requestCepStatus}</div>}
+                  {requestCepData?.uf === 'SP' && (requestCepData.localidade || '').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase() === 'sao paulo' && requestCepData.bairro && <div className="request-cep-neighborhood">Bairro identificado: <b>{requestCepData.bairro}</b></div>}
                 </div>
                 <div className="request-email-field"><span>E-mail</span><input type="text" inputMode="text" aria-label="Campo de contato" value={requestEmail} onChange={e => setRequestEmail(e.target.value)} placeholder="Digite seu e-mail" autoComplete="one-time-code" autoCapitalize="none" autoCorrect="on" spellCheck={true} data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other" required/></div>
                 {requestNotice && <div className="request-notice" role="status">{requestNotice}</div>}
