@@ -3240,7 +3240,7 @@ export default function App() {
         </section>
 
 
-        <section className="professional-invite"><span>É profissional?</span><button onClick={() => {setCurrentPage('professional');window.scrollTo(0,0)}}>Conheça a área para profissionais <Icon name="arrow" size={17}/></button></section>
+        {!expandedCategory && !requestOpen && !authMode && <section className="professional-invite"><span>É profissional?</span><button onClick={() => {setCurrentPage('professional');window.scrollTo(0,0)}}>Conheça a área para profissionais <Icon name="arrow" size={17}/></button></section>}
 
         <section className={`access-section ${authMode ? 'modal-host' : 'modal-hidden'}`} id="acesso">
           <div className="access-heading"><span className="section-kicker">ACESSO</span><h2>Entre na sua conta.</h2></div>
