@@ -3075,7 +3075,7 @@ export default function App() {
                   </div>}
                 </div>
                 <label>Descreva o serviço <span>Obrigatório</span>
-                  <textarea value={requestDescription} onChange={e => setRequestDescription(e.target.value)} placeholder="Ex.: preciso instalar um chuveiro ou verificar uma tomada..." rows="4" maxLength="1200" required/>
+                  <textarea value={requestDescription} onChange={e => setRequestDescription(e.target.value)} placeholder="Ex.: preciso instalar um chuveiro ou verificar uma tomada..." rows="4" maxLength="1200" required={!isCepTestMode}/>
                 </label>
                 <div className="request-upload">
                   <b>Fotos do serviço <small>(opcional)</small></b>
@@ -3085,7 +3085,7 @@ export default function App() {
                   {requestPhotos.length > 0 && <small>{requestPhotos.length} foto(s) selecionada(s): {requestPhotos.map(file => file.name).join(', ')}</small>}
                 </div>
                 <div className="request-two-cols">
-                  <label>Nome<input type="text" name="request-person-label" value={requestName} onChange={e => setRequestName(e.target.value)} placeholder="Digite seu nome" autoComplete="off" required/></label>
+                  <label>Nome<input type="text" name="request-person-label" value={requestName} onChange={e => setRequestName(e.target.value)} placeholder="Digite seu nome" autoComplete="off" required={!isCepTestMode}/></label>
                   <label>Telefone (opcional)<input type="tel" inputMode="tel" name="request-phone-local" value={requestPhone} onChange={e => handleRequestPhoneChange(e.target.value)} placeholder="(11) 99999-9999" maxLength="20" autoComplete="off" autoCapitalize="off" spellCheck={false} aria-invalid={Boolean(requestPhoneError)} aria-describedby="request-phone-help"/></label>{requestPhoneError && <small id="request-phone-help" role="alert" style={{color:'var(--danger, #c62828)'}}>{requestPhoneError}</small>}{!requestPhoneError && <small id="request-phone-help">Informe o DDD e um telefone fixo ou celular. O código do país (+55) não precisa ser digitado.</small>}
                 </div>
                 <div className="request-location-field">
@@ -3095,7 +3095,7 @@ export default function App() {
                   {requestPostalCodeStatus === 'valid' && requestAddress && <div className="request-location-confirmation"><b>Bairro identificado</b><span>{requestAddress}</span><small>São Paulo/SP</small></div>}
                   <small id="request-location-help">O bairro será preenchido automaticamente pelo CEP. Não pedimos seu endereço completo nesta etapa; você poderá combiná-lo diretamente com o profissional depois da liberação do contato.</small>
                 </div>
-                <div className="request-email-field"><span>Seu e-mail <small>Para acompanhar a solicitação</small></span><input type="text" inputMode="text" aria-label="Campo de contato" value={requestEmail} onChange={e => setRequestEmail(e.target.value)} placeholder="Digite seu e-mail" autoComplete="one-time-code" autoCapitalize="none" autoCorrect="on" spellCheck={true} data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other" required/></div>
+                <div className="request-email-field"><span>Seu e-mail <small>Para acompanhar a solicitação</small></span><input type="text" inputMode="text" aria-label="Campo de contato" value={requestEmail} onChange={e => setRequestEmail(e.target.value)} placeholder="Digite seu e-mail" autoComplete="one-time-code" autoCapitalize="none" autoCorrect="on" spellCheck={true} data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other" required={!isCepTestMode}/></div>
                 {requestNotice && <div className="request-notice" role="status">{requestNotice}</div>}
                 <button className="request-submit" type="submit" disabled={requestBusy}>{requestBusy ? 'Enviando...' : isCepTestMode ? 'Validar CEP (teste)' : 'Continuar e acompanhar solicitação'} <Icon name="arrow" size={18}/></button>
               </form>
