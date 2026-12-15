@@ -3220,7 +3220,6 @@ export default function App() {
                   <button type="button" onClick={()=>chooseCategory(service)}>Continuar com estes serviços <Icon name="arrow" size={15}/></button>
                 </article>
               ))}
-            </div>
             {requestOpen && <div className="request-page-inline">
           <section className="request-modal-client request-page-client" id="request-details-inline" aria-label="Solicitar um serviço" role="dialog" aria-modal="true" onClick={e => e.stopPropagation()}>
             <button type="button" className="request-close" onClick={() => {setRequestOpen(false);setRequestSelectionConfirmed(false)}} aria-label="Voltar à seleção de serviços">×</button>
@@ -3294,6 +3293,7 @@ export default function App() {
             </div>}
           </section>
         </div>}
+            </div>
           ) : (
             <>
               <div className="photo-category-grid">
