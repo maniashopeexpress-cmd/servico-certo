@@ -2441,10 +2441,7 @@ export default function App() {
     const { data: requestId, error } = await supabase.rpc('create_service_request', {
       p_submission_key: draft.submissionKey,
       p_category_id: Number(draft.categoryId),
-      p_neighborhood_id: draft.neighborhood_id ? Number(draft.neighborhood_id) : null,
-      p_postal_code: draft.postalCode,
-      p_city: draft.city,
-      p_state: draft.state,
+      p_neighborhood_id: null,
       p_title: draft.category + ' — ' + draft.location,
       p_description: draft.description,
       p_client_name: draft.name,
@@ -2930,7 +2927,10 @@ export default function App() {
       const { error: intakeError } = await supabase.rpc('create_pending_service_request', {
         p_submission_key: draft.submissionKey,
         p_category_id: Number(draft.categoryId),
-        p_neighborhood_id: Number(draft.neighborhood_id),
+        p_neighborhood_id: draft.neighborhood_id ? Number(draft.neighborhood_id) : null,
+        p_postal_code: draft.postalCode,
+        p_city: draft.city,
+        p_state: draft.state,
         p_title: draft.category + ' — ' + draft.location,
         p_description: draft.description,
         p_client_name: draft.name,
