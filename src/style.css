@@ -1665,3 +1665,15 @@ html,body,.app-shell{background:#fff;color:#252a2b;color-scheme:light}
 #root .clean-hero-simple .clean-hero-copy>p{
   margin-top:0;
 }
+
+
+/* Campo CEP: consulta automática e retorno da área atendida */
+#root .request-cep-field{display:grid;gap:9px}
+#root .request-cep-field>small{font-size:14px!important;line-height:1.45;color:#65736b}
+#root .request-cep-field .request-cep-lookup{justify-self:start;min-height:42px;padding:9px 16px;border:0;border-radius:8px;background:#263b30;color:#fff;font-size:15px;font-weight:700}
+#root .request-cep-field .request-cep-lookup:disabled{opacity:.55}
+#root .request-cep-field .request-cep-error{color:#b42318!important}
+#root .request-cep-result{display:grid;gap:4px;padding:12px 14px;border:1px solid;border-radius:9px;font-size:15px}
+#root .request-cep-result.is-allowed{border-color:#b9d9c2;background:#f0f8f2;color:#245c37}
+#root .request-cep-result.is-blocked{border-color:#efc4bb;background:#fff4f1;color:#9b3528}
+#root .request-cep-result span{font-size:14px!important;line-height:1.45}
