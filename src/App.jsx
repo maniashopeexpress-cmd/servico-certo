@@ -2090,6 +2090,82 @@ async function deletePendingRequestPhotos(key) {
 }
 
 
+function ClientRequestsPortal({ onNewRequest, onSignOut }) {
+  const [requests, setRequests] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+
+  async function loadRequests() {
+    setLoading(true)
+    setError('')
+    try {
+      const { data: sessionData, error: sessionError } = await supabase.auth.getSession()
+      if (sessionError) throw sessionError
+      if (!sessionData.session?.user) throw new Error('Entre na sua conta para consultar seus pedidos.')
+      const { data, error: requestsError } = await supabase.rpc('client_list_own_service_requests')
+      if (requestsError) throw requestsError
+      setRequests(data || [])
+    } catch (err) {
+      setError(err.message || 'Não foi possível carregar seus pedidos.')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  useEffect(() => { loadRequests() }, [])
+
+  const statusLabels = {
+    pending_review: 'Em análise',
+    needs_changes: 'Ajustes solicitados',
+    open: 'Aprovado',
+    in_progress: 'Em andamento',
+    completed: 'Concluído',
+    cancelled: 'Cancelado',
+    rejected: 'Não aprovado',
+    archived: 'Arquivado',
+    reserved: 'Em atendimento'
+  }
+
+  return (
+    <section style={{maxWidth:1040,margin:'0 auto',padding:'44px 20px 100px',minHeight:'65vh'}}>
+      <span className="section-kicker">PORTAL DO CLIENTE</span>
+      <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:16,flexWrap:'wrap',margin:'10px 0 28px'}}>
+        <div><h1 style={{fontSize:'clamp(2rem,5vw,3rem)',margin:'0 0 8px'}}>Meus pedidos</h1><p style={{color:'#64748b',margin:0}}>Acompanhe suas solicitações e o andamento de cada uma.</p></div>
+        <div style={{display:'flex',gap:10,flexWrap:'wrap'}}>
+          <button className="access-primary" onClick={onNewRequest}>Solicitar serviço</button>
+          <button className="auth-cancel" onClick={onSignOut}>Sair</button>
+        </div>
+      </div>
+      {loading ? <p role="status">Carregando seus pedidos...</p> : error ? <div className="auth-message error" role="alert">{error}<button className="auth-cancel" onClick={loadRequests}>Tentar novamente</button></div> : requests.length === 0 ? (
+        <div style={{padding:28,border:'1px solid #e2e8f0',borderRadius:16,background:'#fff'}}>
+          <h2 style={{marginTop:0}}>Você ainda não tem pedidos.</h2>
+          <p style={{color:'#64748b'}}>Quando fizer uma solicitação, ela aparecerá aqui para você acompanhar.</p>
+          <button className="access-primary" onClick={onNewRequest}>Encontrar um serviço</button>
+        </div>
+      ) : (
+        <div style={{display:'grid',gap:14}}>
+          {requests.map(request => (
+            <article key={request.id} style={{padding:22,border:'1px solid #e2e8f0',borderRadius:16,background:'#fff'}}>
+              <div style={{display:'flex',justifyContent:'space-between',alignItems:'flex-start',gap:12,flexWrap:'wrap'}}>
+                <div><span className="section-kicker">{request.category_name || 'Solicitação'}</span><h2 style={{fontSize:20,margin:'8px 0'}}>{request.title}</h2></div>
+                <span style={{display:'inline-flex',padding:'7px 11px',borderRadius:99,background:request.status==='pending_review'?'#fff7e6':'#edf7f1',color:request.status==='pending_review'?'#8a5a00':'#216342',fontWeight:700,fontSize:13}}>{statusLabels[request.status] || 'Em acompanhamento'}</span>
+              </div>
+              {request.description && <p style={{color:'#475569',margin:'8px 0 14px'}}>{request.description}</p>}
+              <div style={{display:'flex',gap:16,flexWrap:'wrap',fontSize:13,color:'#64748b'}}>
+                <span>Protocolo #{request.id}</span>
+                {request.neighborhood_name && <span>{request.neighborhood_name}</span>}
+                <span>{request.created_at ? new Date(request.created_at).toLocaleDateString('pt-BR') : ''}</span>
+              </div>
+              {request.status==='pending_review' && <p style={{margin:'14px 0 0',fontSize:13,color:'#64748b'}}>Sua solicitação está sendo analisada pela equipe do Serviço Certo. Ela só será exibida aos profissionais depois da aprovação.</p>}
+            </article>
+          ))}
+        </div>
+      )}
+    </section>
+  )
+}
+
+
 function ClientPortalDemo() {
  const [page,setPage]=useState('inicio')
  const [role,setRole]=useState('cliente')
@@ -2368,7 +2444,9 @@ export default function App() {
     setRequestPhotos([])
     setRequestStep('complete')
     setRequestNotice('')
-    setRequestOpen(true)
+    setRequestOpen(false)
+    setCurrentPage('client-portal')
+    window.scrollTo(0, 0)
     window.history.replaceState({}, document.title, window.location.pathname + window.location.search)
     return completedDraft
   }
@@ -2412,6 +2490,26 @@ export default function App() {
     supabase.auth.getSession().then(({ data }) => checkAdmin(data.session))
     const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => { window.setTimeout(() => checkAdmin(session), 0) })
     return () => { alive = false; listener.subscription.unsubscribe() }
+  }, [])
+
+  useEffect(() => {
+    let active = true
+    const { data: listener } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event !== 'SIGNED_IN' || !session?.user || !active) return
+      window.setTimeout(async () => {
+        if (!active) return
+        const { data: adminAccess, error } = await supabase.rpc('is_current_user_admin')
+        if (!active || (!error && adminAccess === true)) return
+        const accountType = session.user.user_metadata?.account_type
+        if (accountType === 'client' || accountType === 'both') {
+          setAuthMode(null)
+          setPendingVerification(false)
+          setCurrentPage('client-portal')
+          window.scrollTo(0, 0)
+        }
+      }, 0)
+    })
+    return () => { active = false; listener.subscription.unsubscribe() }
   }, [])
 
   async function loadAdminRequests() {
@@ -2885,10 +2983,11 @@ export default function App() {
         setCurrentPage('admin')
         await loadAdminRequests()
         window.scrollTo(0, 0)
+      } else if (['client', 'both'].includes(data.user.user_metadata?.account_type) || (completedSignup && account === 'client')) {
+        setCurrentPage('client-portal')
+        window.scrollTo(0, 0)
       } else if (completedSignup) {
-        showMessage(account !== 'client'
-          ? 'Cadastro concluído! Seu perfil profissional foi enviado e ficará sujeito à ativação pela plataforma.'
-          : 'Cadastro concluído! Você já está conectado ao Serviço Certo.', 'success')
+        showMessage('Cadastro concluído! Seu perfil profissional foi enviado e ficará sujeito à ativação pela plataforma.', 'success')
       }
     } catch (error) {
       showMessage(`Não foi possível confirmar o código: ${error.message}`)
@@ -2954,7 +3053,7 @@ export default function App() {
       </header>
 
       <main>
-        {currentPage === 'client-demo' ? <ClientPortalDemo/> : currentPage === 'admin' ? <section className="admin-page" style={{maxWidth:1080,margin:'0 auto',padding:'56px 24px 100px',minHeight:'70vh'}}>
+        {currentPage === 'client-portal' ? <ClientRequestsPortal onNewRequest={() => {setCurrentPage('home');openServiceRequest('');window.scrollTo(0,0)}} onSignOut={async () => {await supabase.auth.signOut();setCurrentPage('home');setIsAdmin(false);window.scrollTo(0,0)}}/> : currentPage === 'client-demo' ? <ClientPortalDemo/> : currentPage === 'admin' ? <section className="admin-page" style={{maxWidth:1080,margin:'0 auto',padding:'56px 24px 100px',minHeight:'70vh'}}>
           <span className="section-kicker">PAINEL RESTRITO</span>
           <h1 style={{fontSize:'clamp(2rem, 5vw, 3.4rem)',margin:'12px 0'}}>Moderação de solicitações</h1>
           <p style={{color:'#64748b',marginBottom:24}}>Os pedidos ficam privados até sua aprovação. Aqui você controla o que será publicado para os profissionais.</p>
