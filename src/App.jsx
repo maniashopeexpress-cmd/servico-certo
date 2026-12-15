@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { supabase } from './supabase'
 
 // Mantém os links de autenticação no ambiente de teste atual.
-const AUTH_REDIRECT_URL = 'https://teste.servicocerto.tec.br/'
+const AUTH_REDIRECT_URL = typeof window !== 'undefined' ? window.location.origin + '/' : 'https://servico-certo-git-teste-cep-layout-2-2026-12-15-servico-certo.vercel.app/'
 
 const featuredSaoPauloNeighborhoods = [
   "Aclimação", "Água Branca", "Alto de Pinheiros", "Bela Vista", "Belém",
@@ -2085,7 +2085,277 @@ async function deletePendingRequestPhotos(key) {
 }
 
 
-function ClientRequestsPortal({ onNewRequest, onSwitchAccount, onSignOut }) {
+
+function ClientAccountSettings({ onBack }) {
+  const [details, setDetails] = useState(null);
+  const [fullName, setFullName] = useState('');
+  const [phone, setPhone] = useState('');
+  const [email, setEmail] = useState('');
+  const [postalCode, setPostalCode] = useState('');
+  const [city, setCity] = useState('São Paulo');
+  const [state, setState] = useState('SP');
+  const [street, setStreet] = useState('');
+  const [addressNumber, setAddressNumber] = useState('');
+  const [addressComplement, setAddressComplement] = useState('');
+  const [neighborhood, setNeighborhood] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [notice, setNotice] = useState('');
+  const [cepError, setCepError] = useState('');
+
+  useEffect(() => {
+    let active = true;
+    async function load() {
+      try {
+        const { data, error } = await supabase.rpc('client_get_own_details');
+        if (error) throw error;
+        const item = Array.isArray(data) ? data[0] : data;
+        if (!active) return;
+        setDetails(item || null);
+        setFullName(item?.full_name || '');
+        setPhone(item?.phone || '');
+        setEmail(item?.email || '');
+        setPostalCode(item?.postal_code || '');
+        setCity(item?.city || 'São Paulo');
+        setState(item?.state || 'SP');
+        setStreet(item?.street || '');
+        setAddressNumber(item?.address_number || '');
+        setAddressComplement(item?.address_complement || '');
+        setNeighborhood(item?.neighborhood || '');
+      } catch (error) {
+        if (active) setNotice(error.message || 'Não foi possível carregar seus dados.');
+      } finally {
+        if (active) setLoading(false);
+      }
+    }
+    load();
+    return () => { active = false; };
+  }, []);
+
+  async function lookupCep() {
+    const digits = postalCode.replace(/\D/g, '');
+    if (digits.length !== 8) { setCepError('Digite um CEP com 8 números.'); return; }
+    setCepError('');
+    try {
+      const response = await fetch('https://viacep.com.br/ws/' + digits + '/json/');
+      if (!response.ok) throw new Error('Não foi possível consultar o CEP agora.');
+      const result = await response.json();
+      if (result.erro) throw new Error('CEP não encontrado. Confira os números.');
+      if (String(result.localidade || '').localeCompare('São Paulo', 'pt-BR', { sensitivity: 'base' }) !== 0 || String(result.uf || '').toUpperCase() !== 'SP') {
+        throw new Error('O Serviço Certo atende, nesta fase, somente a cidade de São Paulo (capital).');
+      }
+      setCity('São Paulo');
+      setState('SP');
+      setStreet(result.logradouro || street);
+      setNeighborhood(result.bairro || neighborhood);
+      setNotice('CEP validado. Confira o endereço e complete o número.');
+    } catch (error) {
+      setCepError(error.message || 'Não foi possível validar o CEP.');
+    }
+  }
+
+  async function save(event) {
+    event.preventDefault();
+    setSaving(true);
+    setNotice('');
+    try {
+      const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+      if (sessionError) throw sessionError;
+      if (!sessionData.session?.user) throw new Error('Sua sessão expirou. Entre novamente.');
+      const { error } = await supabase.rpc('client_update_own_details', {
+        p_full_name: fullName.trim(),
+        p_phone: phone.trim(),
+        p_postal_code: postalCode.replace(/\D/g, ''),
+        p_city: city,
+        p_state: state,
+        p_street: street.trim(),
+        p_address_number: addressNumber.trim(),
+        p_address_complement: addressComplement.trim() || null,
+        p_neighborhood: neighborhood.trim() || null,
+      });
+      if (error) throw error;
+      let emailNotice = '';
+      if (email.trim().toLowerCase() !== (details?.email || '').toLowerCase()) {
+        const { error: emailError } = await supabase.auth.updateUser({ email: email.trim() });
+        if (emailError) throw new Error('Seus dados foram salvos, mas não foi possível solicitar a alteração do e-mail: ' + emailError.message);
+        emailNotice = ' Enviamos uma confirmação para o novo e-mail. Ele só será alterado após a confirmação.';
+      }
+      setDetails(current => ({ ...current, full_name: fullName.trim(), phone: phone.trim(), postal_code: postalCode.replace(/\D/g, ''), city, state, street: street.trim(), address_number: addressNumber.trim(), address_complement: addressComplement.trim(), neighborhood: neighborhood.trim() }));
+      setNotice('Seus dados foram atualizados.' + emailNotice);
+    } catch (error) {
+      setNotice(error.message || 'Não foi possível salvar seus dados.');
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return <section style={{maxWidth:760,margin:'0 auto',padding:'40px 20px 100px',minHeight:'65vh'}}>
+    <button className="auth-cancel" type="button" onClick={onBack}>← Voltar aos meus pedidos</button>
+    <span className="section-kicker" style={{display:'block',marginTop:22}}>PORTAL DO CLIENTE</span>
+    <h1 style={{fontSize:'clamp(2rem,5vw,3rem)',margin:'8px 0'}}>Meus dados</h1>
+    <p style={{color:'#64748b'}}>Mantenha seu contato e endereço atualizados. Seu endereço completo fica privado e não é exibido aos profissionais.</p>
+    {loading ? <p role="status">Carregando seus dados...</p> : <form className="request-form" onSubmit={save}>
+      <label>Nome completo<input value={fullName} onChange={e=>setFullName(e.target.value)} autoComplete="name" required/></label>
+      <label>Celular / WhatsApp<input value={phone} onChange={e=>setPhone(e.target.value)} autoComplete="tel" inputMode="tel" required/></label>
+      <label>E-mail<input type="email" value={email} onChange={e=>setEmail(e.target.value)} autoComplete="email" required/></label>
+      <div style={{borderTop:'1px solid #e2e8f0',paddingTop:18,marginTop:8}}>
+        <h2 style={{fontSize:19,margin:'0 0 6px'}}>Endereço</h2>
+        <p style={{fontSize:13,color:'#64748b',margin:'0 0 14px'}}>Informe seu CEP para preencher o endereço automaticamente.</p>
+      </div>
+      <label>CEP<input value={postalCode} onChange={e=>setPostalCode(e.target.value.replace(/\D/g,'').slice(0,8).replace(/(\d{5})(\d)/,'$1-$2'))} placeholder="00000-000" inputMode="numeric" maxLength={9} onBlur={()=>{if(postalCode.replace(/\D/g,'').length===8) lookupCep()}} required/></label>
+      <button type="button" className="auth-cancel" onClick={lookupCep}>Consultar CEP</button>
+      {cepError && <small role="alert" style={{color:'#b91c1c'}}>{cepError}</small>}
+      <label>Rua / avenida<input value={street} onChange={e=>setStreet(e.target.value)} autoComplete="street-address" required/></label>
+      <div className="request-two-cols">
+        <label>Número<input value={addressNumber} onChange={e=>setAddressNumber(e.target.value)} required/></label>
+        <label>Complemento (opcional)<input value={addressComplement} onChange={e=>setAddressComplement(e.target.value)}/></label>
+      </div>
+      <label>Bairro<input value={neighborhood} onChange={e=>setNeighborhood(e.target.value)}/></label>
+      {notice && <div className="request-notice" role="status">{notice}</div>}
+      <button className="request-submit" type="submit" disabled={saving}>{saving?'Salvando...':'Salvar meus dados'}</button>
+    </form>}
+  </section>;
+}
+
+function ClientRequestForm({ services, onBack, onEditDetails, onDone }) {
+  const [details, setDetails] = useState(null);
+  const [categoryId, setCategoryId] = useState('');
+  const [category, setCategory] = useState('');
+  const [selectedServices, setSelectedServices] = useState([]);
+  const [description, setDescription] = useState('');
+  const [photos, setPhotos] = useState([]);
+  const [loadingDetails, setLoadingDetails] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState('');
+
+  useEffect(() => {
+    let active = true;
+    supabase.rpc('client_get_own_details').then(({data,error}) => {
+      if (!active) return;
+      if (error) setNotice(error.message || 'Não foi possível carregar seu cadastro.');
+      else setDetails(Array.isArray(data) ? data[0] : data);
+      setLoadingDetails(false);
+    });
+    return () => { active = false; };
+  }, []);
+
+  const availableServices = (services || []).filter(item => item.active && item.dbAvailable);
+  const profileComplete = Boolean(details?.full_name && details?.email && details?.phone && details?.postal_code && details?.street && details?.address_number);
+
+  function selectCategory(value) {
+    const selected = availableServices.find(item => String(item.id) === String(value));
+    setCategoryId(value);
+    setCategory(selected?.name || '');
+    setSelectedServices([]);
+  }
+
+  function selectPhotos(event) {
+    const chosen = Array.from(event.target.files || []);
+    if (chosen.length + photos.length > 5) { setNotice('Você pode anexar no máximo 5 fotos.'); event.target.value=''; return; }
+    const invalid = chosen.find(file => !getRequestPhotoMimeType(file) || file.size > 5*1024*1024);
+    if (invalid) { setNotice('Cada foto deve ser JPG, PNG, WebP ou HEIC/HEIF de até 5 MB.'); event.target.value=''; return; }
+    setPhotos(current => [...current, ...chosen]);
+    setNotice('');
+    event.target.value='';
+  }
+
+  async function submit(event) {
+    event.preventDefault();
+    setNotice('');
+    if (!profileComplete) { setNotice('Antes de solicitar um serviço, complete seus dados e endereço em “Meus dados”.'); return; }
+    if (!categoryId || !category) { setNotice('Selecione a profissão ou especialidade.'); return; }
+    if (!description.trim() || description.trim().length < 3) { setNotice('Descreva o serviço que precisa.'); return; }
+    const optionIds = getRequestServiceOptionIds(category, selectedServices);
+    if (!optionIds.length) { setNotice('Selecione ao menos um tipo de serviço específico.'); return; }
+    setBusy(true);
+    const submissionKey = window.crypto?.randomUUID ? window.crypto.randomUUID() : String(Date.now()) + '-' + Math.random().toString(16).slice(2);
+    const uploadedPaths = [];
+    try {
+      const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+      if (sessionError) throw sessionError;
+      const user = sessionData.session?.user;
+      if (!user?.id || !user.email) throw new Error('Sua sessão expirou. Entre novamente para continuar.');
+      const { data: currentData, error: currentError } = await supabase.rpc('client_get_own_details');
+      if (currentError) throw currentError;
+      const current = Array.isArray(currentData) ? currentData[0] : currentData;
+      if (!current?.postal_code || !current?.street || !current?.address_number) throw new Error('Complete seu endereço em “Meus dados” antes de solicitar.');
+      const title = category + ' — ' + (current.neighborhood || 'São Paulo');
+      const { error: intakeError } = await supabase.rpc('create_pending_service_request', {
+        p_submission_key: submissionKey,
+        p_category_id: Number(categoryId),
+        p_neighborhood_id: null,
+        p_postal_code: current.postal_code,
+        p_city: current.city || 'São Paulo',
+        p_state: current.state || 'SP',
+        p_title: title,
+        p_description: description.trim(),
+        p_client_name: current.full_name,
+        p_client_email: user.email,
+        p_client_phone: current.phone,
+        p_service_option_ids: optionIds,
+      });
+      if (intakeError) throw intakeError;
+      for (let index=0; index<photos.length; index+=1) {
+        const file = photos[index];
+        const mime = getRequestPhotoMimeType(file);
+        const safeName = file.name.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-zA-Z0-9._-]/g,'-').slice(-80);
+        const path = user.id + '/' + submissionKey + '/' + index + '-' + safeName;
+        const { error: uploadError } = await supabase.storage.from('service-request-photos').upload(path,file,{upsert:true,contentType:mime});
+        if (uploadError) throw new Error('Não foi possível anexar ' + file.name + ': ' + uploadError.message);
+        uploadedPaths.push(path);
+      }
+      const { data: requestId, error: createError } = await supabase.rpc('create_service_request', {
+        p_submission_key: submissionKey,
+        p_category_id: Number(categoryId),
+        p_neighborhood_id: null,
+        p_title: title,
+        p_description: description.trim(),
+        p_client_name: current.full_name,
+        p_client_phone: current.phone,
+        p_photo_paths: uploadedPaths,
+        p_service_option_ids: optionIds,
+      });
+      if (createError) throw createError;
+      if (!requestId) throw new Error('O banco não confirmou a gravação do pedido.');
+      onDone?.();
+    } catch (error) {
+      if (uploadedPaths.length) {
+        await supabase.storage.from('service-request-photos').remove(uploadedPaths).catch(()=>{});
+      }
+      setNotice(error.message || 'Não foi possível enviar sua solicitação.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return <section style={{maxWidth:820,margin:'0 auto',padding:'40px 20px 100px',minHeight:'65vh'}}>
+    <button className="auth-cancel" type="button" onClick={onBack}>← Voltar aos meus pedidos</button>
+    <span className="section-kicker" style={{display:'block',marginTop:22}}>PORTAL DO CLIENTE</span>
+    <h1 style={{fontSize:'clamp(2rem,5vw,3rem)',margin:'8px 0'}}>Solicitar serviço</h1>
+    <p style={{color:'#64748b'}}>Escolha a especialidade, indique o tipo de serviço e conte o que precisa. Seus dados de contato serão usados a partir do cadastro.</p>
+    {loadingDetails ? <p role="status">Carregando seu cadastro...</p> : !profileComplete ? <div style={{padding:22,border:'1px solid #e2e8f0',borderRadius:16}}>
+      <h2 style={{marginTop:0,fontSize:20}}>Complete seus dados para continuar</h2>
+      <p style={{color:'#64748b'}}>Precisamos do seu telefone e endereço com CEP para registrar a solicitação. Essas informações não precisam ser digitadas novamente em cada pedido.</p>
+      <button className="access-primary" type="button" onClick={onEditDetails}>Completar meus dados</button>
+    </div> : <form className="request-form" onSubmit={submit}>
+      <label>Profissão / especialidade<select value={categoryId} onChange={e=>selectCategory(e.target.value)} required><option value="">Selecione uma categoria</option>{availableServices.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
+      {category && <div className="category-service-catalog"><h4>Tipo de serviço</h4><p>Selecione o que você precisa.</p><ServiceOptionsPicker category={category} value={selectedServices} onChange={setSelectedServices} idPrefix="client-auth-service"/></div>}
+      <label>Descreva o serviço<textarea value={description} onChange={e=>setDescription(e.target.value)} placeholder="Conte o que precisa ser feito" rows="4" maxLength="1200" required/></label>
+      <div className="request-upload">
+        <b>Fotos do serviço <small>(opcional)</small></b>
+        <small>Até 5 imagens, com no máximo 5 MB cada. JPG, PNG, WebP e HEIC/HEIF.</small>
+        <button type="button" onClick={()=>document.getElementById('client-auth-request-photos')?.click()}>Adicionar fotos</button>
+        <input id="client-auth-request-photos" type="file" accept="image/*" multiple style={{display:'none'}} onChange={selectPhotos}/>
+        {photos.length>0 && <small>{photos.length} foto(s): {photos.map(file=>file.name).join(', ')}</small>}
+        {photos.length>0 && <button type="button" className="auth-cancel" onClick={()=>setPhotos([])}>Remover fotos</button>}
+      </div>
+      {notice && <div className="request-notice" role="status">{notice}</div>}
+      <button className="request-submit" type="submit" disabled={busy}>{busy?'Enviando solicitação...':'Enviar solicitação'}</button>
+    </form>}
+  </section>;
+}
+
+function ClientRequestsPortal({ onNewRequest, onEditDetails, onSwitchAccount, onSignOut }) {
   const [requests, setRequests] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -2128,6 +2398,7 @@ function ClientRequestsPortal({ onNewRequest, onSwitchAccount, onSignOut }) {
         <div><h1 style={{fontSize:'clamp(2rem,5vw,3rem)',margin:'0 0 8px'}}>Meus pedidos</h1><p style={{color:'#64748b',margin:0}}>Acompanhe suas solicitações e o andamento de cada uma.</p></div>
         <div style={{display:'flex',gap:10,flexWrap:'wrap'}}>
           <button className="access-primary" onClick={onNewRequest}>Solicitar serviço</button>
+          <button className="auth-cancel" onClick={onEditDetails}>Meus dados</button>
           <button className="auth-cancel" onClick={onSwitchAccount}>Trocar de conta</button>
           <button className="auth-cancel" onClick={onSignOut}>Sair</button>
         </div>
@@ -3232,7 +3503,7 @@ export default function App() {
       </header>}
 
       <main>
-        {currentPage === 'auth-return' ? <section role="status" aria-live="polite" style={{minHeight:'75vh',display:'grid',placeContent:'center',textAlign:'center',padding:24,color:'#334155'}}><div style={{width:34,height:34,border:'3px solid #e2e8f0',borderTopColor:'#2563eb',borderRadius:'50%',margin:'0 auto 18px',animation:'sc-auth-spin .8s linear infinite'}}/><h1 style={{fontSize:22,margin:'0 0 8px'}}>Confirmando seu acesso</h1><p style={{margin:0,color:'#64748b'}}>Estamos abrindo seus pedidos com segurança...</p><style>{'@keyframes sc-auth-spin{to{transform:rotate(360deg)}}'}</style></section> : currentPage === 'client-portal' ? <ClientRequestsPortal onNewRequest={() => {setCurrentPage('home');openServiceRequest('');window.scrollTo(0,0)}} onSwitchAccount={async () => {await supabase.auth.signOut();setEmail('');setIsAdmin(false);setCurrentPage('home');openAuth('login','client',null);window.scrollTo(0,0)}} onSignOut={async () => {await supabase.auth.signOut();setEmail('');setCurrentPage('home');setIsAdmin(false);window.scrollTo(0,0)}}/> : currentPage === 'client-demo' ? <ClientPortalDemo/> : currentPage === 'admin' ? <section className="admin-page" style={{maxWidth:1080,margin:'0 auto',padding:'56px 24px 100px',minHeight:'70vh'}}>
+        {currentPage === 'auth-return' ? <section role="status" aria-live="polite" style={{minHeight:'75vh',display:'grid',placeContent:'center',textAlign:'center',padding:24,color:'#334155'}}><div style={{width:34,height:34,border:'3px solid #e2e8f0',borderTopColor:'#2563eb',borderRadius:'50%',margin:'0 auto 18px',animation:'sc-auth-spin .8s linear infinite'}}/><h1 style={{fontSize:22,margin:'0 0 8px'}}>Confirmando seu acesso</h1><p style={{margin:0,color:'#64748b'}}>Estamos abrindo seus pedidos com segurança...</p><style>{'@keyframes sc-auth-spin{to{transform:rotate(360deg)}}'}</style></section> : currentPage === 'client-portal' ? <ClientRequestsPortal onNewRequest={() => {setCurrentPage('client-request');window.scrollTo(0,0)}} onEditDetails={() => {setCurrentPage('client-details');window.scrollTo(0,0)}} onSwitchAccount={async () => {await supabase.auth.signOut();setEmail('');setIsAdmin(false);setCurrentPage('home');openAuth('login','client',null);window.scrollTo(0,0)}} onSignOut={async () => {await supabase.auth.signOut();setEmail('');setCurrentPage('home');setIsAdmin(false);window.scrollTo(0,0)}}/> : currentPage === 'client-request' ? <ClientRequestForm services={services} onBack={() => setCurrentPage('client-portal')} onEditDetails={() => setCurrentPage('client-details')} onDone={() => {setCurrentPage('client-portal');window.scrollTo(0,0)}}/> : currentPage === 'client-details' ? <ClientAccountSettings onBack={() => setCurrentPage('client-portal')}/> : currentPage === 'client-demo' ? <ClientPortalDemo/> : currentPage === 'admin' ? <section className="admin-page" style={{maxWidth:1080,margin:'0 auto',padding:'56px 24px 100px',minHeight:'70vh'}}>
           <span className="section-kicker">PAINEL RESTRITO</span>
           <h1 style={{fontSize:'clamp(2rem, 5vw, 3.4rem)',margin:'12px 0'}}>Moderação de solicitações</h1>
           <p style={{color:'#64748b',marginBottom:24}}>Os pedidos ficam privados até sua aprovação. Aqui você controla o que será publicado para os profissionais.</p>
