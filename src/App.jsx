@@ -2824,6 +2824,12 @@ export default function App() {
       createdAt: new Date().toISOString(),
     }
     try {
+      const { data: sessionData, error: sessionError } = await supabase.auth.getSession()
+      if (sessionError) throw sessionError
+      const activeUser = sessionData.session?.user
+      if (activeUser?.email && activeUser.email.toLowerCase() !== draft.email.toLowerCase()) {
+        throw new Error('Você já está conectado com outro e-mail. Saia da conta ou use o e-mail cadastrado nela.')
+      }
       await savePendingRequestPhotos(draft.submissionKey, requestPhotos)
       localStorage.setItem('servico-certo-pending-request', JSON.stringify(draft))
       const { error: intakeError } = await supabase.rpc('create_pending_service_request', {
@@ -2838,27 +2844,38 @@ export default function App() {
         p_service_option_ids: draft.serviceOptionIds,
       })
       if (intakeError) throw intakeError
-      const { error } = await supabase.auth.signInWithOtp({
-        email: draft.email,
-        options: {
-          shouldCreateUser: true,
-          emailRedirectTo: `${window.location.origin}/`,
-          data: {
-            full_name: draft.name,
-            phone: draft.phone.replace(/\D/g, ''),
-            account_type: 'client',
-            neighborhood_id: String(draft.neighborhood_id),
-            neighborhood: draft.location,
-            terms_accepted_at: draft.termsAcceptedAt,
-            terms_version: draft.termsVersion,
-          },
+      if (activeUser) {
+        await persistPendingServiceRequest(activeUser, draft)
+        return
+      }
+      const authOptions = {
+        emailRedirectTo: `${window.location.origin}/`,
+        data: {
+          full_name: draft.name,
+          phone: draft.phone.replace(/\D/g, ''),
+          account_type: 'client',
+          neighborhood_id: String(draft.neighborhood_id),
+          neighborhood: draft.location,
+          terms_accepted_at: draft.termsAcceptedAt,
+          terms_version: draft.termsVersion,
         },
+      }
+      let { error: authError } = await supabase.auth.signInWithOtp({
+        email: draft.email,
+        options: { ...authOptions, shouldCreateUser: true },
       })
-      if (error) throw error
+      if (authError && /already registered|already exists/i.test(authError.message || '')) {
+        const retry = await supabase.auth.signInWithOtp({
+          email: draft.email,
+          options: { shouldCreateUser: false, emailRedirectTo: authOptions.emailRedirectTo },
+        })
+        authError = retry.error
+      }
+      if (authError) throw authError
       setRequestStep('verify')
-      setRequestNotice('Enviamos um código para seu e-mail. Confira também a caixa de spam.')
+      setRequestNotice('Enviamos um link de acesso para seu e-mail. Abra a mensagem e toque em “Confirmar e acessar meus pedidos”.')
     } catch (error) {
-      setRequestNotice('Não foi possível enviar o código: ' + error.message)
+      setRequestNotice('Não foi possível continuar sua solicitação: ' + error.message)
     } finally {
       setRequestBusy(false)
     }
@@ -3021,13 +3038,12 @@ export default function App() {
     try {
       const { error } = await supabase.auth.signInWithOtp({
         email: email.trim(),
-        options: { shouldCreateUser: false },
+        options: { shouldCreateUser: false, emailRedirectTo: `${window.location.origin}/` },
       })
       if (error) throw error
-      setPendingVerification(true)
+      setPendingVerification(false)
       setPendingOtpPurpose('login')
-      setOtp('')
-      showMessage(`Enviamos um código de acesso para ${email.trim()}. Digite os 8 números para entrar.`, 'success')
+      showMessage(`Enviamos um link de acesso para ${email.trim()}. Abra o e-mail e toque em “Entrar no Serviço Certo”.`, 'success')
     } catch (error) {
       showMessage(`Não foi possível enviar o código. Confira o e-mail informado e tente novamente: ${error.message}`)
     } finally {
@@ -3048,7 +3064,6 @@ export default function App() {
         <div className="header-actions">
           {isAdmin && <button className="nav-link" onClick={() => { setCurrentPage('admin'); loadAdminRequests(); window.scrollTo(0,0) }}>Administração</button>}
           <button className="clean-client-login" onClick={() => openAuth('login','client',null)}>Entrar</button>
-          <button className="clean-pro-login" onClick={() => {setCurrentPage('professional');window.scrollTo(0,0)}}>Sou profissional</button>
         </div>
       </header>
 
@@ -3165,13 +3180,10 @@ export default function App() {
               </form>
             </>}
             {requestStep === 'verify' && <div className="request-confirm">
-              <span className="request-confirm-icon"><Icon name="chat" size={28}/></span><span className="section-kicker">SÓ MAIS UM PASSO</span>
-              <h2>Confira seu e-mail.</h2><p>Enviamos um código para <b>{requestEmail}</b>. Digite-o abaixo para confirmar seu acesso.</p>
-              <form className="request-form" noValidate onSubmit={verifyServiceRequest}>
-                <label>Código de verificação<input type="text" value={requestCode} onChange={e => setRequestCode(e.target.value.replace(/\D/g,'').slice(0,8))} placeholder="Código recebido por e-mail" inputMode="text" autoComplete="off" autoCapitalize="off" spellCheck={false} maxLength={8} required/></label>
-                {requestNotice && <div className="request-notice" role="status">{requestNotice}</div>}
-                <button className="request-submit" type="submit" disabled={requestBusy}>{requestBusy ? 'Confirmando...' : 'Confirmar e acessar'} <Icon name="arrow" size={18}/></button>
-              </form>
+              <span className="request-confirm-icon"><Icon name="mail" size={28}/></span><span className="section-kicker">CONFIRME SEU ACESSO</span>
+              <h2>Confira seu e-mail.</h2><p>Enviamos um link para <b>{requestEmail}</b>. Abra a mensagem e toque no botão para confirmar seu acesso. Você voltará automaticamente ao portal, com seus pedidos anteriores e esta solicitação.</p>
+              {requestNotice && <div className="request-notice" role="status">{requestNotice}</div>}
+              <p className="request-final-note">Se não encontrar a mensagem, confira também a caixa de spam. O link é de uso único e não cria uma nova senha.</p>
             </div>}
             {requestStep === 'complete' && <div className="request-confirm">
               <span className="request-confirm-icon"><Icon name="check" size={28}/></span><span className="section-kicker">E-MAIL CONFIRMADO</span>
@@ -3232,7 +3244,7 @@ export default function App() {
             <div className="auth-modal" role="dialog" aria-modal="true" aria-label={authMode === 'signup' ? 'Cadastro no Serviço Certo' : 'Entrar no Serviço Certo'} onClick={e => e.stopPropagation()}>
               <button className="auth-modal-close" aria-label="Fechar" onClick={() => {setAuthMode(null);setMessage('');setMessageType('')}}>×</button>
               <div className="auth-panel">
-              <div className="auth-panel-heading"><span className="section-kicker">{authMode === 'signup' ? 'NOVO CADASTRO' : 'BEM-VINDO DE VOLTA'}</span><h3>{authMode === 'signup' ? 'Crie seu acesso.' : 'Entre na sua conta.'}</h3><p>{authMode === 'signup' ? 'Seus dados ficam protegidos e sua conta é única.' : 'Informe seu e-mail e receba um código para entrar, sem precisar de senha.'}</p></div>
+              <div className="auth-panel-heading"><span className="section-kicker">{authMode === 'signup' ? 'NOVO CADASTRO' : 'BEM-VINDO DE VOLTA'}</span><h3>{authMode === 'signup' ? 'Crie seu acesso.' : 'Entre na sua conta.'}</h3><p>{authMode === 'signup' ? 'Seus dados ficam protegidos e sua conta é única.' : 'Informe seu e-mail e receba um link seguro para entrar, sem senha.'}</p></div>
               {pendingVerification ? <form className="auth-form" onSubmit={handleVerifyOtp}>
                 <div className="form-subtitle">{pendingOtpPurpose === 'signup' ? 'CONFIRME SEU E-MAIL' : 'CÓDIGO DE ACESSO'}</div>
                 <p className="form-help">Enviamos um código de 8 dígitos para <b>{email}</b>. Confira também a caixa de spam.</p>
