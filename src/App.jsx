@@ -2278,7 +2278,22 @@ export default function App() {
   const [selectedCategory, setSelectedCategory] = useState(null)
   const [categoryMenuOpen, setCategoryMenuOpen] = useState(false)
   const [experienceMenuOpen, setExperienceMenuOpen] = useState(false)
-  const [currentPage, setCurrentPage] = useState('home')
+  const [currentPage, setCurrentPage] = useState(() => {
+    try {
+      const savedPage = sessionStorage.getItem('servico-certo-current-page')
+      return savedPage || 'home'
+    } catch {
+      return 'home'
+    }
+  })
+
+  useEffect(() => {
+    try {
+      sessionStorage.setItem('servico-certo-current-page', currentPage)
+    } catch (error) {
+      console.warn('Não foi possível preservar a tela atual nesta sessão:', error)
+    }
+  }, [currentPage])
   const [isAdmin, setIsAdmin] = useState(false)
   const [adminRequests, setAdminRequests] = useState([])
   const [selectedAdminRequestIds, setSelectedAdminRequestIds] = useState([])
@@ -2459,23 +2474,34 @@ export default function App() {
       try {
         if (!active || !session?.user) return
         const rawDraft = localStorage.getItem('servico-certo-pending-request')
-        if (!rawDraft) {
-          const accountType = session.user.user_metadata?.account_type
-          if (accountType === 'client' || accountType === 'both') {
-            const { error: claimError } = await supabase.rpc('claim_my_pending_service_requests')
-            if (claimError) throw claimError
-            if (active) {
-              setAuthMode(null)
-              setPendingVerification(false)
-              setCurrentPage('client-portal')
-              window.scrollTo(0, 0)
-            }
+        if (rawDraft) {
+          let draft = null
+          try { draft = JSON.parse(rawDraft) } catch (parseError) {
+            console.warn('Rascunho local inválido; tentando recuperar a solicitação pelo e-mail confirmado.')
           }
-          return
+          if (draft?.email?.toLowerCase() === session.user.email?.toLowerCase()) {
+            await persistPendingServiceRequest(session.user, draft)
+            return
+          }
         }
-        const draft = JSON.parse(rawDraft)
-        if (draft.email?.toLowerCase() !== session.user.email?.toLowerCase()) return
-        await persistPendingServiceRequest(session.user, draft)
+
+        // O pedido pode estar no intake privado mesmo quando existe um rascunho
+        // local antigo ou de outro e-mail. A RPC valida o perfil no banco.
+        const { error: claimError } = await supabase.rpc('claim_my_pending_service_requests')
+        if (claimError) throw claimError
+        const { data: profile, error: profileError } = await supabase
+          .from('profiles')
+          .select('account_type')
+          .eq('id', session.user.id)
+          .maybeSingle()
+        if (profileError) throw profileError
+        const accountType = profile?.account_type || session.user.user_metadata?.account_type
+        if (active && (accountType === 'client' || accountType === 'both')) {
+          setAuthMode(null)
+          setPendingVerification(false)
+          setCurrentPage('client-portal')
+          window.scrollTo(0, 0)
+        }
       } catch (error) {
         console.error('Não foi possível concluir a solicitação após autenticação:', error)
         if (active) {
