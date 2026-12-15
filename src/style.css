@@ -1677,3 +1677,34 @@ html,body,.app-shell{background:#fff;color:#252a2b;color-scheme:light}
 #root .request-cep-result.is-allowed{border-color:#b9d9c2;background:#f0f8f2;color:#245c37}
 #root .request-cep-result.is-blocked{border-color:#efc4bb;background:#fff4f1;color:#9b3528}
 #root .request-cep-result span{font-size:14px!important;line-height:1.45}
+
+
+/* Portal autenticado: preservar o layout horizontal dos cards de subcategorias,
+   sem deixar os estilos genéricos do formulário empilharem checkbox e texto. */
+.client-auth-request-form .service-option-check{
+  display:flex;
+  flex-direction:row;
+  align-items:flex-start;
+  gap:9px;
+  width:auto;
+  min-height:0;
+  font-size:14px;
+  line-height:1.35;
+}
+.client-auth-request-form .service-option-check>span{
+  display:inline;
+  margin:0;
+  color:inherit;
+  font-size:14px;
+  line-height:1.35;
+  font-weight:400;
+}
+.client-auth-request-form .service-option-check input{
+  flex:0 0 17px;
+  width:17px;
+  min-width:17px;
+  min-height:17px;
+  height:17px;
+  margin:1px 0 0;
+  padding:0;
+}
