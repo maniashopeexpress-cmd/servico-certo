@@ -2296,6 +2296,7 @@ export default function App() {
   const [confirmPassword, setConfirmPassword] = useState('')
   const [pendingVerification, setPendingVerification] = useState(false)
   const [pendingOtpPurpose, setPendingOtpPurpose] = useState('login')
+  const [showOtpEntry, setShowOtpEntry] = useState(false)
   const [otp, setOtp] = useState('')
   const [birthDate, setBirthDate] = useState('')
   const [cpf, setCpf] = useState('')
@@ -3046,8 +3047,9 @@ export default function App() {
       if (error) throw error
       setPendingVerification(true)
       setPendingOtpPurpose('login')
+      setShowOtpEntry(false)
       setOtp('')
-      showMessage(`Enviamos a confirmação para ${email.trim()}. Se receber um link, toque nele para entrar; se receber um código, digite-o abaixo.`, 'success')
+      showMessage(`Enviamos um link de acesso para ${email.trim()}. Abra seu e-mail e toque no link para entrar.`, 'success')
     } catch (error) {
       showMessage(`Não foi possível enviar o código. Confira o e-mail informado e tente novamente: ${error.message}`)
     } finally {
@@ -3253,13 +3255,17 @@ export default function App() {
               <button className="auth-modal-close" aria-label="Fechar" onClick={() => {setAuthMode(null);setMessage('');setMessageType('')}}>×</button>
               <div className="auth-panel">
               <div className="auth-panel-heading"><span className="section-kicker">{authMode === 'signup' ? 'NOVO CADASTRO' : 'BEM-VINDO DE VOLTA'}</span><h3>{authMode === 'signup' ? 'Crie seu acesso.' : 'Entre na sua conta.'}</h3><p>{authMode === 'signup' ? 'Seus dados ficam protegidos e sua conta é única.' : 'Informe seu e-mail e receba um link seguro para entrar, sem senha.'}</p></div>
-              {pendingVerification ? <form className="auth-form" onSubmit={handleVerifyOtp}>
-                <div className="form-subtitle">{pendingOtpPurpose === 'signup' ? 'CONFIRME SEU E-MAIL' : 'CÓDIGO DE ACESSO'}</div>
-                <p className="form-help">Enviamos um código de 8 dígitos para <b>{email}</b>. Confira também a caixa de spam.</p>
-                <label>Código de verificação<input type="text" value={otp} onChange={e => setOtp(e.target.value.replace(/\D/g, '').slice(0, 8))} placeholder="00000000" inputMode="numeric" autoComplete="one-time-code" maxLength={8} required/></label><button type="button" className="auth-cancel" onClick={async () => { try { await navigator.clipboard.writeText(otp); showMessage('Código copiado.', 'success') } catch { showMessage('Não foi possível copiar. Selecione o código e copie manualmente.') } }} disabled={otp.length !== 8}>Copiar código digitado</button>
-                <button className="access-primary" type="submit" disabled={loading}>{loading ? 'Verificando...' : pendingOtpPurpose === 'signup' ? 'Confirmar cadastro' : 'Entrar com código'} <Icon name="arrow" size={18}/></button>
-                <button type="button" className="auth-cancel" onClick={handleResendOtp} disabled={loading}>{loading ? 'Aguarde...' : 'Reenviar código'}</button>
-              </form> : <form className="auth-form" onSubmit={authMode === 'signup' && (account === 'professional' || account === 'both') ? handleProfessionalSignupStep : authMode === 'signup' ? handleSignup : handleLogin}>
+              {pendingVerification ? <div className="auth-form">
+                <div className="form-subtitle">{pendingOtpPurpose === 'signup' ? 'CONFIRME SEU E-MAIL' : 'LINK DE ACESSO ENVIADO'}</div>
+                <p className="form-help">Enviamos um link seguro para <b>{email}</b>. Abra sua caixa de entrada e toque em “Confirmar e acessar meus pedidos”. Confira também o spam.</p>
+                <button type="button" className="access-primary" onClick={handleResendOtp} disabled={loading}>{loading ? 'Enviando...' : 'Reenviar link de acesso'} <Icon name="arrow" size={18}/></button>
+                <button type="button" className="auth-cancel" onClick={() => setShowOtpEntry(value => !value)}>{showOtpEntry ? 'Ocultar opção de código' : 'Prefiro entrar com código'}</button>
+                {showOtpEntry && <form className="auth-form" onSubmit={handleVerifyOtp}>
+                  <p className="form-help">Se preferir, digite o código de 8 dígitos enviado por e-mail.</p>
+                  <label>Código de verificação<input type="text" value={otp} onChange={e => setOtp(e.target.value.replace(/\D/g, '').slice(0, 8))} placeholder="00000000" inputMode="numeric" autoComplete="one-time-code" maxLength={8} required/></label>
+                  <button className="access-primary" type="submit" disabled={loading}>{loading ? 'Verificando...' : pendingOtpPurpose === 'signup' ? 'Confirmar cadastro' : 'Entrar com código'} <Icon name="arrow" size={18}/></button>
+                </form>}
+              </div> : <form className="auth-form" onSubmit={authMode === 'signup' && (account === 'professional' || account === 'both') ? handleProfessionalSignupStep : authMode === 'signup' ? handleSignup : handleLogin}>
                 {authMode === 'signup' && (account === 'professional' || account === 'both') && <>
                   {professionalSignupStep === 0 && <div className="professional-signup-invite" style={{padding:'14px 16px',marginBottom:16,border:'1px solid #cfe8dc',borderRadius:12,background:'#f2faf6',color:'#204b38'}}><strong style={{display:'block',fontSize:16,marginBottom:5}}>Cansado de pagar caro por clientes?</strong><span>Também somos profissionais. Sabemos dos desafios de quem trabalha por conta própria.</span><strong style={{display:'block',marginTop:7}}>Preços justos. Oportunidades reais.</strong><small style={{display:'block',marginTop:7,color:'#28734f'}}>Desbloqueios grátis durante os testes. Cresça com a gente!</small></div>}
                   <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:12,margin:'4px 0 16px'}}><span className="form-subtitle">ETAPA {professionalSignupStep + 1} DE 7</span><span style={{fontSize:12,color:'#64748b'}}>{['Celular','Seu nome','E-mail','Perfil profissional','Dados pessoais','Endereço','Confirmação'][professionalSignupStep]}</span></div>
