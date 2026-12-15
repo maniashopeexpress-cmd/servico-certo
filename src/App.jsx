@@ -2828,7 +2828,6 @@ export default function App() {
       const result = { city, state, neighborhood: String(data.bairro || '').trim(), allowed: true }
       setRequestCepResult(result)
       setRequestAddress(result.neighborhood)
-      setRequestNotice('CEP validado para São Paulo (capital). Este é um ambiente de teste: nenhuma solicitação será enviada.')
     } catch (error) {
       setRequestCepError(error.message || 'Não foi possível validar o CEP.')
     } finally {
@@ -3285,9 +3284,8 @@ export default function App() {
                 </div>
                 <div className="request-location-field request-cep-field">
                   <label htmlFor="request-cep">CEP</label>
-                  <input id="request-cep" type="text" name="service-cep" inputMode="numeric" value={requestCep} onChange={e => { const value = e.target.value.replace(/\D/g, '').slice(0, 8); setRequestCep(value); setRequestCepResult(null); setRequestCepError(''); setRequestAddress(''); setRequestNotice('') }} onBlur={() => { if (requestCep.length === 8 && !requestCepResult) lookupRequestCep() }} placeholder="00000-000" autoComplete="postal-code" maxLength={8} aria-describedby="request-cep-help" required/>
+                  <input id="request-cep" type="text" name="service-cep" inputMode="numeric" value={requestCep} onChange={e => { const value = e.target.value.replace(/\D/g, '').slice(0, 8); setRequestCep(value); setRequestCepResult(null); setRequestCepError(''); setRequestAddress(''); setRequestNotice('') }} onBlur={() => { if (requestCep.length === 8 && !requestCepResult && !requestCepLoading) lookupRequestCep() }} onKeyDown={e => { if (e.key === "Enter") { e.preventDefault(); if (!requestCepResult && !requestCepLoading) lookupRequestCep() } }} placeholder="00000-000" autoComplete="postal-code" maxLength={8} aria-describedby="request-cep-help" required/>
                   <small id="request-cep-help">Digite os 8 números. O bairro será preenchido automaticamente.</small>
-                  <button type="button" className="request-cep-lookup" onClick={() => lookupRequestCep()} disabled={requestCepLoading || requestCep.length !== 8}>{requestCepLoading ? 'Consultando CEP…' : 'Consultar CEP'}</button>
                   {requestCepError && <small className="request-cep-error" role="alert">{requestCepError}</small>}
                   {requestCepResult && <div className={`request-cep-result ${requestCepResult.allowed ? 'is-allowed' : 'is-blocked'}`} role="status"><strong>{requestCepResult.allowed ? 'Área atendida' : 'Fora da área de atendimento'}</strong><span>{requestCepResult.neighborhood || 'Bairro não informado pela busca'} — {requestCepResult.city}/{requestCepResult.state}</span></div>}
                 </div>
