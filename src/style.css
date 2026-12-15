@@ -1652,3 +1652,16 @@ html,body,.app-shell{background:#fff;color:#252a2b;color-scheme:light}
   margin:1px 0 0!important;
   padding:0!important;
 }
+
+
+/* Espaçamento entre marca, slogan e descrição da página inicial */
+#root .clean-hero-simple .clean-eyebrow{
+  display:block;
+  margin-bottom:14px;
+}
+#root .clean-hero-simple .hero-headline-equal{
+  margin-bottom:16px;
+}
+#root .clean-hero-simple .clean-hero-copy>p{
+  margin-top:0;
+}
