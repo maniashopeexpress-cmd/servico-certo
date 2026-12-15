@@ -1,9 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { supabase } from './supabase'
 
-// Esta branch é exclusivamente de demonstração: nenhum pedido, foto ou acesso é enviado ao backend.
-const CEP_TEST_MODE = true
-
 const featuredSaoPauloNeighborhoods = [
   "Aclimação", "Água Branca", "Alto de Pinheiros", "Bela Vista", "Belém",
   "Bixiga", "Bom Retiro", "Brás", "Brooklin", "Butantã", "Cambuci",
@@ -2891,11 +2888,6 @@ export default function App() {
       return
     }
     setRequestPhoneError('')
-    if (CEP_TEST_MODE) {
-      setRequestBusy(false)
-      setRequestNotice('Teste concluído: CEP de São Paulo validado. Nenhum pedido foi gravado, nenhuma foto foi enviada e nenhum e-mail foi disparado.')
-      return
-    }
     setRequestBusy(true)
     setRequestNotice('')
     const selectedService = services.find(item => item.name === requestCategory)
@@ -3285,7 +3277,6 @@ export default function App() {
                 <label className="terms-accept"><input type="checkbox" checked={requestTermsAccepted} onChange={e => setRequestTermsAccepted(e.target.checked)} required/> <span>Ao informar seu e-mail e continuar, confirmo que li e concordo com os <a className="terms-link" href="/termos-de-uso.html" target="_blank" rel="noreferrer">Termos de Uso</a> e a <a className="terms-link" href="/politica-de-privacidade.html" target="_blank" rel="noreferrer">Política de Privacidade</a>.</span></label>
                 {requestNotice && <div className="request-notice" role="status">{requestNotice}</div>}
                 <button className="request-submit" type="submit" disabled={requestBusy}>{requestBusy ? 'Enviando...' : 'Continuar e acompanhar solicitação'} <Icon name="arrow" size={18}/></button>
-                <p className="request-final-note">Ambiente de teste: nenhuma solicitação real será criada ou enviada.</p>
               </form>
             </>}
             {requestStep === 'verify' && <div className="request-confirm">
