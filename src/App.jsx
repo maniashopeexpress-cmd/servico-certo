@@ -2422,7 +2422,7 @@ export default function App() {
   }
 
   async function persistPendingServiceRequest(user, draft) {
-    if (!user?.id || !draft?.submissionKey || !draft?.categoryId || !draft?.neighborhood_id) {
+    if (!user?.id || !draft?.submissionKey || !draft?.categoryId || !draft?.postalCode || !draft?.city || !draft?.state) {
       throw new Error('Os dados do pedido estão incompletos. Mantenha esta tela aberta e tente novamente.')
     }
     const pendingPhotos = await loadPendingRequestPhotos(draft.submissionKey)
@@ -2441,7 +2441,10 @@ export default function App() {
     const { data: requestId, error } = await supabase.rpc('create_service_request', {
       p_submission_key: draft.submissionKey,
       p_category_id: Number(draft.categoryId),
-      p_neighborhood_id: Number(draft.neighborhood_id),
+      p_neighborhood_id: draft.neighborhood_id ? Number(draft.neighborhood_id) : null,
+      p_postal_code: draft.postalCode,
+      p_city: draft.city,
+      p_state: draft.state,
       p_title: draft.category + ' — ' + draft.location,
       p_description: draft.description,
       p_client_name: draft.name,
@@ -2905,7 +2908,10 @@ export default function App() {
       email: requestEmail.trim(),
       phone: phoneDigits ? formatPhone(phoneDigits) : '',
       location: requestAddress.trim(),
-      neighborhood_id: requestNeighborhoodId,
+      neighborhood_id: requestNeighborhoodId || null,
+      postalCode: requestCep.replace(/\D/g, ''),
+      city: requestCepResult.city,
+      state: requestCepResult.state,
       photoNames: requestPhotos.map(file => file.name),
       serviceOptionIds,
       termsAcceptedAt: new Date().toISOString(),
@@ -2943,7 +2949,7 @@ export default function App() {
           full_name: draft.name,
           phone: draft.phone.replace(/\D/g, ''),
           account_type: 'client',
-          neighborhood_id: String(draft.neighborhood_id),
+          ...(draft.neighborhood_id ? { neighborhood_id: String(draft.neighborhood_id) } : {}),
           neighborhood: draft.location,
           terms_accepted_at: draft.termsAcceptedAt,
           terms_version: draft.termsVersion,
