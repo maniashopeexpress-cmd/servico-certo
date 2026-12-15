@@ -3060,6 +3060,7 @@ export default function App() {
                 <p>Você escolhe a categoria e conta o que precisa. Sua solicitação será encaminhada para profissionais da especialidade, que poderão entrar em contato para conversar e enviar um orçamento. Depois, você combina os detalhes com quem preferir.</p>
               </div>
               <p className="request-intro">Preencha seus dados para continuar.</p>
+              {isCepTestMode && <div className="request-notice" role="status">Ambiente de teste: esta tela valida somente o CEP. Nenhuma solicitação será enviada ou gravada.</div>}
               <form className="request-form" autoComplete="off" onSubmit={submitServiceRequest}>
                 <div className="request-category-field">
                   <div className="request-field-title">Categoria selecionada</div>
