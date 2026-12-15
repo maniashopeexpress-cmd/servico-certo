@@ -2481,7 +2481,7 @@ export default function App() {
           }
           if (draft?.email?.toLowerCase() === session.user.email?.toLowerCase()) {
             await persistPendingServiceRequest(session.user, draft)
-            return
+            // Continue para reivindicar também outros intakes pendentes do mesmo e-mail.
           }
         }
 
