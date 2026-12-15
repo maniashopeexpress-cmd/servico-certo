@@ -3054,7 +3054,12 @@ export default function App() {
       setOtp('')
       showMessage(`Enviamos um link de acesso para ${email.trim()}. Abra seu e-mail e toque no link para entrar.`, 'success')
     } catch (error) {
-      showMessage(`Não foi possível enviar o código. Confira o e-mail informado e tente novamente: ${error.message}`)
+      const technicalMessage = String(error?.message || '')
+      if (/signups not allowed for otp|user not found|email not found|not registered/i.test(technicalMessage)) {
+        showMessage('Não encontramos uma conta com esse e-mail. Confira o endereço ou cadastre-se fazendo uma solicitação de serviço.')
+      } else {
+        showMessage('Não foi possível enviar o link de acesso agora. Confira o e-mail e tente novamente em alguns instantes.')
+      }
     } finally {
       setLoading(false)
     }
@@ -3250,7 +3255,7 @@ export default function App() {
               <button className={account === 'professional' ? 'choice-card selected' : 'choice-card'} onClick={() => setAccount('professional')}><span className="choice-number">02</span><span><b>Quero trabalhar</b><small>Quero oferecer meus serviços.</small></span><span className="choice-check"><Icon name="check" size={16}/></span></button>
               <button className={account === 'both' ? 'choice-card selected' : 'choice-card'} onClick={() => setAccount('both')}><span className="choice-number">03</span><span><b>Quero os dois</b><small>Contratar e também trabalhar.</small></span><span className="choice-check"><Icon name="check" size={16}/></span></button>
               {(account === 'professional' || account === 'both') && <label className="category-select">Sua especialidade<select value={selectedCategory?.id || ''} onChange={e => setSelectedCategory(services.find(s => s.id === Number(e.target.value)) || null)}><option value="">Selecione uma categoria</option>{services.filter(s => s.active).map(s => <option key={s.id} value={s.id}>{s.name}</option>)}</select></label>}
-              {!authMode && <button className="access-primary" onClick={() => openAuth('signup')}>Criar minha conta <Icon name="arrow" size={18}/></button>}
+              {!authMode && <button className="access-primary" onClick={() => {if(account === 'client'){setAuthMode(null);setCurrentPage('home');window.setTimeout(() => document.getElementById('categorias')?.scrollIntoView({behavior:'smooth'}), 80)}else{openAuth('signup')}}}>Criar minha conta <Icon name="arrow" size={18}/></button>}
               {!authMode && <button className="access-login" onClick={() => openAuth('login')}>Já tenho uma conta. <b>Entrar</b></button>}
             </div>
             {authMode && <div className="auth-modal-backdrop" onClick={() => {setAuthMode(null);setMessage('');setMessageType('')}}>
@@ -3306,7 +3311,7 @@ export default function App() {
                 </div> : <button className="access-primary" type="submit" disabled={loading}>{loading ? 'Enviando acesso...' : authMode === 'signup' ? 'Enviar código e criar conta' : 'Enviar link para entrar'} <Icon name="arrow" size={18}/></button>}
               </form>}
               {message && <div className={`auth-message ${messageType}`} role="status">{message}</div>}
-              <div className="auth-footer">{authMode === 'signup' ? <>Já tem cadastro? <button onClick={() => openAuth('login')}>Entrar</button></> : <>Ainda não tem conta? <button onClick={() => openAuth('signup')}>Cadastre-se</button></>}</div>
+              <div className="auth-footer">{authMode === 'signup' ? <>Já tem cadastro? <button onClick={() => openAuth('login','client',null)}>Entrar</button></> : <>Ainda não tem conta? <button onClick={() => {setAuthMode(null);setMessage('');setMessageType('');setCurrentPage('home');window.setTimeout(() => document.getElementById('categorias')?.scrollIntoView({behavior:'smooth'}), 80)}}>Cadastre-se</button></>}</div>
               <button className="auth-cancel" onClick={() => {setAuthMode(null);setMessage('');setMessageType('')}}>Fechar</button>
             </div></div></div>}
           </div>
