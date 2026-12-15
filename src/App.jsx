@@ -3041,9 +3041,10 @@ export default function App() {
         options: { shouldCreateUser: false, emailRedirectTo: `${window.location.origin}/` },
       })
       if (error) throw error
-      setPendingVerification(false)
+      setPendingVerification(true)
       setPendingOtpPurpose('login')
-      showMessage(`Enviamos um link de acesso para ${email.trim()}. Abra o e-mail e toque em “Entrar no Serviço Certo”.`, 'success')
+      setOtp('')
+      showMessage(`Enviamos a confirmação para ${email.trim()}. Se receber um link, toque nele para entrar; se receber um código, digite-o abaixo.`, 'success')
     } catch (error) {
       showMessage(`Não foi possível enviar o código. Confira o e-mail informado e tente novamente: ${error.message}`)
     } finally {
@@ -3181,9 +3182,13 @@ export default function App() {
             </>}
             {requestStep === 'verify' && <div className="request-confirm">
               <span className="request-confirm-icon"><Icon name="mail" size={28}/></span><span className="section-kicker">CONFIRME SEU ACESSO</span>
-              <h2>Confira seu e-mail.</h2><p>Enviamos um link para <b>{requestEmail}</b>. Abra a mensagem e toque no botão para confirmar seu acesso. Você voltará automaticamente ao portal, com seus pedidos anteriores e esta solicitação.</p>
+              <h2>Confira seu e-mail.</h2><p>Enviamos uma confirmação para <b>{requestEmail}</b>. Se receber um link, toque nele para entrar automaticamente. Se receber um código, digite-o abaixo.</p>
               {requestNotice && <div className="request-notice" role="status">{requestNotice}</div>}
-              <p className="request-final-note">Se não encontrar a mensagem, confira também a caixa de spam. O link é de uso único e não cria uma nova senha.</p>
+              <form className="request-form" noValidate onSubmit={verifyServiceRequest}>
+                <label>Código de acesso (se o e-mail apresentar um código)<input type="text" value={requestCode} onChange={e => setRequestCode(e.target.value.replace(/\D/g,'').slice(0,8))} placeholder="Código de 8 dígitos" inputMode="numeric" autoComplete="one-time-code" maxLength={8}/></label>
+                <button className="request-submit" type="submit" disabled={requestBusy || requestCode.length !== 8}>{requestBusy ? 'Confirmando...' : 'Confirmar com código'} <Icon name="arrow" size={18}/></button>
+              </form>
+              <p className="request-final-note">Depois da confirmação, você volta ao portal com seus pedidos anteriores e esta solicitação. Não é criada uma nova senha nem outra conta.</p>
             </div>}
             {requestStep === 'complete' && <div className="request-confirm">
               <span className="request-confirm-icon"><Icon name="check" size={28}/></span><span className="section-kicker">E-MAIL CONFIRMADO</span>
