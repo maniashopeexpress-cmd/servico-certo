@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { supabase } from './supabase'
 
+// Mantém os links de autenticação no ambiente de teste atual.
+const AUTH_REDIRECT_URL = 'https://servico-certo-git-teste-cep-layout-2-2026-12-15-servico-certo.vercel.app/'
+
 const featuredSaoPauloNeighborhoods = [
   "Aclimação", "Água Branca", "Alto de Pinheiros", "Bela Vista", "Belém",
   "Bixiga", "Bom Retiro", "Brás", "Brooklin", "Butantã", "Cambuci",
@@ -2954,7 +2957,7 @@ export default function App() {
         return
       }
       const authOptions = {
-        emailRedirectTo: `${window.location.origin}/`,
+        emailRedirectTo: AUTH_REDIRECT_URL,
         data: {
           full_name: draft.name,
           phone: draft.phone.replace(/\D/g, ''),
@@ -3062,7 +3065,7 @@ export default function App() {
         email: email.trim(),
         options: {
           shouldCreateUser: true,
-          emailRedirectTo: `${window.location.origin}/`,
+          emailRedirectTo: AUTH_REDIRECT_URL,
           data: metadata,
         },
       })
@@ -3128,7 +3131,7 @@ export default function App() {
         email: email.trim(),
         options: {
           shouldCreateUser: pendingOtpPurpose === 'signup',
-          emailRedirectTo: `${window.location.origin}/`,
+          emailRedirectTo: AUTH_REDIRECT_URL,
         },
       })
       if (error) throw error
@@ -3148,7 +3151,7 @@ export default function App() {
     try {
       const { error } = await supabase.auth.signInWithOtp({
         email: email.trim(),
-        options: { shouldCreateUser: false, emailRedirectTo: `${window.location.origin}/` },
+        options: { shouldCreateUser: false, emailRedirectTo: AUTH_REDIRECT_URL },
       })
       if (error) throw error
       setPendingVerification(true)
@@ -3171,7 +3174,7 @@ export default function App() {
   return (
     <div className={`app-shell ${currentPage === 'professional' ? 'professional-mode' : ''}`} id="inicio">
       {currentPage !== 'auth-return' && <header className="site-header">
-        <a className="brand" href="#inicio" aria-label="Serviço Certo, início">
+        <a className="brand" href="#inicio" aria-label="Serviço Certo, início" onClick={event => { event.preventDefault(); setCurrentPage('home'); setAuthMode(null); setRequestOpen(false); setExpandedCategory(''); window.scrollTo({top:0,behavior:'smooth'}); }}>
           <span className="brand-mark"><Icon name="check" size={19} strokeWidth={2.5}/></span>
           <span>serviço<span className="brand-accent">certo</span></span>
         </a>
