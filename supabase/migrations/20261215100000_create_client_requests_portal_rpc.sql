@@ -12,7 +12,7 @@ returns table (
 )
 language plpgsql
 stable
-security definer
+security invoker
 set search_path = ''
 as $function$
 declare
@@ -38,6 +38,8 @@ begin
   order by sr.created_at desc, sr.id desc;
 end;
 $function$;
+
+grant select (id, title, description, status, created_at, category_id, neighborhood_id) on public.service_requests to authenticated;
 
 revoke all on function public.client_list_own_service_requests() from public, anon;
 grant execute on function public.client_list_own_service_requests() to authenticated;
