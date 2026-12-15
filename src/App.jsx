@@ -2507,24 +2507,45 @@ export default function App() {
         // A RPC valida a identidade e associa todas as solicitações pendentes do e-mail confirmado.
         const { error: claimError } = await supabase.rpc('claim_my_pending_service_requests')
         if (claimError) throw claimError
-        const { data: profile, error: profileError } = await supabase
-          .from('profiles')
-          .select('account_type')
-          .eq('id', user.id)
-          .maybeSingle()
-        if (profileError) throw profileError
-        const accountType = profile?.account_type || user.user_metadata?.account_type
+        // O tipo da conta já vem no metadata da sessão. Usamos esse dado primeiro
+        // para evitar bloquear o retorno quando o SELECT de profiles estiver sem GRANT.
+        let accountType = user.user_metadata?.account_type || null
+        if (!accountType) {
+          const { data: profile, error: profileError } = await supabase
+            .from('profiles')
+            .select('account_type')
+            .eq('id', user.id)
+            .maybeSingle()
+          if (profileError) throw profileError
+          accountType = profile?.account_type || null
+        }
         if (active && (accountType === 'client' || accountType === 'both')) {
           setAuthMode(null)
           setPendingVerification(false)
           setCurrentPage('client-portal')
           window.scrollTo(0, 0)
+        } else if (active) {
+          // Nunca deixar a tela intermediária girando indefinidamente.
+          setCurrentPage('home')
+          setAuthMode('login')
+          showMessage('Seu acesso foi confirmado, mas não conseguimos identificar o tipo da conta. Entre novamente ou fale com o suporte.', 'error')
         }
       } catch (error) {
         console.error('Não foi possível concluir a solicitação após autenticação:', error)
         if (active) {
-          setRequestNotice('Seu acesso foi confirmado, mas ainda estamos tentando registrar o pedido. Não feche esta tela.')
-          setRequestOpen(true)
+          const accountType = user.user_metadata?.account_type
+          if (accountType === 'client' || accountType === 'both') {
+            // Mesmo se a recuperação de um rascunho falhar, o cliente pode abrir
+            // o portal e consultar pedidos já registrados na conta.
+            setAuthMode(null)
+            setPendingVerification(false)
+            setCurrentPage('client-portal')
+            window.scrollTo(0, 0)
+          } else {
+            setCurrentPage('home')
+            setAuthMode('login')
+            showMessage('Seu acesso foi confirmado, mas houve uma falha ao concluir a entrada. Tente entrar novamente.', 'error')
+          }
         }
       } finally {
         processingUsers.delete(user.id)
