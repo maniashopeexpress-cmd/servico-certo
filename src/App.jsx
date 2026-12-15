@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { supabase } from './supabase'
 
+// Esta branch é exclusivamente de demonstração: nenhum pedido, foto ou acesso é enviado ao backend.
+const CEP_TEST_MODE = true
+
 const featuredSaoPauloNeighborhoods = [
   "Aclimação", "Água Branca", "Alto de Pinheiros", "Bela Vista", "Belém",
   "Bixiga", "Bom Retiro", "Brás", "Brooklin", "Butantã", "Cambuci",
@@ -2351,6 +2354,10 @@ export default function App() {
   const [requestPhone, setRequestPhone] = useState('')
   const [requestAddress, setRequestAddress] = useState('')
   const [requestNeighborhoodId, setRequestNeighborhoodId] = useState(null)
+  const [requestCep, setRequestCep] = useState('')
+  const [requestCepResult, setRequestCepResult] = useState(null)
+  const [requestCepLoading, setRequestCepLoading] = useState(false)
+  const [requestCepError, setRequestCepError] = useState('')
   const [neighborhoods, setNeighborhoods] = useState([])
   const [validAreaCodes, setValidAreaCodes] = useState([])
   const [phoneNumberRules, setPhoneNumberRules] = useState([])
@@ -2795,6 +2802,40 @@ export default function App() {
       : '')
   }
 
+  async function lookupRequestCep(value = requestCep) {
+    const digits = String(value || '').replace(/\\D/g, '')
+    if (digits.length !== 8) {
+      setRequestCepResult(null)
+      setRequestCepError('Digite um CEP válido com 8 números.')
+      return
+    }
+    setRequestCepLoading(true)
+    setRequestCepError('')
+    setRequestCepResult(null)
+    try {
+      const response = await fetch(`https://viacep.com.br/ws/${digits}/json/`)
+      if (!response.ok) throw new Error('Não foi possível consultar o CEP agora.')
+      const data = await response.json()
+      if (data.erro) throw new Error('CEP não encontrado. Confira os números e tente novamente.')
+      const city = String(data.localidade || '').trim()
+      const state = String(data.uf || '').trim().toUpperCase()
+      if (state !== 'SP' || city.localeCompare('São Paulo', 'pt-BR', { sensitivity: 'base' }) !== 0) {
+        setRequestCepResult({ city, state, neighborhood: data.bairro || '' , allowed: false })
+        setRequestAddress('')
+        setRequestNotice('No momento, o Serviço Certo atende exclusivamente a cidade de São Paulo (capital). Em breve poderemos chegar a outras cidades.')
+        return
+      }
+      const result = { city, state, neighborhood: String(data.bairro || '').trim(), allowed: true }
+      setRequestCepResult(result)
+      setRequestAddress(result.neighborhood)
+      setRequestNotice('CEP validado para São Paulo (capital). Este é um ambiente de teste: nenhuma solicitação será enviada.')
+    } catch (error) {
+      setRequestCepError(error.message || 'Não foi possível validar o CEP.')
+    } finally {
+      setRequestCepLoading(false)
+    }
+  }
+
   function handleRequestLocationChange(value) {
     setRequestAddress(value)
     setRequestNeighborhoodId(null)
@@ -2843,8 +2884,8 @@ export default function App() {
       setRequestNotice('Leia e aceite os Termos de Uso e a Política de Privacidade para continuar.')
       return
     }
-    if (!requestNeighborhoodId) {
-      setRequestNotice('Selecione seu bairro na lista de sugestões.')
+    if (!requestCepResult?.allowed || requestCep.replace(/\\D/g, '').length !== 8) {
+      setRequestNotice('Informe e valide um CEP da cidade de São Paulo (capital).')
       return
     }
     const phoneDigits = getPhoneDigits(requestPhone)
@@ -2859,6 +2900,11 @@ export default function App() {
       return
     }
     setRequestPhoneError('')
+    if (CEP_TEST_MODE) {
+      setRequestBusy(false)
+      setRequestNotice('Teste concluído: CEP de São Paulo validado. Nenhum pedido foi gravado, nenhuma foto foi enviada e nenhum e-mail foi disparado.')
+      return
+    }
     setRequestBusy(true)
     setRequestNotice('')
     const selectedService = services.find(item => item.name === requestCategory)
@@ -3237,18 +3283,19 @@ export default function App() {
                   <label>Nome<input type="text" name="request-person-label" value={requestName} onChange={e => setRequestName(e.target.value)} placeholder="Digite seu nome" autoComplete="off" required/></label>
                   <label>Telefone<input type="text" inputMode="text" name="request-phone-local" value={requestPhone} onChange={e => handleRequestPhoneChange(e.target.value)} placeholder="(11) 99999-9999" maxLength="20" autoComplete="tel" autoCapitalize="off" spellCheck={false} aria-invalid={Boolean(requestPhoneError)} aria-describedby="request-phone-help"/></label>{requestPhoneError && <small id="request-phone-help" role="alert" style={{color:'var(--danger, #c62828)'}}>{requestPhoneError}</small>}
                 </div>
-                <div className="request-location-field">
-                  <label htmlFor="request-location">Bairro</label>
-                  <input id="request-location" type="text" name="service-neighborhood" value={requestAddress} onChange={e => handleRequestLocationChange(e.target.value)} placeholder="Bairro" autoComplete="off" autoCapitalize="words" spellCheck={false}/>
-                  {requestLocationSuggestions.length > 0 && <div className="request-location-suggestions" role="listbox" aria-label="Sugestões de bairros">
-                    {requestLocationSuggestions.map(item => <button type="button" role="option" key={item.id} onMouseDown={e => e.preventDefault()} onClick={() => {setRequestAddress(item.name);setRequestNeighborhoodId(item.id);setRequestLocationSuggestions([])}}>{item.name}</button>)}
-                  </div>}
+                <div className="request-location-field request-cep-field">
+                  <label htmlFor="request-cep">CEP</label>
+                  <input id="request-cep" type="text" name="service-cep" inputMode="numeric" value={requestCep} onChange={e => { const value = e.target.value.replace(/\\D/g, '').slice(0, 8); setRequestCep(value); setRequestCepResult(null); setRequestCepError(''); setRequestAddress(''); setRequestNotice('') }} onBlur={() => { if (requestCep.length === 8 && !requestCepResult) lookupRequestCep() }} placeholder="00000-000" autoComplete="postal-code" maxLength={8} aria-describedby="request-cep-help" required/>
+                  <small id="request-cep-help">Digite os 8 números. O bairro será preenchido automaticamente.</small>
+                  <button type="button" className="request-cep-lookup" onClick={() => lookupRequestCep()} disabled={requestCepLoading || requestCep.length !== 8}>{requestCepLoading ? 'Consultando CEP…' : 'Consultar CEP'}</button>
+                  {requestCepError && <small className="request-cep-error" role="alert">{requestCepError}</small>}
+                  {requestCepResult && <div className={`request-cep-result ${requestCepResult.allowed ? 'is-allowed' : 'is-blocked'}`} role="status"><strong>{requestCepResult.allowed ? 'Área atendida' : 'Fora da área de atendimento'}</strong><span>{requestCepResult.neighborhood || 'Bairro não informado pela busca'} — {requestCepResult.city}/{requestCepResult.state}</span></div>}
                 </div>
                 <div className="request-email-field"><span>E-mail</span><input type="text" inputMode="text" aria-label="Campo de contato" value={requestEmail} onChange={e => setRequestEmail(e.target.value)} placeholder="Digite seu e-mail" autoComplete="one-time-code" autoCapitalize="none" autoCorrect="on" spellCheck={true} data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other" required/></div>
                 <label className="terms-accept"><input type="checkbox" checked={requestTermsAccepted} onChange={e => setRequestTermsAccepted(e.target.checked)} required/> <span>Ao informar seu e-mail e continuar, confirmo que li e concordo com os <a className="terms-link" href="/termos-de-uso.html" target="_blank" rel="noreferrer">Termos de Uso</a> e a <a className="terms-link" href="/politica-de-privacidade.html" target="_blank" rel="noreferrer">Política de Privacidade</a>.</span></label>
                 {requestNotice && <div className="request-notice" role="status">{requestNotice}</div>}
                 <button className="request-submit" type="submit" disabled={requestBusy}>{requestBusy ? 'Enviando...' : 'Continuar e acompanhar solicitação'} <Icon name="arrow" size={18}/></button>
-                <p className="request-final-note">Sua solicitação será encaminhada para profissionais da especialidade, que poderão entrar em contato para conversar e enviar um orçamento.</p>
+                <p className="request-final-note">Ambiente de teste: nenhuma solicitação real será criada ou enviada.</p>
               </form>
             </>}
             {requestStep === 'verify' && <div className="request-confirm">
