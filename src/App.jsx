@@ -2146,10 +2146,11 @@ function ClientRequestsPortal({ onNewRequest, onSignOut }) {
         <div style={{display:'grid',gap:14}}>
           {requests.map(request => (
             <article key={request.id} style={{padding:22,border:'1px solid #e2e8f0',borderRadius:16,background:'#fff'}}>
-              <div style={{display:'flex',justifyContent:'space-between',alignItems:'flex-start',gap:12,flexWrap:'wrap'}}>
-                <div><span className="section-kicker">{request.category_name || 'Solicitação'}</span><h2 style={{fontSize:20,margin:'8px 0'}}>{request.title}</h2></div>
-                <span style={{display:'inline-flex',padding:'7px 11px',borderRadius:99,background:request.status==='pending_review'?'#fff7e6':'#edf7f1',color:request.status==='pending_review'?'#8a5a00':'#216342',fontWeight:700,fontSize:13}}>{statusLabels[request.status] || 'Em acompanhamento'}</span>
+              <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:12,flexWrap:'nowrap'}}>
+                <span className="section-kicker" style={{minWidth:0}}>{request.category_name || 'Solicitação'}</span>
+                <span style={{display:'inline-flex',flexShrink:0,padding:'7px 11px',borderRadius:99,background:request.status==='pending_review'?'#fff7e6':'#edf7f1',color:request.status==='pending_review'?'#8a5a00':'#216342',fontWeight:700,fontSize:13,whiteSpace:'nowrap'}}>{statusLabels[request.status] || 'Em acompanhamento'}</span>
               </div>
+              <h2 style={{fontSize:20,margin:'8px 0'}}>{request.title}</h2>
               {request.description && <p style={{color:'#475569',margin:'8px 0 14px'}}>{request.description}</p>}
               <div style={{display:'flex',gap:16,flexWrap:'wrap',fontSize:13,color:'#64748b'}}>
                 <span>Protocolo #{request.id}</span>
