@@ -1586,3 +1586,14 @@ html,body,.app-shell{background:#fff;color:#252a2b;color-scheme:light}
   width:auto!important;
   min-width:0!important;
 }
+
+/* Formulário de solicitação integrado à página da categoria */
+.request-page-inline{width:100%;max-width:860px;margin:22px auto 0;padding:0}
+.request-page-client{width:100%;max-width:none;max-height:none;overflow:visible;overscroll-behavior:auto;padding:26px 24px;background:#fff;border:1px solid #e8ece8;border-radius:16px;box-shadow:0 4px 18px #2436290b}
+.request-page-client .request-close{position:relative;top:auto;float:right;margin:-8px -6px 8px 12px}
+.request-page-client h2{clear:both}
+@media(max-width:700px){
+ .request-page-inline{margin-top:16px}
+ .request-page-client{height:auto;max-height:none;overflow:visible;padding:22px 16px;border-radius:14px}
+ .request-page-client .request-close{margin:-8px -4px 8px 10px}
+}
