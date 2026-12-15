@@ -2180,7 +2180,7 @@ function ClientAccountSettings({ onBack }) {
       });
       if (error) throw error;
       let emailNotice = '';
-      if (email.trim().toLowerCase() !== (details?.email || '').toLowerCase()) {
+      if (email.trim().toLowerCase() !== (sessionData.session.user.email || details?.email || '').toLowerCase()) {
         const { error: emailError } = await supabase.auth.updateUser({ email: email.trim() });
         if (emailError) throw new Error('Seus dados foram salvos, mas não foi possível solicitar a alteração do e-mail: ' + emailError.message);
         emailNotice = ' Enviamos uma confirmação para o novo e-mail. Ele só será alterado após a confirmação.';
