@@ -2459,7 +2459,20 @@ export default function App() {
       try {
         if (!active || !session?.user) return
         const rawDraft = localStorage.getItem('servico-certo-pending-request')
-        if (!rawDraft) return
+        if (!rawDraft) {
+          const accountType = session.user.user_metadata?.account_type
+          if (accountType === 'client' || accountType === 'both') {
+            const { error: claimError } = await supabase.rpc('claim_my_pending_service_requests')
+            if (claimError) throw claimError
+            if (active) {
+              setAuthMode(null)
+              setPendingVerification(false)
+              setCurrentPage('client-portal')
+              window.scrollTo(0, 0)
+            }
+          }
+          return
+        }
         const draft = JSON.parse(rawDraft)
         if (draft.email?.toLowerCase() !== session.user.email?.toLowerCase()) return
         await persistPendingServiceRequest(session.user, draft)
@@ -2501,9 +2514,8 @@ export default function App() {
       // A solicitação pré-cadastro precisa ser convertida antes de abrir o portal.
       // O listener finishMagicLinkRequest executa essa conversão e só então navega.
       try {
-        const pendingRaw = localStorage.getItem('servico-certo-pending-request')
-        const pendingDraft = pendingRaw ? JSON.parse(pendingRaw) : null
-        if (pendingDraft?.email?.toLowerCase() === session.user.email?.toLowerCase()) return
+        const accountType = session.user.user_metadata?.account_type
+        if (accountType === 'client' || accountType === 'both') return
       } catch (error) {
         console.error('Não foi possível verificar a solicitação pendente:', error)
       }
