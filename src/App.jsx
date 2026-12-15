@@ -2393,6 +2393,25 @@ export default function App() {
     }
     supabase.auth.getSession().then(({ data }) => checkAdmin(data.session))
     const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => { window.setTimeout(() => checkAdmin(session), 0) })
+  useEffect(() => {
+    let active = true
+    const { data: listener } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event !== 'SIGNED_IN' || !session?.user || !active) return
+      window.setTimeout(async () => {
+        if (!active) return
+        const { data: adminAccess, error } = await supabase.rpc('is_current_user_admin')
+        if (!active || (!error && adminAccess === true)) return
+        const accountType = session.user.user_metadata?.account_type
+        if (accountType === 'client' || accountType === 'both') {
+          setAuthMode(null)
+          setPendingVerification(false)
+          setCurrentPage('client-portal')
+          window.scrollTo(0, 0)
+        }
+      }, 0)
+    })
+    return () => { active = false; listener.subscription.unsubscribe() }
+  }, [])
     return () => { alive = false; listener.subscription.unsubscribe() }
   }, [])
 
