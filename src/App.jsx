@@ -1881,7 +1881,7 @@ const defaultServices = [
   { id: 9, name: 'Marido de aluguel', description: 'Pequenos reparos, instalações e manutenção residencial', active: true, symbol: 'hammer', image: 'https://theprofessionalhomerepair.com/assets/hero-homepage-CVBMyCft.jpg' },
   { id: 5, name: 'Montagem de móveis e marcenaria', description: 'Montagem e desmontagem de móveis prontos e fabricação ou instalação de móveis em MDF, com desenho reto e acabamento', active: true, symbol: 'wood', image: 'https://www.mobilyamontajkurulum.com/assets/img/hero-photo.webp' },
   { id: 10, name: 'Mudanças e carretos', description: 'Pequenas mudanças, transporte de móveis e carretos', active: true, symbol: 'truck', image: 'https://lirp.cdn-website.com/c61db21f/dms3rep/multi/opt/shutterstock_782696686-1280w.jpg' },
-  { id: 6, name: 'Pedreiro', description: 'Pequenos reparos de alvenaria, reboco, assentamento de pisos e revestimentos e manutenção residencial', active: true, symbol: 'hammer', image: 'https://images.unsplash.com/photo-1792362331461-ebb69048fbf2?auto=format&fit=crop&crop=faces&w=1200&h=900&q=80' },
+  { id: 6, name: 'Pedreiro', description: 'Pequenos reparos de alvenaria, reboco, assentamento de pisos e revestimentos e manutenção residencial', active: true, symbol: 'hammer', image: 'https://images.unsplash.com/photo-1761986757577-140af8859587?auto=format&fit=crop&crop=faces&w=1200&h=900&q=80' },
   { id: 4, name: 'Pintor', description: 'Pintura residencial, retoques e acabamentos', active: true, symbol: 'paint', image: 'https://images.unsplash.com/photo-1562259949-e8e7689d7828?auto=format&fit=crop&w=640&q=65&fm=webp' },
 ]
 
