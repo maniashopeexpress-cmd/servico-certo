@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { supabase } from './supabase'
 
 // Mantém os links de autenticação no ambiente de teste atual.
-const AUTH_REDIRECT_URL = 'https://servico-certo-git-teste-cep-layout-2-2026-12-15-servico-certo.vercel.app/'
+const AUTH_REDIRECT_URL = 'https://teste.servicocerto.tec.br/'
 
 const featuredSaoPauloNeighborhoods = [
   "Aclimação", "Água Branca", "Alto de Pinheiros", "Bela Vista", "Belém",
@@ -2662,6 +2662,29 @@ export default function App() {
     await loadAdminRequests()
   }
 
+  async function deleteAdminRequest(request) {
+    if (!request?.id || request.id < 1) return
+    const confirmed = window.confirm(`Excluir permanentemente o pedido #${request.id}? Esta ação não pode ser desfeita.`)
+    if (!confirmed) return
+    setAdminLoading(true)
+    setAdminError('')
+    try {
+      const paths = request.photo_paths || []
+      if (paths.length) {
+        const { error: photoError } = await supabase.storage.from('service-request-photos').remove(paths)
+        if (photoError) throw new Error('Não foi possível remover as fotos: ' + photoError.message)
+      }
+      const { error } = await supabase.rpc('admin_delete_service_request', { p_request_id: request.id })
+      if (error) throw error
+      setSelectedAdminRequestIds(current => current.filter(id => id !== request.id))
+      await loadAdminRequests()
+    } catch (error) {
+      setAdminError(`Não foi possível excluir o pedido #${request.id}: ${error.message}`)
+    } finally {
+      setAdminLoading(false)
+    }
+  }
+
   function showMessage(text, type = 'error') {
     setMessage(text)
     setMessageType(type)
@@ -3254,6 +3277,9 @@ export default function App() {
                 <button className="nav-link" onClick={()=>moderateRequest(request.id,'request_changes')}>Pedir ajustes</button>
                 <button className="nav-link" onClick={()=>moderateRequest(request.id,'archive')}>Arquivar</button>
                 <button className="nav-link" onClick={()=>moderateRequest(request.id,'reject')}>Recusar</button>
+              </div>}
+              {request.id > 0 && <div style={{display:'flex',justifyContent:'flex-end',marginTop:12,paddingTop:12,borderTop:'1px solid #f1f5f9'}}>
+                <button className="nav-link" style={{color:'#b91c1c'}} onClick={()=>deleteAdminRequest(request)} disabled={adminLoading}>Excluir pedido</button>
               </div>}
             </article>)}
           </div>}
