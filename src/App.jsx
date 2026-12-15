@@ -2803,7 +2803,7 @@ export default function App() {
   }
 
   async function lookupRequestCep(value = requestCep) {
-    const digits = String(value || '').replace(/\\D/g, '')
+    const digits = String(value || '').replace(/\D/g, '')
     if (digits.length !== 8) {
       setRequestCepResult(null)
       setRequestCepError('Digite um CEP válido com 8 números.')
@@ -2884,7 +2884,7 @@ export default function App() {
       setRequestNotice('Leia e aceite os Termos de Uso e a Política de Privacidade para continuar.')
       return
     }
-    if (!requestCepResult?.allowed || requestCep.replace(/\\D/g, '').length !== 8) {
+    if (!requestCepResult?.allowed || requestCep.replace(/\D/g, '').length !== 8) {
       setRequestNotice('Informe e valide um CEP da cidade de São Paulo (capital).')
       return
     }
@@ -3285,7 +3285,7 @@ export default function App() {
                 </div>
                 <div className="request-location-field request-cep-field">
                   <label htmlFor="request-cep">CEP</label>
-                  <input id="request-cep" type="text" name="service-cep" inputMode="numeric" value={requestCep} onChange={e => { const value = e.target.value.replace(/\\D/g, '').slice(0, 8); setRequestCep(value); setRequestCepResult(null); setRequestCepError(''); setRequestAddress(''); setRequestNotice('') }} onBlur={() => { if (requestCep.length === 8 && !requestCepResult) lookupRequestCep() }} placeholder="00000-000" autoComplete="postal-code" maxLength={8} aria-describedby="request-cep-help" required/>
+                  <input id="request-cep" type="text" name="service-cep" inputMode="numeric" value={requestCep} onChange={e => { const value = e.target.value.replace(/\D/g, '').slice(0, 8); setRequestCep(value); setRequestCepResult(null); setRequestCepError(''); setRequestAddress(''); setRequestNotice('') }} onBlur={() => { if (requestCep.length === 8 && !requestCepResult) lookupRequestCep() }} placeholder="00000-000" autoComplete="postal-code" maxLength={8} aria-describedby="request-cep-help" required/>
                   <small id="request-cep-help">Digite os 8 números. O bairro será preenchido automaticamente.</small>
                   <button type="button" className="request-cep-lookup" onClick={() => lookupRequestCep()} disabled={requestCepLoading || requestCep.length !== 8}>{requestCepLoading ? 'Consultando CEP…' : 'Consultar CEP'}</button>
                   {requestCepError && <small className="request-cep-error" role="alert">{requestCepError}</small>}
