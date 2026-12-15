@@ -3019,10 +3019,13 @@ export default function App() {
     try {
       const { error } = await supabase.auth.signInWithOtp({
         email: email.trim(),
-        options: { shouldCreateUser: pendingOtpPurpose === 'signup' },
+        options: {
+          shouldCreateUser: pendingOtpPurpose === 'signup',
+          emailRedirectTo: `${window.location.origin}/`,
+        },
       })
       if (error) throw error
-      showMessage('Se o endereço estiver cadastrado e puder receber acesso, um novo código foi enviado.', 'success')
+      showMessage('Enviamos um novo link de acesso para seu e-mail. Abra a mensagem para entrar; se o link não funcionar, você ainda pode usar o código de verificação.', 'success')
     } catch (error) {
       showMessage(`Não foi possível reenviar o código: ${error.message}`)
     } finally {
