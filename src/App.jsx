@@ -2498,6 +2498,15 @@ export default function App() {
     let active = true
     const { data: listener } = supabase.auth.onAuthStateChange((event, session) => {
       if (event !== 'SIGNED_IN' || !session?.user || !active) return
+      // A solicitação pré-cadastro precisa ser convertida antes de abrir o portal.
+      // O listener finishMagicLinkRequest executa essa conversão e só então navega.
+      try {
+        const pendingRaw = localStorage.getItem('servico-certo-pending-request')
+        const pendingDraft = pendingRaw ? JSON.parse(pendingRaw) : null
+        if (pendingDraft?.email?.toLowerCase() === session.user.email?.toLowerCase()) return
+      } catch (error) {
+        console.error('Não foi possível verificar a solicitação pendente:', error)
+      }
       window.setTimeout(async () => {
         if (!active) return
         const { data: adminAccess, error } = await supabase.rpc('is_current_user_admin')
