@@ -2090,7 +2090,7 @@ async function deletePendingRequestPhotos(key) {
 }
 
 
-function ClientRequestsPortal({ onNewRequest, onSignOut }) {
+function ClientRequestsPortal({ onNewRequest, onSwitchAccount, onSignOut }) {
   const [requests, setRequests] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -3362,7 +3362,7 @@ export default function App() {
                   <label>E-mail<input type="text" inputMode="text" name="account-contact-address" id="account-contact-address" value={email} onChange={e => setEmail(e.target.value)} placeholder="seuemail@exemplo.com" autoComplete="off" autoCapitalize="none" autoCorrect="on" spellCheck={true} data-lpignore="true" data-1p-ignore="true" required/></label>
                   <label className="terms-accept"><input type="checkbox" checked={termsAccepted} onChange={e => setTermsAccepted(e.target.checked)} required/> <span>Confirmo que li e concordo com os <a className="terms-link" href="/termos-de-uso.html" target="_blank" rel="noreferrer">Termos de Uso</a> e com a <a className="terms-link" href="/politica-de-privacidade.html" target="_blank" rel="noreferrer">Política de Privacidade</a>.</span></label>
                 </>}
-                {authMode === 'login' && <label>E-mail<input type="text" inputMode="text" value={email} onChange={e => setEmail(e.target.value)} placeholder="seuemail@exemplo.com" autoComplete="off" autoCapitalize="none" required/></label>}
+                {authMode === 'login' && <><label>E-mail<input type="text" inputMode="text" name="servico-certo-login-email" value={email} onChange={e => setEmail(e.target.value)} placeholder="seuemail@exemplo.com" autoComplete="off" autoCapitalize="none" required/></label><button type="button" className="auth-cancel" onClick={() => {setEmail('');setMessage('');setMessageType('')}} style={{marginTop:-4,alignSelf:'flex-start'}}>Usar outro e-mail</button></>}
                 {authMode === 'signup' && (account === 'professional' || account === 'both') ? <div style={{display:'flex',gap:10,marginTop:8}}>
                   {professionalSignupStep > 0 && <button type="button" className="auth-cancel" onClick={() => {setProfessionalSignupStep(step => Math.max(step - 1, 0));setMessage('')}} disabled={loading}>Voltar</button>}
                   <button className="access-primary" type="submit" disabled={loading}>{loading ? 'Enviando...' : professionalSignupStep === 6 ? 'Enviar código e criar conta' : 'Continuar'} <Icon name="arrow" size={18}/></button>
