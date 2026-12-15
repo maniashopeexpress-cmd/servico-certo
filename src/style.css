@@ -1597,3 +1597,58 @@ html,body,.app-shell{background:#fff;color:#252a2b;color-scheme:light}
  .request-page-client{height:auto;max-height:none;overflow:visible;padding:22px 16px;border-radius:14px}
  .request-page-client .request-close{margin:-8px -4px 8px 10px}
 }
+
+
+/* FIX: checkboxes do catálogo não podem herdar dimensões dos campos de texto */
+#root .request-modal-client .request-form .service-option-check{
+  display:flex!important;
+  flex-direction:row!important;
+  align-items:flex-start!important;
+  justify-content:flex-start!important;
+  gap:10px!important;
+  width:100%!important;
+  min-height:0!important;
+  text-align:left!important;
+}
+#root .request-modal-client .request-form .service-option-check>input[type="checkbox"]{
+  appearance:auto!important;
+  -webkit-appearance:checkbox!important;
+  display:block!important;
+  flex:0 0 18px!important;
+  width:18px!important;
+  min-width:18px!important;
+  max-width:18px!important;
+  height:18px!important;
+  min-height:18px!important;
+  max-height:18px!important;
+  margin:1px 0 0!important;
+  padding:0!important;
+  border:initial!important;
+  box-shadow:none!important;
+  accent-color:#28734f;
+}
+#root .request-modal-client .request-form .service-option-check>span{
+  display:block!important;
+  flex:1 1 auto!important;
+  min-width:0!important;
+  width:auto!important;
+  line-height:1.4!important;
+}
+#root .professional-service-selection .service-option-check{
+  display:flex!important;
+  flex-direction:row!important;
+  align-items:flex-start!important;
+  gap:10px!important;
+  min-height:0!important;
+}
+#root .professional-service-selection .service-option-check>input[type="checkbox"]{
+  flex:0 0 18px!important;
+  width:18px!important;
+  min-width:18px!important;
+  max-width:18px!important;
+  height:18px!important;
+  min-height:18px!important;
+  max-height:18px!important;
+  margin:1px 0 0!important;
+  padding:0!important;
+}
