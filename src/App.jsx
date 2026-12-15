@@ -2133,6 +2133,7 @@ function ClientRequestsPortal({ onNewRequest, onSignOut }) {
         <div><h1 style={{fontSize:'clamp(2rem,5vw,3rem)',margin:'0 0 8px'}}>Meus pedidos</h1><p style={{color:'#64748b',margin:0}}>Acompanhe suas solicitações e o andamento de cada uma.</p></div>
         <div style={{display:'flex',gap:10,flexWrap:'wrap'}}>
           <button className="access-primary" onClick={onNewRequest}>Solicitar serviço</button>
+          <button className="auth-cancel" onClick={onSwitchAccount}>Trocar de conta</button>
           <button className="auth-cancel" onClick={onSignOut}>Sair</button>
         </div>
       </div>
@@ -3139,7 +3140,7 @@ export default function App() {
       </header>
 
       <main>
-        {currentPage === 'client-portal' ? <ClientRequestsPortal onNewRequest={() => {setCurrentPage('home');openServiceRequest('');window.scrollTo(0,0)}} onSignOut={async () => {await supabase.auth.signOut();setCurrentPage('home');setIsAdmin(false);window.scrollTo(0,0)}}/> : currentPage === 'client-demo' ? <ClientPortalDemo/> : currentPage === 'admin' ? <section className="admin-page" style={{maxWidth:1080,margin:'0 auto',padding:'56px 24px 100px',minHeight:'70vh'}}>
+        {currentPage === 'client-portal' ? <ClientRequestsPortal onNewRequest={() => {setCurrentPage('home');openServiceRequest('');window.scrollTo(0,0)}} onSwitchAccount={async () => {await supabase.auth.signOut();setEmail('');setIsAdmin(false);setCurrentPage('home');openAuth('login','client',null);window.scrollTo(0,0)}} onSignOut={async () => {await supabase.auth.signOut();setEmail('');setCurrentPage('home');setIsAdmin(false);window.scrollTo(0,0)}}/> : currentPage === 'client-demo' ? <ClientPortalDemo/> : currentPage === 'admin' ? <section className="admin-page" style={{maxWidth:1080,margin:'0 auto',padding:'56px 24px 100px',minHeight:'70vh'}}>
           <span className="section-kicker">PAINEL RESTRITO</span>
           <h1 style={{fontSize:'clamp(2rem, 5vw, 3.4rem)',margin:'12px 0'}}>Moderação de solicitações</h1>
           <p style={{color:'#64748b',marginBottom:24}}>Os pedidos ficam privados até sua aprovação. Aqui você controla o que será publicado para os profissionais.</p>
