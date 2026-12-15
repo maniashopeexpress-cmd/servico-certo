@@ -2240,6 +2240,11 @@ export default function App() {
   const [requestPhone, setRequestPhone] = useState('')
   const [requestAddress, setRequestAddress] = useState('')
   const [requestNeighborhoodId, setRequestNeighborhoodId] = useState(null)
+  const [requestPostalCode, setRequestPostalCode] = useState('')
+  const [requestPostalCodeLookup, setRequestPostalCodeLookup] = useState('')
+  const [requestPostalCodeStatus, setRequestPostalCodeStatus] = useState('')
+  const requestPostalCodeLookupRef = useRef(0)
+  const isCepTestMode = new URLSearchParams(window.location.search).get('teste-cep') === '1'
   const [neighborhoods, setNeighborhoods] = useState([])
   const [validAreaCodes, setValidAreaCodes] = useState([])
   const [phoneNumberRules, setPhoneNumberRules] = useState([])
@@ -2474,6 +2479,12 @@ export default function App() {
     setRequestPhotos([])
     setRequestStep('details')
     setRequestNotice('')
+    setRequestPostalCode('')
+    setRequestPostalCodeLookup('')
+    setRequestPostalCodeStatus('')
+    setRequestAddress('')
+    setRequestNeighborhoodId(null)
+    requestPostalCodeLookupRef.current += 1
     setRequestOpen(true)
   }
 
@@ -2644,24 +2655,67 @@ export default function App() {
       : '')
   }
 
-  function handleRequestLocationChange(value) {
-    setRequestAddress(value)
+  async function handleRequestPostalCodeChange(value) {
+    const digits = value.replace(/\D/g, '').slice(0, 8)
+    setRequestPostalCode(digits.length > 5 ? digits.slice(0, 5) + '-' + digits.slice(5) : digits)
+    setRequestPostalCodeLookup('')
+    setRequestPostalCodeStatus('')
+    setRequestAddress('')
     setRequestNeighborhoodId(null)
-    const normalize = text => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('pt-BR').trim()
-    const query = normalize(value)
-    if (query.length < 2) {
-      setRequestLocationSuggestions([])
-      return
+    const lookupId = ++requestPostalCodeLookupRef.current
+    if (digits.length !== 8) return
+
+    setRequestPostalCodeStatus('loading')
+    setRequestPostalCodeLookup('Consultando CEP...')
+    try {
+      const response = await fetch('https://viacep.com.br/ws/' + digits + '/json/')
+      if (!response.ok) throw new Error('Falha na consulta')
+      const result = await response.json()
+      if (lookupId !== requestPostalCodeLookupRef.current) return
+      if (result.erro) throw new Error('CEP não encontrado')
+
+      const normalize = text => String(text || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('pt-BR').trim()
+      const city = normalize(result.localidade)
+      const state = normalize(result.uf)
+      if (city !== 'sao paulo' || state !== 'sp') {
+        setRequestPostalCodeStatus('outside')
+        setRequestPostalCodeLookup('No momento, o Serviço Certo atende exclusivamente a cidade de São Paulo (capital). O CEP informado é de ' + (result.localidade || 'outro município') + '/' + (result.uf || 'UF') + '.')
+        return
+      }
+
+      setRequestPostalCodeStatus('valid')
+      if (!result.bairro) {
+        setRequestPostalCodeLookup('CEP de São Paulo identificado, mas o ViaCEP não retornou o bairro. Tente outro CEP do endereço.')
+        return
+      }
+
+      setRequestAddress(result.bairro)
+      const matched = neighborhoods.find(item => normalize(item.name) === normalize(result.bairro))
+      setRequestNeighborhoodId(matched ? matched.id : null)
+      setRequestPostalCodeLookup(
+        matched
+          ? 'Bairro identificado: ' + result.bairro + ' — São Paulo/SP.'
+          : 'Bairro identificado: ' + result.bairro + '. A associação desse bairro ainda precisa ser conferida no cadastro.'
+      )
+    } catch (error) {
+      if (lookupId !== requestPostalCodeLookupRef.current) return
+      setRequestPostalCodeStatus('error')
+      setRequestPostalCodeLookup(error.message === 'CEP não encontrado' ? error.message : 'Não foi possível consultar o CEP. Confira os números e tente novamente.')
     }
-    setRequestLocationSuggestions(
-      neighborhoods
-        .filter(item => normalize(item.name).includes(query))
-        .slice(0, 8)
-    )
   }
 
   async function submitServiceRequest(event) {
     event.preventDefault()
+    if (isCepTestMode) {
+      if (requestPostalCode.replace(/\D/g, '').length !== 8 || requestPostalCodeStatus !== 'valid' || !requestAddress) {
+        setRequestNotice(requestPostalCodeStatus === 'outside'
+          ? 'No momento, o Serviço Certo atende exclusivamente a cidade de São Paulo (capital).'
+          : 'Informe um CEP válido de São Paulo capital e aguarde a identificação do bairro.')
+        return
+      }
+      setRequestNotice('CEP aceito para São Paulo capital. Bairro identificado: ' + requestAddress + '. Modo de teste: nenhum pedido foi enviado ou gravado.')
+      return
+    }
     if (!requestCategory) {
       setRequestNotice('Escolha o serviço que você precisa.');
       return
@@ -2678,8 +2732,14 @@ export default function App() {
       setRequestNotice('Informe seu e-mail para receber o código de acesso.')
       return
     }
-    if (!requestNeighborhoodId) {
-      setRequestNotice('Digite seu bairro e escolha uma das sugestões.')
+    if (requestPostalCode.replace(/\D/g, '').length !== 8 || requestPostalCodeStatus !== 'valid') {
+      setRequestNotice(requestPostalCodeStatus === 'outside'
+        ? 'No momento, o Serviço Certo atende exclusivamente a cidade de São Paulo (capital).'
+        : 'Informe um CEP válido de São Paulo capital e aguarde a identificação do bairro.')
+      return
+    }
+    if (!requestAddress || !requestNeighborhoodId) {
+      setRequestNotice('O bairro identificado pelo CEP ainda não está associado ao cadastro de bairros. Não foi possível continuar.')
       return
     }
     const phoneDigits = getPhoneDigits(requestPhone)
@@ -3028,16 +3088,15 @@ export default function App() {
                   <label>Telefone (opcional)<input type="tel" inputMode="tel" name="request-phone-local" value={requestPhone} onChange={e => handleRequestPhoneChange(e.target.value)} placeholder="(11) 99999-9999" maxLength="20" autoComplete="off" autoCapitalize="off" spellCheck={false} aria-invalid={Boolean(requestPhoneError)} aria-describedby="request-phone-help"/></label>{requestPhoneError && <small id="request-phone-help" role="alert" style={{color:'var(--danger, #c62828)'}}>{requestPhoneError}</small>}{!requestPhoneError && <small id="request-phone-help">Informe o DDD e um telefone fixo ou celular. O código do país (+55) não precisa ser digitado.</small>}
                 </div>
                 <div className="request-location-field">
-                  <label htmlFor="request-location">Bairro onde será realizado o serviço <span>Digite o bairro e escolha uma sugestão</span></label>
-                  <input id="request-location" type="text" name="service-neighborhood" value={requestAddress} onChange={e => handleRequestLocationChange(e.target.value)} placeholder="Comece a digitar o bairro" autoComplete="off" autoCapitalize="words" spellCheck={false} aria-describedby="request-location-help"/>
-                  {requestLocationSuggestions.length > 0 && <div className="request-location-suggestions" role="listbox" aria-label="Sugestões de bairros">
-                    {requestLocationSuggestions.map(item => <button type="button" role="option" key={item.id} onMouseDown={e => e.preventDefault()} onClick={() => {setRequestAddress(item.name);setRequestNeighborhoodId(item.id);setRequestLocationSuggestions([])}}>{item.name}</button>)}
-                  </div>}
-                  <small id="request-location-help">Digite as primeiras letras do bairro e selecione uma das sugestões. Você poderá informar o endereço completo depois.</small>
+                  <label htmlFor="request-postal-code">CEP do local do serviço <span>Informe apenas o CEP</span></label>
+                  <input id="request-postal-code" type="text" name="service-postal-code" inputMode="numeric" value={requestPostalCode} onChange={e => handleRequestPostalCodeChange(e.target.value)} placeholder="00000-000" maxLength="9" autoComplete="postal-code" aria-describedby="request-location-help" aria-invalid={requestPostalCodeStatus === 'outside' || requestPostalCodeStatus === 'error'}/>
+                  {requestPostalCodeLookup && <small role={requestPostalCodeStatus === 'outside' || requestPostalCodeStatus === 'error' ? 'alert' : 'status'} style={{color:requestPostalCodeStatus === 'outside' || requestPostalCodeStatus === 'error' ? 'var(--danger, #b42318)' : 'var(--muted, #64748b)'}}>{requestPostalCodeLookup}</small>}
+                  {requestPostalCodeStatus === 'valid' && requestAddress && <div className="request-location-confirmation"><b>Bairro identificado</b><span>{requestAddress}</span><small>São Paulo/SP</small></div>}
+                  <small id="request-location-help">O bairro será preenchido automaticamente pelo CEP. Não pedimos seu endereço completo nesta etapa; você poderá combiná-lo diretamente com o profissional depois da liberação do contato.</small>
                 </div>
                 <div className="request-email-field"><span>Seu e-mail <small>Para acompanhar a solicitação</small></span><input type="text" inputMode="text" aria-label="Campo de contato" value={requestEmail} onChange={e => setRequestEmail(e.target.value)} placeholder="Digite seu e-mail" autoComplete="one-time-code" autoCapitalize="none" autoCorrect="on" spellCheck={true} data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other" required/></div>
                 {requestNotice && <div className="request-notice" role="status">{requestNotice}</div>}
-                <button className="request-submit" type="submit" disabled={requestBusy}>{requestBusy ? 'Enviando...' : 'Continuar e acompanhar solicitação'} <Icon name="arrow" size={18}/></button>
+                <button className="request-submit" type="submit" disabled={requestBusy}>{requestBusy ? 'Enviando...' : isCepTestMode ? 'Validar CEP (teste)' : 'Continuar e acompanhar solicitação'} <Icon name="arrow" size={18}/></button>
               </form>
             </>}
             {requestStep === 'verify' && <div className="request-confirm">
