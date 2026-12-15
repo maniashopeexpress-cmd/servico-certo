@@ -2906,8 +2906,9 @@ export default function App() {
 
   function chooseCategory(service) {
     if (!service.active) return
+    setExpandedCategory('')
     openServiceRequest(service.name, true, true)
-    window.setTimeout(() => document.getElementById('request-details-inline')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 80)
+    window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
   async function handleSignup(event) {
@@ -3148,7 +3149,7 @@ export default function App() {
                       <span>{requestCategoryExpanded ? 'Fechar' : 'Alterar'} <Icon name="arrow" size={16}/></span>
                     </button> : <button type="button" className="request-selected-category" onClick={() => setRequestCategoryExpanded(true)}><b>Escolher categoria</b><span>Selecionar <Icon name="arrow" size={16}/></span></button>}
                     {requestCategoryExpanded && <div className="request-category-change" role="list">
-                      {services.filter(s => s.active).map(s => <button type="button" key={s.id} className={requestCategory === s.name ? 'selected' : ''} onClick={() => {setRequestCategory(s.name);setRequestSelectedServices([]);setRequestCategoryExpanded(false)}}>
+                      {services.filter(s => s.active).map(s => <button type="button" key={s.id} className={requestCategory === s.name ? 'selected' : ''} onClick={() => {setRequestCategory(s.name);setRequestSelectedServices([]);setRequestCategoryExpanded(false);setRequestOpen(false);setExpandedCategory(s.name);window.scrollTo({top:0,behavior:'smooth'})}}>
                         <b>{s.name}</b><small>{s.description}</small>
                       </button>)}
                     </div>}
@@ -3220,80 +3221,7 @@ export default function App() {
                   <button type="button" onClick={()=>chooseCategory(service)}>Continuar com estes serviços <Icon name="arrow" size={15}/></button>
                 </article>
               ))}
-            {requestOpen && <div className="request-page-inline">
-          <section className="request-modal-client request-page-client" id="request-details-inline" aria-label="Solicitar um serviço" role="dialog" aria-modal="true" onClick={e => e.stopPropagation()}>
-            <button type="button" className="request-close" onClick={() => {setRequestOpen(false);setRequestSelectionConfirmed(false)}} aria-label="Voltar à seleção de serviços">×</button>
-            {requestStep === 'details' && <>
-              <span className="section-kicker">SOLICITAR ORÇAMENTO</span>
-              
-              <form className="request-form" autoComplete="off" noValidate onSubmit={submitServiceRequest}>
-                {!requestSelectionConfirmed && <>
-                  <div className="request-category-field">
-                    <div className="request-field-title">Categoria selecionada</div>
-                    {requestCategory ? <button type="button" className="request-selected-category" aria-expanded={requestCategoryExpanded} onClick={() => setRequestCategoryExpanded(value => !value)}>
-                      <span><small><span className="request-selected-line">Você selecionou <b className="request-selected-value">{requestCategory}</b></span>{requestCategory === 'Ar-condicionado' ? <>{requestSelectedServices.filter(item => item.startsWith('Equipamento: ')).map((item, index) => <span key={'equip-' + index} className="request-selected-line">Tipo de equipamento: <b className="request-selected-value">{item.replace(/^Equipamento: /, '')}</b></span>)}{requestSelectedServices.filter(item => item.startsWith('Serviço: ')).map((item, index) => <span key={'service-' + index} className="request-selected-line">Serviço: <b className="request-selected-value">{item.replace(/^Serviço: /, '')}</b></span>)}</> : requestSelectedServices.length ? requestSelectedServices.map((item, index) => <span key={index} className="request-selected-line"><b className="request-selected-value">{item.replace(/^Serviço: /, '')}</b></span>) : 'Nenhum serviço selecionado'}</small></span>
-                      <span>{requestCategoryExpanded ? 'Fechar' : 'Alterar'} <Icon name="arrow" size={16}/></span>
-                    </button> : <button type="button" className="request-selected-category" onClick={() => setRequestCategoryExpanded(true)}><b>Escolher categoria</b><span>Selecionar <Icon name="arrow" size={16}/></span></button>}
-                    {requestCategoryExpanded && <div className="request-category-change" role="list">
-                      {services.filter(s => s.active).map(s => <button type="button" key={s.id} className={requestCategory === s.name ? 'selected' : ''} onClick={() => {setRequestCategory(s.name);setRequestSelectedServices([]);setRequestCategoryExpanded(false)}}>
-                        <b>{s.name}</b><small>{s.description}</small>
-                      </button>)}
-                    </div>}
-                  </div>
-                  {requestCategory && <div className="category-service-catalog">
-                    <h4>O que você precisa?</h4>
-                    <p>Selecione os serviços específicos para encontrarmos profissionais que atendam exatamente ao que você procura.</p>
-                    <ServiceOptionsPicker category={requestCategory} value={requestSelectedServices} onChange={setRequestSelectedServices} idPrefix="request-service"/>
-                  </div>}
-                </>}
-                <label>Descreva o serviço <span>Obrigatório</span>
-                  <textarea value={requestDescription} onChange={e => setRequestDescription(e.target.value)} placeholder="Descreva o que precisa" rows="4" maxLength="1200" required/>
-                </label>
-                <div className="request-upload">
-                  <b>Fotos do serviço <small>(opcional)</small></b>
-                  <small>Você pode anexar até 5 imagens, com até 5 MB cada. JPG, PNG, WebP e HEIC/HEIF.</small>
-                  <button type="button" onClick={() => document.getElementById('request-photos')?.click()}>Adicionar foto</button>
-                  <input id="request-photos" aria-label="Adicionar fotos do serviço (opcional)" type="file" accept="image/*" multiple style={{display:'none'}} onChange={handleRequestPhotoSelection}/>
-                  {requestPhotos.length > 0 && <small>{requestPhotos.length} foto(s) selecionada(s): {requestPhotos.map(file => file.name).join(', ')}</small>}
-                </div>
-                <div className="request-two-cols">
-                  <label>Nome<input type="text" name="request-person-label" value={requestName} onChange={e => setRequestName(e.target.value)} placeholder="Digite seu nome" autoComplete="off" required/></label>
-                  <label>Telefone<input type="text" inputMode="text" name="request-phone-local" value={requestPhone} onChange={e => handleRequestPhoneChange(e.target.value)} placeholder="(11) 99999-9999" maxLength="20" autoComplete="tel" autoCapitalize="off" spellCheck={false} aria-invalid={Boolean(requestPhoneError)} aria-describedby="request-phone-help"/></label>{requestPhoneError && <small id="request-phone-help" role="alert" style={{color:'var(--danger, #c62828)'}}>{requestPhoneError}</small>}
-                </div>
-                <div className="request-location-field">
-                  <label htmlFor="request-location">Bairro</label>
-                  <input id="request-location" type="text" name="service-neighborhood" value={requestAddress} onChange={e => handleRequestLocationChange(e.target.value)} placeholder="Bairro" autoComplete="off" autoCapitalize="words" spellCheck={false}/>
-                  {requestLocationSuggestions.length > 0 && <div className="request-location-suggestions" role="listbox" aria-label="Sugestões de bairros">
-                    {requestLocationSuggestions.map(item => <button type="button" role="option" key={item.id} onMouseDown={e => e.preventDefault()} onClick={() => {setRequestAddress(item.name);setRequestNeighborhoodId(item.id);setRequestLocationSuggestions([])}}>{item.name}</button>)}
-                  </div>}
-                </div>
-                <div className="request-email-field"><span>E-mail</span><input type="text" inputMode="text" aria-label="Campo de contato" value={requestEmail} onChange={e => setRequestEmail(e.target.value)} placeholder="Digite seu e-mail" autoComplete="one-time-code" autoCapitalize="none" autoCorrect="on" spellCheck={true} data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other" required/></div>
-                <label className="terms-accept"><input type="checkbox" checked={requestTermsAccepted} onChange={e => setRequestTermsAccepted(e.target.checked)} required/> <span>Ao informar seu e-mail e continuar, confirmo que li e concordo com os <a className="terms-link" href="/termos-de-uso.html" target="_blank" rel="noreferrer">Termos de Uso</a> e a <a className="terms-link" href="/politica-de-privacidade.html" target="_blank" rel="noreferrer">Política de Privacidade</a>.</span></label>
-                {requestNotice && <div className="request-notice" role="status">{requestNotice}</div>}
-                <button className="request-submit" type="submit" disabled={requestBusy}>{requestBusy ? 'Enviando...' : 'Continuar e acompanhar solicitação'} <Icon name="arrow" size={18}/></button>
-                <p className="request-final-note">Sua solicitação será encaminhada para profissionais da especialidade, que poderão entrar em contato para conversar e enviar um orçamento.</p>
-              </form>
-            </>}
-            {requestStep === 'verify' && <div className="request-confirm">
-              <span className="request-confirm-icon"><Icon name="mail" size={28}/></span><span className="section-kicker">CONFIRME SEU ACESSO</span>
-              <h2>Confira seu e-mail.</h2><p>Enviamos uma confirmação para <b>{requestEmail}</b>. Se receber um link, toque nele para entrar automaticamente. Se receber um código, digite-o abaixo.</p>
-              {requestNotice && <div className="request-notice" role="status">{requestNotice}</div>}
-              <form className="request-form" noValidate onSubmit={verifyServiceRequest}>
-                <label>Código de acesso (se o e-mail apresentar um código)<input type="text" value={requestCode} onChange={e => setRequestCode(e.target.value.replace(/\D/g,'').slice(0,8))} placeholder="Código de 8 dígitos" inputMode="numeric" autoComplete="one-time-code" maxLength={8}/></label>
-                <button className="request-submit" type="submit" disabled={requestBusy || requestCode.length !== 8}>{requestBusy ? 'Confirmando...' : 'Confirmar com código'} <Icon name="arrow" size={18}/></button>
-              </form>
-              <p className="request-final-note">Depois da confirmação, você volta ao portal com seus pedidos anteriores e esta solicitação. Não é criada uma nova senha nem outra conta.</p>
-            </div>}
-            {requestStep === 'complete' && <div className="request-confirm">
-              <span className="request-confirm-icon"><Icon name="check" size={28}/></span><span className="section-kicker">E-MAIL CONFIRMADO</span>
-              <h2>Seu acesso está pronto!</h2>
-              <p>Recebemos sua solicitação. Ela ficará em análise pela equipe do Serviço Certo e só será exibida aos profissionais depois da aprovação.</p>
-              {clientRequest && <div className="request-summary"><b>{clientRequest.category}</b><p>{clientRequest.description}</p><small>Protocolo #{clientRequest.requestId} · Em análise</small></div>}
-              <button className="request-submit" onClick={() => setRequestOpen(false)}>Voltar ao Serviço Certo</button>
-            </div>}
-          </section>
-        </div>}
-            </div>
+                        </div>
           ) : (
             <>
               <div className="photo-category-grid">
