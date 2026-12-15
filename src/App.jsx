@@ -2343,7 +2343,7 @@ export default function App() {
       const file = pendingPhotos[index]
       const photoMime = getRequestPhotoMimeType(file)
       if (!photoMime || file.size > 5 * 1024 * 1024) throw new Error('Cada foto deve ser JPG, PNG, WebP ou HEIC/HEIF de até 5 MB.')
-      const safeName = file.name.normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').replace(/[^a-zA-Z0-9._-]/g, '-').slice(-80)
+      const safeName = file.name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-zA-Z0-9._-]/g, '-').slice(-80)
       const path = user.id + '/' + draft.submissionKey + '/' + index + '-' + safeName
       const { error: uploadError } = await supabase.storage.from('service-request-photos').upload(path, file, { upsert: true, contentType: photoMime })
       if (uploadError) throw new Error('Não foi possível anexar a foto ' + file.name + ': ' + uploadError.message)
@@ -2506,7 +2506,7 @@ export default function App() {
       const { data, error } = await supabase.from('service_categories').select('id, name, launch_available, is_active').eq('is_active', true).order('name')
       if (error) { console.error('Não foi possível carregar as categorias:', error); return }
       if (active && data) {
-        const normalize = value => (value || '').normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLocaleLowerCase('pt-BR').replace(/[^a-z0-9]/g, '')
+        const normalize = value => (value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('pt-BR').replace(/[^a-z0-9]/g, '')
         setServices(defaultServices.map(service => {
           const match = data.find(item => normalize(item.name) === normalize(service.name) || (service.id === 2 && normalize(item.name).includes('arcondicionado')))
           return { ...service, id: match?.id ?? service.id, dbAvailable: Boolean(match), active: true }
@@ -2602,7 +2602,7 @@ export default function App() {
   }
 
   async function lookupRequestCep(value = requestCep) {
-    const digits = String(value || '').replace(/\\D/g, '')
+    const digits = String(value || '').replace(/\D/g, '')
     if (digits.length !== 8) { setRequestCepData(null); setRequestCepStatus('Digite um CEP válido com 8 números.'); return }
     setRequestCepStatus('Consultando CEP...')
     try {
@@ -2611,7 +2611,7 @@ export default function App() {
       const data = await response.json()
       if (data.erro) throw new Error('CEP não encontrado. Confira os números.')
       setRequestCepData(data)
-      if (data.uf !== 'SP' || (data.localidade || '').normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLowerCase() !== 'sao paulo') {
+      if (data.uf !== 'SP' || (data.localidade || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase() !== 'sao paulo') {
         setRequestAddress('')
         setRequestNeighborhoodId(null)
         setRequestCepStatus('No momento, o Serviço Certo atende exclusivamente a cidade de São Paulo (capital). Em breve poderemos chegar a outras cidades.')
@@ -2667,11 +2667,11 @@ export default function App() {
       setRequestNotice('Informe um endereço de e-mail válido.')
       return
     }
-    if (requestCep.replace(/\\D/g, '').length !== 8 || !requestCepData) {
+    if (requestCep.replace(/\D/g, '').length !== 8 || !requestCepData) {
       setRequestNotice('Informe e consulte um CEP válido antes de continuar.')
       return
     }
-    const cepCity = (requestCepData.localidade || '').normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLowerCase()
+    const cepCity = (requestCepData.localidade || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
     if (requestCepData.uf !== 'SP' || cepCity !== 'sao paulo') {
       setRequestNotice('No momento, o Serviço Certo atende exclusivamente a cidade de São Paulo (capital). Em breve poderemos chegar a outras cidades.')
       return
@@ -2709,7 +2709,7 @@ export default function App() {
       email: requestEmail.trim(),
       phone: phoneDigits ? formatPhone(phoneDigits) : '',
       location: requestCepData.bairro,
-      postalCode: requestCep.replace(/\\D/g, ''),
+      postalCode: requestCep.replace(/\D/g, ''),
       city: requestCepData.localidade,
       state: requestCepData.uf,
       photoNames: requestPhotos.map(file => file.name),
@@ -3016,10 +3016,10 @@ export default function App() {
                 </div>
                 <div className="request-location-field">
                   <label htmlFor="request-cep">CEP</label>
-                  <input id="request-cep" type="text" inputMode="numeric" name="service-cep" value={requestCep.replace(/(\\d{5})(\\d)/, '$1-$2')} onChange={e => { const value=e.target.value.replace(/\\D/g,'').slice(0,8); setRequestCep(value); setRequestCepData(null); setRequestAddress(''); setRequestCepStatus(''); }} onBlur={() => { if (requestCep.length === 8) lookupRequestCep(requestCep) }} onKeyDown={e => { if(e.key==='Enter'){e.preventDefault();lookupRequestCep(requestCep)} }} placeholder="00000-000" maxLength={9} autoComplete="postal-code" required/>
+                  <input id="request-cep" type="text" inputMode="numeric" name="service-cep" value={requestCep.replace(/(\d{5})(\d)/, '$1-$2')} onChange={e => { const value=e.target.value.replace(/\D/g,'').slice(0,8); setRequestCep(value); setRequestCepData(null); setRequestAddress(''); setRequestCepStatus(''); }} onBlur={() => { if (requestCep.length === 8) lookupRequestCep(requestCep) }} onKeyDown={e => { if(e.key==='Enter'){e.preventDefault();lookupRequestCep(requestCep)} }} placeholder="00000-000" maxLength={9} autoComplete="postal-code" required/>
                   <small>Digite o CEP para identificarmos automaticamente o bairro. Não solicitamos rua nem número nesta etapa.</small>
                   {requestCepStatus && <div className="request-notice" role="status">{requestCepStatus}</div>}
-                  {requestCepData?.uf === 'SP' && (requestCepData.localidade || '').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase() === 'sao paulo' && requestCepData.bairro && <div className="request-cep-neighborhood">Bairro identificado: <b>{requestCepData.bairro}</b></div>}
+                  {requestCepData?.uf === 'SP' && (requestCepData.localidade || '').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase() === 'sao paulo' && requestCepData.bairro && <div className="request-cep-neighborhood">Bairro identificado: <b>{requestCepData.bairro}</b></div>}
                 </div>
                 <div className="request-email-field"><span>E-mail</span><input type="text" inputMode="text" aria-label="Campo de contato" value={requestEmail} onChange={e => setRequestEmail(e.target.value)} placeholder="Digite seu e-mail" autoComplete="one-time-code" autoCapitalize="none" autoCorrect="on" spellCheck={true} data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other" required/></div>
                 {requestNotice && <div className="request-notice" role="status">{requestNotice}</div>}
@@ -3119,9 +3119,9 @@ export default function App() {
                     {selectedCategory && <div className="professional-service-selection"><div className="form-subtitle">Serviços que você realiza</div><p className="form-help">Marque somente os serviços que você realmente atende. Você poderá selecionar mais de uma opção.</p><ServiceOptionsPicker category={selectedCategory.name} value={professionalSelectedServices} onChange={setProfessionalSelectedServices} idPrefix="professional-service"/></div>}
                     <label>Fale um pouco sobre seu trabalho<textarea value={bio} onChange={e => setBio(e.target.value)} placeholder="Conte sua experiência, especialidades e como trabalha..." rows="4" maxLength="700"/></label>
                     <div className="form-subtitle">Documento e endereço</div>
-                    <label>CPF<input inputMode="numeric" value={cpf} onChange={e => setCpf(e.target.value.replace(/\D/g,'').slice(0,11).replace(/(\\d{3})(\d)/,'$1.$2').replace(/(\\d{3})\\.(\\d{3})(\d)/,'$1.$2.$3').replace(/(\\d{3})\\.(\\d{3})\\.(\\d{3})(\\d{1,2})$/,'$1.$2.$3-$4'))} placeholder="000.000.000-00" maxLength={14} required/></label>
+                    <label>CPF<input inputMode="numeric" value={cpf} onChange={e => setCpf(e.target.value.replace(/\D/g,'').slice(0,11).replace(/(\d{3})(\d)/,'$1.$2').replace(/(\d{3})\\.(\d{3})(\d)/,'$1.$2.$3').replace(/(\d{3})\\.(\d{3})\\.(\d{3})(\d{1,2})$/,'$1.$2.$3-$4'))} placeholder="000.000.000-00" maxLength={14} required/></label>
                     <label>Endereço (rua/avenida)<input value={street} onChange={e => setStreet(e.target.value)} autoComplete="street-address" placeholder="Nome da rua ou avenida" required/></label>
-                    <div className="form-two-cols"><label>Número<input value={addressNumber} onChange={e => setAddressNumber(e.target.value)} placeholder="Número" required/></label><label>CEP<input inputMode="numeric" value={postalCode} onChange={e => setPostalCode(e.target.value.replace(/\D/g,'').slice(0,8).replace(/(\\d{5})(\d)/,'$1-$2'))} placeholder="00000-000" maxLength={9} required/></label></div>
+                    <div className="form-two-cols"><label>Número<input value={addressNumber} onChange={e => setAddressNumber(e.target.value)} placeholder="Número" required/></label><label>CEP<input inputMode="numeric" value={postalCode} onChange={e => setPostalCode(e.target.value.replace(/\D/g,'').slice(0,8).replace(/(\d{5})(\d)/,'$1-$2'))} placeholder="00000-000" maxLength={9} required/></label></div>
                     <label>Complemento (opcional)<input value={addressComplement} onChange={e => setAddressComplement(e.target.value)} placeholder="Apto., bloco, casa..."/></label>
                     <div className="form-subtitle">Foto de perfil</div>
                     <label>Escolha ou tire uma foto<input type="file" accept="image/*" capture="user" onChange={handleAvatarChange}/></label>
