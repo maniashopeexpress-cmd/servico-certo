@@ -2102,6 +2102,7 @@ function ClientAccountSettings({ onBack }) {
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState('');
   const [cepError, setCepError] = useState('');
+  const [cepVerified, setCepVerified] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -2116,6 +2117,7 @@ function ClientAccountSettings({ onBack }) {
         setPhone(item?.phone || '');
         setEmail(item?.email || '');
         setPostalCode(item?.postal_code || '');
+        setCepVerified(Boolean(item?.postal_code));
         setCity(item?.city || 'São Paulo');
         setState(item?.state || 'SP');
         setStreet(item?.street || '');
@@ -2148,8 +2150,10 @@ function ClientAccountSettings({ onBack }) {
       setState('SP');
       setStreet(result.logradouro || street);
       setNeighborhood(result.bairro || neighborhood);
+      setCepVerified(true);
       setNotice('CEP validado. Confira o endereço e complete o número.');
     } catch (error) {
+      setCepVerified(false);
       setCepError(error.message || 'Não foi possível validar o CEP.');
     }
   }
@@ -2159,6 +2163,7 @@ function ClientAccountSettings({ onBack }) {
     setSaving(true);
     setNotice('');
     try {
+      if (!cepVerified) throw new Error('Consulte e valide o CEP antes de salvar o endereço.');
       const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
       if (sessionError) throw sessionError;
       if (!sessionData.session?.user) throw new Error('Sua sessão expirou. Entre novamente.');
@@ -2202,7 +2207,7 @@ function ClientAccountSettings({ onBack }) {
         <h2 style={{fontSize:19,margin:'0 0 6px'}}>Endereço</h2>
         <p style={{fontSize:13,color:'#64748b',margin:'0 0 14px'}}>Informe seu CEP para preencher o endereço automaticamente.</p>
       </div>
-      <label>CEP<input value={postalCode} onChange={e=>setPostalCode(e.target.value.replace(/\D/g,'').slice(0,8).replace(/(\d{5})(\d)/,'$1-$2'))} placeholder="00000-000" inputMode="numeric" maxLength={9} onBlur={()=>{if(postalCode.replace(/\D/g,'').length===8) lookupCep()}} required/></label>
+      <label>CEP<input value={postalCode} onChange={e=>{setPostalCode(e.target.value.replace(/\D/g,'').slice(0,8).replace(/(\d{5})(\d)/,'$1-$2'));setCepVerified(false);setCepError('')}} placeholder="00000-000" inputMode="numeric" maxLength={9} onBlur={()=>{if(postalCode.replace(/\D/g,'').length===8) lookupCep()}} required/></label>
       <button type="button" className="auth-cancel" onClick={lookupCep}>Consultar CEP</button>
       {cepError && <small role="alert" style={{color:'#b91c1c'}}>{cepError}</small>}
       <label>Rua / avenida<input value={street} onChange={e=>setStreet(e.target.value)} autoComplete="street-address" required/></label>
