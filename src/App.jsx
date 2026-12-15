@@ -2350,7 +2350,9 @@ export default function App() {
     setRequestPhotos([])
     setRequestStep('complete')
     setRequestNotice('')
-    setRequestOpen(true)
+    setRequestOpen(false)
+    setCurrentPage('client-portal')
+    window.scrollTo(0, 0)
     window.history.replaceState({}, document.title, window.location.pathname + window.location.search)
     return completedDraft
   }
