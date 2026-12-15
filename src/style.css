@@ -653,6 +653,10 @@ html,body,.app-shell{background:#fff;color:#252a2b;color-scheme:light}
 .request-location-field>label span{display:block;font-size:14px;color:#737c75;font-weight:500}
 .request-location-field>input{width:100%;min-height:52px;padding:12px 14px;border:1px solid #dfe3dc;background:#fff;color:#303a34;font-size:16px}
 .request-location-field>small{font-size:13px;line-height:1.55;color:#737c75}
+.request-location-confirmation{display:flex;flex-direction:column;gap:3px;padding:11px 13px;border:1px solid #dfe8dc;background:#f5f8f3;color:#303a34}
+.request-location-confirmation b{font-size:13px}
+.request-location-confirmation span{font-size:16px;font-weight:700}
+.request-location-confirmation small{font-size:12px;color:#647064}
 .request-location-suggestions{position:relative;z-index:5;display:flex;flex-direction:column;max-height:210px;overflow-y:auto;border:1px solid #dfe3dc;background:#fff;box-shadow:0 8px 20px #20282012}
 .request-location-suggestions button{width:100%;min-height:44px;padding:10px 14px;border:0;border-bottom:1px solid #eef0eb;background:#fff;color:#303a34;text-align:left;font-size:16px}
 .request-location-suggestions button:hover,.request-location-suggestions button:focus{background:#fff4ed;color:#a94722}
