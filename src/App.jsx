@@ -2394,7 +2394,12 @@ export default function App() {
       setIsAdmin(!error && data === true)
     }
     supabase.auth.getSession().then(({ data }) => checkAdmin(data.session))
-    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => { window.setTimeout(() => checkAdmin(session), 0) })
+    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
+      window.setTimeout(() => checkAdmin(session), 0)
+    })
+    return () => { alive = false; listener.subscription.unsubscribe() }
+  }, [])
+
   useEffect(() => {
     let active = true
     const { data: listener } = supabase.auth.onAuthStateChange((event, session) => {
@@ -2413,8 +2418,6 @@ export default function App() {
       }, 0)
     })
     return () => { active = false; listener.subscription.unsubscribe() }
-  }, [])
-    return () => { alive = false; listener.subscription.unsubscribe() }
   }, [])
 
   async function loadAdminRequests() {
