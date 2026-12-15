@@ -3294,7 +3294,7 @@ export default function App() {
                 {authMode === 'signup' && (account === 'professional' || account === 'both') ? <div style={{display:'flex',gap:10,marginTop:8}}>
                   {professionalSignupStep > 0 && <button type="button" className="auth-cancel" onClick={() => {setProfessionalSignupStep(step => Math.max(step - 1, 0));setMessage('')}} disabled={loading}>Voltar</button>}
                   <button className="access-primary" type="submit" disabled={loading}>{loading ? 'Enviando...' : professionalSignupStep === 6 ? 'Enviar código e criar conta' : 'Continuar'} <Icon name="arrow" size={18}/></button>
-                </div> : <button className="access-primary" type="submit" disabled={loading}>{loading ? 'Enviando código...' : authMode === 'signup' ? 'Enviar código e criar conta' : 'Enviar código para entrar'} <Icon name="arrow" size={18}/></button>}
+                </div> : <button className="access-primary" type="submit" disabled={loading}>{loading ? 'Enviando acesso...' : authMode === 'signup' ? 'Enviar código e criar conta' : 'Enviar link para entrar'} <Icon name="arrow" size={18}/></button>}
               </form>}
               {message && <div className={`auth-message ${messageType}`} role="status">{message}</div>}
               <div className="auth-footer">{authMode === 'signup' ? <>Já tem cadastro? <button onClick={() => openAuth('login')}>Entrar</button></> : <>Ainda não tem conta? <button onClick={() => openAuth('signup')}>Cadastre-se</button></>}</div>
