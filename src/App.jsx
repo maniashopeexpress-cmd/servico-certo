@@ -2372,6 +2372,7 @@ function ClientRequestsPortal({ onNewRequest, onEditDetails, onSwitchAccount, on
   const [requests, setRequests] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [photoToRemove, setPhotoToRemove] = useState(null)
 
   async function loadRequests() {
     setLoading(true)
@@ -2400,7 +2401,7 @@ function ClientRequestsPortal({ onNewRequest, onEditDetails, onSwitchAccount, on
   useEffect(() => { loadRequests() }, [])
 
   async function removeRequestPhoto(request, photo) {
-    if (!window.confirm('Remover esta foto do seu pedido?')) return
+    setPhotoToRemove(null)
     setRequests(current => current.map(item => item.id === request.id ? { ...item, photoRemoving: photo.path } : item))
     try {
       const { data, error: updateError } = await supabase.rpc('client_remove_own_request_photo', {
@@ -2532,8 +2533,15 @@ function ClientRequestsPortal({ onNewRequest, onEditDetails, onSwitchAccount, on
               {request.photoItems?.length > 0 && <div style={{display:'flex',gap:12,flexWrap:'wrap',margin:'12px 0'}}>
                 {request.photoItems.map((photo,index) => <div key={photo.path} style={{position:'relative',width:104,height:104}}>
                   <a href={photo.url} target="_blank" rel="noreferrer" aria-label={'Abrir foto '+(index+1)}><img src={photo.url} alt={'Foto anexada ao pedido '+request.id} loading="lazy" style={{width:104,height:104,objectFit:'cover',borderRadius:10,border:'1px solid #e2e8f0'}}/></a>
-                  {['pending_review','needs_changes'].includes(request.status) && <button type="button" onClick={() => removeRequestPhoto(request,photo)} disabled={request.photoRemoving === photo.path || request.photoUploading} aria-label={'Remover foto '+(index+1)} title="Remover foto" style={{position:'absolute',top:-8,right:-8,width:28,height:28,borderRadius:'50%',border:'2px solid #fff',background:'#dc2626',color:'#fff',fontSize:20,fontWeight:700,lineHeight:1,cursor:'pointer',opacity:request.photoRemoving === photo.path ? .55 : 1}}>{request.photoRemoving === photo.path ? '…' : '×'}</button>}
+                  {['pending_review','needs_changes'].includes(request.status) && <button type="button" onClick={() => setPhotoToRemove({ request, photo })} disabled={request.photoRemoving === photo.path || request.photoUploading} aria-label={'Remover foto '+(index+1)} title="Remover foto" style={{position:'absolute',top:-8,right:-8,width:28,height:28,borderRadius:'50%',border:'2px solid #fff',background:'#dc2626',color:'#fff',fontSize:20,fontWeight:700,lineHeight:1,cursor:'pointer',opacity:request.photoRemoving === photo.path ? .55 : 1}}>{request.photoRemoving === photo.path ? '…' : '×'}</button>}
                 </div>)}
+              </div>}
+              {photoToRemove?.request.id === request.id && <div role="dialog" aria-label="Confirmar remoção da foto" style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:12,flexWrap:'wrap',padding:'12px 14px',margin:'10px 0',border:'1px solid #e2e8f0',borderRadius:12,background:'#f8fafc'}}>
+                <span style={{fontSize:14,color:'#334155',fontWeight:600}}>Deseja remover esta foto?</span>
+                <div style={{display:'flex',gap:8}}>
+                  <button type="button" onClick={() => setPhotoToRemove(null)} className="auth-cancel" style={{padding:'8px 14px'}}>Cancelar</button>
+                  <button type="button" onClick={() => removeRequestPhoto(photoToRemove.request,photoToRemove.photo)} disabled={request.photoRemoving === photoToRemove.photo.path} style={{padding:'8px 14px',border:0,borderRadius:9,background:'#dc2626',color:'#fff',fontWeight:700,cursor:'pointer'}}>Remover</button>
+                </div>
               </div>}
               {['pending_review','needs_changes'].includes(request.status) && <>
                 <div style={{display:'flex',gap:10,flexWrap:'wrap',alignItems:'center',margin:'12px 0'}}>
