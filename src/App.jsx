@@ -2781,6 +2781,29 @@ export default function App() {
         // A RPC valida a identidade e associa todas as solicitações pendentes do e-mail confirmado.
         const { error: claimError } = await supabase.rpc('claim_my_pending_service_requests')
         if (claimError) throw claimError
+        // Novos cadastros de cliente guardam o endereço no metadata até a confirmação
+        // do magic link. Persiste os dados privados somente se ainda não houver endereço.
+        const signupMeta = user.user_metadata || {}
+        if (signupMeta.account_type === 'client' && signupMeta.postal_code && signupMeta.street && signupMeta.address_number) {
+          const { data: ownDetails, error: detailsError } = await supabase.rpc('client_get_own_details')
+          if (detailsError) throw detailsError
+          const savedDetails = Array.isArray(ownDetails) ? ownDetails[0] : ownDetails
+          if (!savedDetails?.postal_code) {
+            const { error: saveAddressError } = await supabase.rpc('client_update_own_details', {
+              p_full_name: signupMeta.full_name || '',
+              p_phone: signupMeta.phone || '',
+              p_postal_code: signupMeta.postal_code,
+              p_city: signupMeta.city || 'São Paulo',
+              p_state: signupMeta.state || 'SP',
+              p_street: signupMeta.street,
+              p_address_number: signupMeta.address_number,
+              p_address_complement: signupMeta.address_complement || null,
+              p_neighborhood: signupMeta.neighborhood || null,
+            })
+            if (saveAddressError) throw saveAddressError
+          }
+        }
+
         // O tipo da conta já vem no metadata da sessão. Usamos esse dado primeiro
         // para evitar bloquear o retorno quando o SELECT de profiles estiver sem GRANT.
         let accountType = user.user_metadata?.account_type || null
