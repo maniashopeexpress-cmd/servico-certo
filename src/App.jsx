@@ -2373,6 +2373,7 @@ function ClientRequestsPortal({ onNewRequest, onEditDetails, onSwitchAccount, on
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [photoToRemove, setPhotoToRemove] = useState(null)
+  const [photoOptionsRequestId, setPhotoOptionsRequestId] = useState(null)
 
   async function loadRequests() {
     setLoading(true)
@@ -2544,13 +2545,20 @@ function ClientRequestsPortal({ onNewRequest, onEditDetails, onSwitchAccount, on
                 </div>
               </div>}
               {['pending_review','needs_changes'].includes(request.status) && <>
-                <div style={{display:'flex',gap:10,flexWrap:'wrap',alignItems:'center',margin:'12px 0'}}>
-                  <button type="button" className="auth-cancel" onClick={() => document.getElementById('client-request-camera-'+request.id)?.click()} disabled={request.photoUploading || (request.photoItems?.length || 0) >= 5}>Tirar foto</button>
-                  <button type="button" className="auth-cancel" onClick={() => document.getElementById('client-request-gallery-'+request.id)?.click()} disabled={request.photoUploading || (request.photoItems?.length || 0) >= 5}>Adicionar pela galeria</button>
+                <div style={{display:'flex',alignItems:'center',gap:12,flexWrap:'wrap',margin:'14px 0'}}>
+                  <button type="button" onClick={() => setPhotoOptionsRequestId(current => current === request.id ? null : request.id)} disabled={request.photoUploading || (request.photoItems?.length || 0) >= 5} aria-expanded={photoOptionsRequestId === request.id} style={{width:116,minHeight:92,display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',gap:7,border:'1.5px dashed #94a3b8',borderRadius:12,background:'#f8fafc',color:'#334155',fontWeight:700,fontSize:13,cursor:'pointer',opacity:(request.photoItems?.length || 0) >= 5 ? .55 : 1}}>
+                    <span aria-hidden="true" style={{fontSize:26,lineHeight:1,color:'#2563eb'}}>＋</span>
+                    <span>Acrescentar fotos</span>
+                  </button>
                   <small style={{color:'#64748b'}}>{request.photoUploading ? 'Enviando foto(s)...' : (request.photoItems?.length || 0) + ' de 5 fotos'}</small>
                 </div>
-                <input id={'client-request-camera-'+request.id} type="file" accept="image/*" capture="environment" style={{display:'none'}} onChange={event => addRequestPhotos(request,event)}/>
-                <input id={'client-request-gallery-'+request.id} type="file" accept="image/*" multiple style={{display:'none'}} onChange={event => addRequestPhotos(request,event)}/>
+                {photoOptionsRequestId === request.id && <div style={{display:'flex',gap:8,flexWrap:'wrap',alignItems:'center',padding:'10px 12px',margin:'0 0 12px',border:'1px solid #e2e8f0',borderRadius:12,background:'#fff'}}>
+                  <span style={{width:'100%',fontSize:13,color:'#475569',fontWeight:600}}>De onde deseja adicionar?</span>
+                  <button type="button" className="auth-cancel" onClick={() => document.getElementById('client-request-camera-'+request.id)?.click()}>Câmera do celular</button>
+                  <button type="button" className="auth-cancel" onClick={() => document.getElementById('client-request-gallery-'+request.id)?.click()}>Galeria de fotos</button>
+                </div>}
+                <input id={'client-request-camera-'+request.id} type="file" accept="image/*" capture="environment" style={{display:'none'}} onChange={event => { setPhotoOptionsRequestId(null); addRequestPhotos(request,event) }}/>
+                <input id={'client-request-gallery-'+request.id} type="file" accept="image/*" multiple style={{display:'none'}} onChange={event => { setPhotoOptionsRequestId(null); addRequestPhotos(request,event) }}/>
               </>}
               {request.photoError && <p style={{fontSize:13,color:'#b45309'}}>{request.photoError}</p>}
               <div style={{display:'flex',gap:16,flexWrap:'wrap',fontSize:13,color:'#64748b'}}>
