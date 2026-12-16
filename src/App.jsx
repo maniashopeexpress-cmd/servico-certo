@@ -2393,7 +2393,6 @@ function ClientRequestsPortal({ onNewRequest, onEditDetails, onSwitchAccount, on
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [photoToRemove, setPhotoToRemove] = useState(null)
-  const [photoOptionsRequestId, setPhotoOptionsRequestId] = useState(null)
   const [editingRequestId, setEditingRequestId] = useState(null)
   const [editTitle, setEditTitle] = useState('')
   const [editDescription, setEditDescription] = useState('')
@@ -2411,11 +2410,13 @@ function ClientRequestsPortal({ onNewRequest, onEditDetails, onSwitchAccount, on
       const { data, error: requestsError } = await supabase.rpc('client_list_own_service_requests')
       if (requestsError) throw requestsError
       const requestsWithPhotos = await Promise.all((data || []).map(async request => {
+        const { data: serviceOptionNames, error: optionsError } = await supabase.rpc('client_get_own_request_service_option_names', { p_request_id: request.id })
+        if (optionsError) throw optionsError
         const paths = Array.isArray(request.photo_paths) ? request.photo_paths : []
-        if (!paths.length) return { ...request, photoItems: [], photoError: '' }
+        if (!paths.length) return { ...request, serviceOptionNames: serviceOptionNames || [], photoItems: [], photoError: '' }
         const { data: signedFiles, error: signedError } = await supabase.storage.from('service-request-photos').createSignedUrls(paths, 3600)
-        if (signedError) return { ...request, photoItems: [], photoError: 'Não foi possível carregar as fotos deste pedido.' }
-        return { ...request, photoItems: (signedFiles || []).map((file, index) => file.signedUrl ? ({ path: paths[index], url: file.signedUrl }) : null).filter(Boolean) }
+        if (signedError) return { ...request, serviceOptionNames: serviceOptionNames || [], photoItems: [], photoError: 'Não foi possível carregar as fotos deste pedido.' }
+        return { ...request, serviceOptionNames: serviceOptionNames || [], photoItems: (signedFiles || []).map((file, index) => file.signedUrl ? ({ path: paths[index], url: file.signedUrl }) : null).filter(Boolean) }
       }))
       setRequests(requestsWithPhotos)
     } catch (err) {
@@ -2609,6 +2610,7 @@ function ClientRequestsPortal({ onNewRequest, onEditDetails, onSwitchAccount, on
                 <span className="section-kicker" style={{minWidth:0}}>{request.category_name || 'Solicitação'}</span>
                 <span style={{display:'inline-flex',flexShrink:0,padding:'7px 11px',borderRadius:99,background:request.status==='pending_review'?'#fff7e6':'#edf7f1',color:request.status==='pending_review'?'#8a5a00':'#216342',fontWeight:700,fontSize:13,whiteSpace:'nowrap'}}>{statusLabels[request.status] || 'Em acompanhamento'}</span>
               </div>
+              {request.serviceOptionNames?.length > 0 && <div style={{fontSize:14,color:'#475569',fontWeight:600,marginTop:5,marginBottom:2}}>{request.serviceOptionNames.join(' · ')}</div>}
               {editingRequestId === request.id ? <div style={{display:'grid',gap:10,margin:'12px 0'}}>
                 <div style={{display:'grid',gap:7}}>
                   <strong style={{fontSize:14,color:'#334155'}}>Categoria principal: {request.category_name}</strong>
@@ -2646,19 +2648,13 @@ function ClientRequestsPortal({ onNewRequest, onEditDetails, onSwitchAccount, on
               </div>}
               {['pending_review','needs_changes'].includes(request.status) && <>
                 <div style={{display:'flex',alignItems:'center',gap:12,flexWrap:'wrap',margin:'14px 0'}}>
-                  <button type="button" onClick={() => setPhotoOptionsRequestId(current => current === request.id ? null : request.id)} disabled={request.photoUploading || (request.photoItems?.length || 0) >= 5} aria-expanded={photoOptionsRequestId === request.id} style={{width:116,minHeight:92,display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',gap:7,border:'1.5px dashed #94a3b8',borderRadius:12,background:'#f8fafc',color:'#334155',fontWeight:700,fontSize:13,cursor:'pointer',opacity:(request.photoItems?.length || 0) >= 5 ? .55 : 1}}>
+                  <button type="button" onClick={() => document.getElementById('client-request-files-'+request.id)?.click()} disabled={request.photoUploading || (request.photoItems?.length || 0) >= 5} style={{width:116,minHeight:92,display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',gap:7,border:'1.5px dashed #94a3b8',borderRadius:12,background:'#f8fafc',color:'#334155',fontWeight:700,fontSize:13,cursor:'pointer',opacity:(request.photoItems?.length || 0) >= 5 ? .55 : 1}}>
                     <span aria-hidden="true" style={{fontSize:26,lineHeight:1,color:'#2563eb'}}>＋</span>
                     <span>Acrescentar fotos</span>
                   </button>
                   <small style={{color:'#64748b'}}>{request.photoUploading ? 'Enviando foto(s)...' : (request.photoItems?.length || 0) + ' de 5 fotos'}</small>
                 </div>
-                {photoOptionsRequestId === request.id && <div style={{display:'flex',gap:8,flexWrap:'wrap',alignItems:'center',padding:'10px 12px',margin:'0 0 12px',border:'1px solid #e2e8f0',borderRadius:12,background:'#fff'}}>
-                  <span style={{width:'100%',fontSize:13,color:'#475569',fontWeight:600}}>De onde deseja adicionar?</span>
-                  <button type="button" className="auth-cancel" onClick={() => document.getElementById('client-request-camera-'+request.id)?.click()}>Câmera do celular</button>
-                  <button type="button" className="auth-cancel" onClick={() => document.getElementById('client-request-gallery-'+request.id)?.click()}>Galeria de fotos</button>
-                </div>}
-                <input id={'client-request-camera-'+request.id} type="file" accept="image/*" capture="environment" style={{display:'none'}} onChange={event => { setPhotoOptionsRequestId(null); addRequestPhotos(request,event) }}/>
-                <input id={'client-request-gallery-'+request.id} type="file" accept="image/*" multiple style={{display:'none'}} onChange={event => { setPhotoOptionsRequestId(null); addRequestPhotos(request,event) }}/>
+                <input id={'client-request-files-'+request.id} type="file" accept="image/*" multiple style={{display:'none'}} onChange={event => addRequestPhotos(request,event)}/>
               </>}
               {request.photoError && <p style={{fontSize:13,color:'#b45309'}}>{request.photoError}</p>}
               <div style={{display:'flex',gap:16,flexWrap:'wrap',fontSize:13,color:'#64748b'}}>
