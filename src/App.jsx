@@ -2378,6 +2378,7 @@ function ClientRequestsPortal({ onNewRequest, onEditDetails, onSwitchAccount, on
   const [editTitle, setEditTitle] = useState('')
   const [editDescription, setEditDescription] = useState('')
   const [requestActionBusy, setRequestActionBusy] = useState(false)
+  const [requestActionError, setRequestActionError] = useState('')
 
   async function loadRequests() {
     setLoading(true)
@@ -2451,6 +2452,7 @@ function ClientRequestsPortal({ onNewRequest, onEditDetails, onSwitchAccount, on
 
   async function toggleRequestActive(request) {
     if (requestActionBusy) return
+    setRequestActionError('')
     setRequestActionBusy(true)
     try {
       const isActive = request.status !== 'client_inactive'
@@ -2462,7 +2464,7 @@ function ClientRequestsPortal({ onNewRequest, onEditDetails, onSwitchAccount, on
         : 'Não foi possível solicitar a reativação.')
       await loadRequests()
     } catch (err) {
-      window.alert(err.message || 'Não foi possível atualizar a solicitação.')
+      setRequestActionError(err.message || 'Não foi possível atualizar a solicitação.')
     } finally {
       setRequestActionBusy(false)
     }
@@ -2638,6 +2640,7 @@ function ClientRequestsPortal({ onNewRequest, onEditDetails, onSwitchAccount, on
                   <span style={{position:'absolute',top:3,left:request.status==='client_inactive'?3:25,width:24,height:24,borderRadius:'50%',background:'#fff',boxShadow:'0 1px 3px rgba(0,0,0,.25)',transition:'left .2s'}}/>
                 </button>
               </div>}
+              {requestActionError && <p role="alert" style={{margin:'8px 0 0',fontSize:13,color:'#b91c1c',textAlign:'right'}}>{requestActionError}</p>}
             </article>
           ))}
         </div>
