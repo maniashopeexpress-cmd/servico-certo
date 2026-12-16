@@ -2267,7 +2267,7 @@ function ClientRequestForm({ services, onBack, onEditDetails, onDone }) {
   async function submit(event) {
     event.preventDefault();
     setNotice('');
-    if (!profileComplete) { setNotice('Antes de solicitar um serviço, complete seus dados e endereço em “Meus dados”.'); return; }
+    if (!profileComplete) { setNotice('Para enviar o pedido, precisamos do seu telefone e endereço completo. Atualize essas informações em “Meus dados”.'); return; }
     if (!categoryId || !category) { setNotice('Selecione a profissão ou especialidade.'); return; }
     if (!description.trim() || description.trim().length < 3) { setNotice('Descreva o serviço que precisa.'); return; }
     const optionIds = getRequestServiceOptionIds(category, selectedServices);
@@ -2338,11 +2338,7 @@ function ClientRequestForm({ services, onBack, onEditDetails, onDone }) {
     <span className="section-kicker" style={{display:'block',marginTop:22}}>PORTAL DO CLIENTE</span>
     <h1 style={{fontSize:'clamp(2rem,5vw,3rem)',margin:'8px 0'}}>Solicitar serviço</h1>
     <p style={{color:'#64748b'}}>Escolha a especialidade, indique o tipo de serviço e conte o que precisa. Seus dados de contato serão usados a partir do cadastro.</p>
-    {loadingDetails ? <p role="status">Carregando seu cadastro...</p> : !profileComplete ? <div style={{padding:22,border:'1px solid #e2e8f0',borderRadius:16}}>
-      <h2 style={{marginTop:0,fontSize:20}}>Complete seus dados para continuar</h2>
-      <p style={{color:'#64748b'}}>Precisamos do seu telefone e endereço com CEP para registrar a solicitação. Essas informações não precisam ser digitadas novamente em cada pedido.</p>
-      <button className="access-primary" type="button" onClick={onEditDetails}>Completar meus dados</button>
-    </div> : <form className="request-form" onSubmit={submit}>
+    {loadingDetails ? <p role="status">Carregando seu cadastro...</p> : <form className="request-form" onSubmit={submit}>
       <label>Profissão / especialidade<select value={categoryId} onChange={e=>selectCategory(e.target.value)} required><option value="">Selecione uma categoria</option>{availableServices.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
       {category && <div className="category-service-catalog"><h4>Tipo de serviço</h4><p>Selecione o que você precisa.</p><ServiceOptionsPicker category={category} value={selectedServices} onChange={setSelectedServices} idPrefix="client-auth-service"/></div>}
       <label>Descreva o serviço<textarea value={description} onChange={e=>setDescription(e.target.value)} placeholder="Conte o que precisa ser feito" rows="4" maxLength="1200" required/></label>
@@ -2602,6 +2598,8 @@ export default function App() {
   const [addressNumber, setAddressNumber] = useState('')
   const [addressComplement, setAddressComplement] = useState('')
   const [postalCode, setPostalCode] = useState('')
+  const [clientSignupCepVerified, setClientSignupCepVerified] = useState(false)
+  const [clientSignupCepError, setClientSignupCepError] = useState('')
   const [termsAccepted, setTermsAccepted] = useState(false)
   const [avatarPreview, setAvatarPreview] = useState('')
   const [age, setAge] = useState('')
@@ -3337,6 +3335,27 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
+  async function lookupClientSignupCep(value = postalCode) {
+    const digits = String(value || '').replace(/\D/g, '')
+    if (digits.length !== 8) { setClientSignupCepVerified(false); setClientSignupCepError('Digite um CEP com 8 números.'); return }
+    setClientSignupCepError('')
+    try {
+      const response = await fetch('https://viacep.com.br/ws/' + digits + '/json/')
+      if (!response.ok) throw new Error('Não foi possível consultar o CEP agora.')
+      const result = await response.json()
+      if (result.erro) throw new Error('CEP não encontrado. Confira os números.')
+      if (String(result.localidade || '').localeCompare('São Paulo', 'pt-BR', { sensitivity: 'base' }) !== 0 || String(result.uf || '').toUpperCase() !== 'SP') {
+        throw new Error('Nesta fase, o Serviço Certo atende somente a cidade de São Paulo (capital).')
+      }
+      setStreet(result.logradouro || '')
+      setNeighborhood(result.bairro || '')
+      setClientSignupCepVerified(true)
+    } catch (error) {
+      setClientSignupCepVerified(false)
+      setClientSignupCepError(error.message || 'Não foi possível validar o CEP.')
+    }
+  }
+
   async function handleSignup(event) {
     event.preventDefault()
     setMessage('')
@@ -3356,6 +3375,7 @@ export default function App() {
     if (account !== 'client' && (!born || Number.isNaN(born.getTime()) || calculatedAge < 18 || born > today)) return showMessage('Informe uma data de nascimento válida. É necessário ter pelo menos 18 anos.')
     if (account !== 'client' && !isValidCPF(cpf)) return showMessage('CPF inválido. Confira os números informados.')
     if (account !== 'client' && (!street.trim() || !addressNumber.trim() || !postalCode.replace(/\D/g, ''))) return showMessage('Informe o endereço completo: rua, número e CEP.')
+    if (account === 'client' && (!clientSignupCepVerified || postalCode.replace(/\D/g, '').length !== 8 || !street.trim() || !addressNumber.trim())) return showMessage('Informe e valide seu CEP, confira a rua e preencha o número do endereço.')
     if (!termsAccepted) return showMessage('Para continuar, leia e aceite os Termos de Uso e a Política de Privacidade.')
     if (account !== 'client' && !neighborhood.trim()) return showMessage('Informe seu bairro.')
     if (account !== 'client' && !professionalNeighborhoodId) return showMessage('Selecione seu bairro na lista de sugestões.')
@@ -3372,6 +3392,7 @@ export default function App() {
         ...(referralCode.trim() ? { referral_code_entered: referralCode.trim().toUpperCase() } : {}),
         terms_accepted_at: new Date().toISOString(),
         terms_version: '2026-12-11',
+        ...(account === 'client' ? { postal_code: postalCode.replace(/\D/g, ''), city: 'São Paulo', state: 'SP', street: street.trim(), address_number: addressNumber.trim(), address_complement: addressComplement.trim(), neighborhood: neighborhood.trim() } : {}),
         ...(account !== 'client' ? {
           neighborhood: neighborhood.trim(),
           ...(professionalNeighborhoodId ? { neighborhood_id: String(professionalNeighborhoodId) } : {}),
@@ -3418,6 +3439,21 @@ export default function App() {
       if (error) throw error
       if (!data.user) throw new Error('Não foi possível confirmar o acesso. Solicite um novo código.')
       const completedSignup = pendingOtpPurpose === 'signup'
+      if (completedSignup && account === 'client') {
+        const meta = data.user.user_metadata || {}
+        const { error: profileSaveError } = await supabase.rpc('client_update_own_details', {
+          p_full_name: meta.full_name || fullName.trim(),
+          p_phone: meta.phone || getPhoneDigits(phone),
+          p_postal_code: meta.postal_code || '',
+          p_city: meta.city || 'São Paulo',
+          p_state: meta.state || 'SP',
+          p_street: meta.street || '',
+          p_address_number: meta.address_number || '',
+          p_address_complement: meta.address_complement || null,
+          p_neighborhood: meta.neighborhood || null,
+        })
+        if (profileSaveError) throw new Error('Seu e-mail foi confirmado, mas não conseguimos salvar o endereço do cadastro: ' + profileSaveError.message)
+      }
       setPendingVerification(false)
       setOtp('')
       const { data: adminAccess, error: adminCheckError } = await supabase.rpc('is_current_user_admin')
@@ -3728,6 +3764,13 @@ export default function App() {
                 {authMode === 'signup' && account === 'client' && <>
                   <label>Nome<input value={fullName} onChange={e => setFullName(e.target.value)} placeholder="Seu nome" autoComplete="name" required/></label>
                   <label>Celular / WhatsApp<input type="text" name="phone" value={phone} onChange={e => handleSignupPhoneChange(e.target.value)} placeholder="(11) 99999-9999" autoComplete="tel" inputMode="text" maxLength={15} required aria-invalid={Boolean(phoneError)}/></label>{phoneError && <small id="signup-phone-help" role="alert" style={{color:"var(--danger, #c62828)"}}>{phoneError}</small>}
+                  <div style={{borderTop:'1px solid #e2e8f0',paddingTop:14,marginTop:4}}><strong>Seu endereço</strong><small style={{display:'block',color:'#64748b',marginTop:4}}>Usamos o CEP para localizar oportunidades na sua região. Seu endereço completo não será exibido aos profissionais.</small></div>
+                  <label>CEP<input inputMode="numeric" value={postalCode} onChange={e => {setPostalCode(e.target.value.replace(/\D/g,'').slice(0,8).replace(/(\d{5})(\d)/,'$1-$2'));setClientSignupCepVerified(false);setClientSignupCepError('')}} onBlur={() => {if(postalCode.replace(/\D/g,'').length===8) lookupClientSignupCep()}} placeholder="00000-000" maxLength={9} required/></label>
+                  <button type="button" className="auth-cancel" onClick={() => lookupClientSignupCep()} disabled={loading}>Consultar CEP</button>
+                  {clientSignupCepError && <small role="alert" style={{color:'#b91c1c'}}>{clientSignupCepError}</small>}
+                  <label>Rua / avenida<input value={street} onChange={e => setStreet(e.target.value)} autoComplete="street-address" required/></label>
+                  <div className="form-two-cols"><label>Número<input value={addressNumber} onChange={e => setAddressNumber(e.target.value)} required/></label><label>Complemento (opcional)<input value={addressComplement} onChange={e => setAddressComplement(e.target.value)}/></label></div>
+                  <label>Bairro<input value={neighborhood} onChange={e => setNeighborhood(e.target.value)} required/></label>
                   <label>Código de indicação (opcional)<input value={referralCode} onChange={e => setReferralCode(e.target.value.toUpperCase().replace(/[^A-Z0-9-]/g, "").slice(0, 24))} placeholder="Digite o código de quem indicou" autoCapitalize="characters" maxLength={24}/></label>
                   <label>E-mail<input type="text" inputMode="text" name="account-contact-address" id="account-contact-address" value={email} onChange={e => setEmail(e.target.value)} placeholder="seuemail@exemplo.com" autoComplete="off" autoCapitalize="none" autoCorrect="on" spellCheck={true} data-lpignore="true" data-1p-ignore="true" required/></label>
                   <label className="terms-accept"><input type="checkbox" checked={termsAccepted} onChange={e => setTermsAccepted(e.target.checked)} required/> <span>Confirmo que li e concordo com os <a className="terms-link" href="/termos-de-uso.html" target="_blank" rel="noreferrer">Termos de Uso</a> e com a <a className="terms-link" href="/politica-de-privacidade.html" target="_blank" rel="noreferrer">Política de Privacidade</a>.</span></label>
