@@ -3811,6 +3811,7 @@ export default function App() {
           <div style={{display:'flex',gap:8,flexWrap:'wrap',marginBottom:16}}>
             <button className={adminRequestView==='active'?'access-primary':'nav-link'} onClick={()=>{setAdminRequestView('active');setSelectedAdminRequestIds([])}}>Pedidos ativos</button>
             <button className={adminRequestView==='archived'?'access-primary':'nav-link'} onClick={()=>{setAdminRequestView('archived');setSelectedAdminRequestIds([])}}>Arquivados ({adminRequests.filter(request=>request.status==='archived').length})</button>
+             <button className={adminRequestView==='inactive'?'access-primary':'nav-link'} onClick={()=>{setAdminRequestView('inactive');setSelectedAdminRequestIds([])}}>Desativados ({adminRequests.filter(request=>request.status==='client_inactive').length})</button>
           </div>
           <div style={{display:'flex',gap:12,alignItems:'center',flexWrap:'wrap',marginBottom:16}}>
             <button className="access-primary" onClick={loadAdminRequests} disabled={adminLoading}>{adminLoading?'Atualizando...':'Atualizar pedidos'}</button>
@@ -3833,7 +3834,7 @@ export default function App() {
                   {['pending_review','needs_changes','open'].includes(request.status) && request.id > 0 && <input type="checkbox" aria-label={`Selecionar pedido ${request.id}`} checked={selectedAdminRequestIds.includes(request.id)} onChange={event => setSelectedAdminRequestIds(current => event.target.checked ? [...current,request.id] : current.filter(id => id !== request.id))}/>}
                   <strong>Pedido #{request.id} · {request.category_name||request.title}</strong>
                 </div>
-                <span style={{fontSize:12,fontWeight:700,padding:'6px 10px',borderRadius:999,background:request.status==='pending_review'?'#fff7ed':'#f1f5f9',color:request.status==='pending_review'?'#c2410c':'#475569'}}>{({email_unverified:'E-mail ainda não confirmado',pending_review:'Aguardando análise',needs_changes:'Aguardando ajustes',open:'Publicado',reserved:'Reservado',rejected:'Recusado',archived:'Arquivado',in_progress:'Em andamento',completed:'Concluído',cancelled:'Cancelado'})[request.status]||request.status}</span>
+                <span style={{fontSize:12,fontWeight:700,padding:'6px 10px',borderRadius:999,background:request.status==='pending_review'?'#fff7ed':'#f1f5f9',color:request.status==='pending_review'?'#c2410c':'#475569'}}>{({email_unverified:'E-mail ainda não confirmado',pending_review:'Aguardando análise',needs_changes:'Aguardando ajustes',open:'Publicado',reserved:'Reservado',rejected:'Recusado',archived:'Arquivado',client_inactive:'Desativado pelo cliente',in_progress:'Em andamento',completed:'Concluído',cancelled:'Cancelado'})[request.status]||request.status}</span>
               </div>
               {request.status==='email_unverified' && <p style={{margin:'12px 0',padding:'10px 12px',borderRadius:10,background:'#fff7ed',color:'#9a3412',fontSize:13}}>Solicitação recebida para testes. O cliente ainda precisa confirmar o e-mail. Ela permanece privada e não será encaminhada aos profissionais até a confirmação e sua aprovação.</p>}
               <p style={{margin:'12px 0',whiteSpace:'pre-wrap'}}>{request.description}</p>
@@ -3843,7 +3844,7 @@ export default function App() {
                 <span>Região: {request.neighborhood_name||'Não informada'} · Recebido: {new Date(request.created_at).toLocaleString('pt-BR')}</span>
               </div>
               {request.photo_urls?.length > 0 && <div style={{display:'flex',gap:10,flexWrap:'wrap',marginTop:14}}>{request.photo_urls.map((url,index)=><a key={url} href={url} target="_blank" rel="noreferrer"><img src={url} alt={'Foto do pedido '+request.id+' '+(index+1)} style={{width:112,height:88,objectFit:'cover',borderRadius:10,border:'1px solid #e2e8f0'}}/></a>)}</div>}
-              {adminRequestView==='archived' ? <div style={{display:'flex',gap:8,flexWrap:'wrap',marginTop:18}}><button className="access-primary" onClick={()=>moderateRequest(request.id,'restore')}>Restaurar para análise</button></div> : ['pending_review','needs_changes','open'].includes(request.status)&&<div style={{display:'flex',gap:8,flexWrap:'wrap',marginTop:18}}>
+              {['archived','inactive'].includes(adminRequestView) ? <div style={{display:'flex',gap:8,flexWrap:'wrap',marginTop:18}}><button className="access-primary" onClick={()=>moderateRequest(request.id,'restore')}>Restaurar para análise</button></div> : ['pending_review','needs_changes','open'].includes(request.status)&&<div style={{display:'flex',gap:8,flexWrap:'wrap',marginTop:18}}>
                 <button className="access-primary" onClick={()=>moderateRequest(request.id,'publish')}>Aprovar e publicar</button>
                 <button className="nav-link" onClick={()=>moderateRequest(request.id,'reserve')}>Reservar</button>
                 <button className="nav-link" onClick={()=>moderateRequest(request.id,'request_changes')}>Pedir ajustes</button>
