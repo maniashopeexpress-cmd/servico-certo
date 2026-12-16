@@ -2374,6 +2374,11 @@ function ClientRequestsPortal({ onNewRequest, onEditDetails, onSwitchAccount, on
   const [error, setError] = useState('')
   const [photoToRemove, setPhotoToRemove] = useState(null)
   const [photoOptionsRequestId, setPhotoOptionsRequestId] = useState(null)
+  const [editingRequestId, setEditingRequestId] = useState(null)
+  const [editTitle, setEditTitle] = useState('')
+  const [editDescription, setEditDescription] = useState('')
+  const [requestConfirmation, setRequestConfirmation] = useState(null)
+  const [requestActionBusy, setRequestActionBusy] = useState(false)
 
   async function loadRequests() {
     setLoading(true)
@@ -2419,6 +2424,59 @@ function ClientRequestsPortal({ onNewRequest, onEditDetails, onSwitchAccount, on
     } catch (error) {
       setRequests(current => current.map(item => item.id === request.id ? { ...item, photoRemoving: null } : item))
       window.alert(error.message || 'Não foi possível remover a foto.')
+    }
+  }
+
+  function startEditingRequest(request) {
+    setEditingRequestId(request.id)
+    setEditTitle(request.title || '')
+    setEditDescription(request.description || '')
+    setRequestConfirmation(null)
+  }
+
+  async function saveRequestEdits(request) {
+    setRequestActionBusy(true)
+    try {
+      const { data, error: updateError } = await supabase.rpc('client_update_own_service_request', {
+        p_request_id: request.id, p_title: editTitle, p_description: editDescription,
+      })
+      if (updateError) throw updateError
+      if (data !== true) throw new Error('Não foi possível editar esta solicitação. Talvez ela já esteja em atendimento.')
+      setEditingRequestId(null)
+      await loadRequests()
+    } catch (err) {
+      window.alert(err.message || 'Não foi possível salvar as alterações.')
+    } finally {
+      setRequestActionBusy(false)
+    }
+  }
+
+  async function deactivateRequest(request) {
+    setRequestActionBusy(true)
+    try {
+      const { data, error: actionError } = await supabase.rpc('client_deactivate_own_service_request', { p_request_id: request.id })
+      if (actionError) throw actionError
+      if (data !== true) throw new Error('Esta solicitação não pode ser desativada agora.')
+      setRequestConfirmation(null)
+      await loadRequests()
+    } catch (err) {
+      window.alert(err.message || 'Não foi possível desativar a solicitação.')
+    } finally {
+      setRequestActionBusy(false)
+    }
+  }
+
+  async function reactivateRequest(request) {
+    setRequestActionBusy(true)
+    try {
+      const { data, error: actionError } = await supabase.rpc('client_reactivate_own_service_request', { p_request_id: request.id })
+      if (actionError) throw actionError
+      if (data !== true) throw new Error('Não foi possível solicitar a reativação.')
+      await loadRequests()
+    } catch (err) {
+      window.alert(err.message || 'Não foi possível solicitar a reativação.')
+    } finally {
+      setRequestActionBusy(false)
     }
   }
 
@@ -2498,6 +2556,7 @@ function ClientRequestsPortal({ onNewRequest, onEditDetails, onSwitchAccount, on
     in_progress: 'Em andamento',
     completed: 'Concluído',
     cancelled: 'Cancelado',
+    client_inactive: 'Desativado pelo cliente',
     rejected: 'Não aprovado',
     archived: 'Arquivado',
     reserved: 'Em atendimento'
@@ -2529,8 +2588,37 @@ function ClientRequestsPortal({ onNewRequest, onEditDetails, onSwitchAccount, on
                 <span className="section-kicker" style={{minWidth:0}}>{request.category_name || 'Solicitação'}</span>
                 <span style={{display:'inline-flex',flexShrink:0,padding:'7px 11px',borderRadius:99,background:request.status==='pending_review'?'#fff7e6':'#edf7f1',color:request.status==='pending_review'?'#8a5a00':'#216342',fontWeight:700,fontSize:13,whiteSpace:'nowrap'}}>{statusLabels[request.status] || 'Em acompanhamento'}</span>
               </div>
-              <h2 style={{fontSize:20,margin:'8px 0'}}>{request.title}</h2>
-              {request.description && <p style={{color:'#475569',margin:'8px 0 14px'}}>{request.description}</p>}
+              {editingRequestId === request.id ? <div style={{display:'grid',gap:10,margin:'12px 0'}}>
+                <label style={{display:'grid',gap:5,fontSize:13,fontWeight:600,color:'#334155'}}>Título da solicitação
+                  <input value={editTitle} onChange={event => setEditTitle(event.target.value)} maxLength={120} style={{width:'100%',padding:12,border:'1px solid #cbd5e1',borderRadius:9,fontSize:15}}/>
+                </label>
+                <label style={{display:'grid',gap:5,fontSize:13,fontWeight:600,color:'#334155'}}>Descrição
+                  <textarea value={editDescription} onChange={event => setEditDescription(event.target.value)} maxLength={2000} rows={4} style={{width:'100%',padding:12,border:'1px solid #cbd5e1',borderRadius:9,fontSize:15,resize:'vertical'}}/>
+                </label>
+                <small style={{color:'#64748b'}}>A categoria e os serviços selecionados não podem ser alterados. Ao salvar, a solicitação volta para análise da equipe.</small>
+                <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>
+                  <button type="button" className="access-primary" onClick={() => saveRequestEdits(request)} disabled={requestActionBusy}>{requestActionBusy ? 'Salvando...' : 'Salvar alterações'}</button>
+                  <button type="button" className="auth-cancel" onClick={() => setEditingRequestId(null)} disabled={requestActionBusy}>Cancelar</button>
+                </div>
+              </div> : <>
+                <h2 style={{fontSize:20,margin:'8px 0'}}>{request.title}</h2>
+                {request.description && <p style={{color:'#475569',margin:'8px 0 14px'}}>{request.description}</p>}
+              </>}
+              {['pending_review','needs_changes','open'].includes(request.status) && editingRequestId !== request.id && <div style={{display:'flex',gap:8,flexWrap:'wrap',margin:'10px 0'}}>
+                <button type="button" className="auth-cancel" onClick={() => startEditingRequest(request)}>Editar solicitação</button>
+                <button type="button" onClick={() => setRequestConfirmation({ type:'deactivate', request })} style={{padding:'9px 13px',border:'1px solid #fecaca',borderRadius:9,background:'#fff',color:'#b91c1c',fontWeight:600,cursor:'pointer'}}>Desativar solicitação</button>
+              </div>}
+              {request.status === 'client_inactive' && <div style={{margin:'12px 0',padding:12,borderRadius:10,background:'#f8fafc',border:'1px solid #e2e8f0'}}>
+                <p style={{margin:'0 0 10px',fontSize:13,color:'#475569'}}>Esta solicitação está desativada e não aparece para novos profissionais. Para voltar a divulgá-la, ela passará por uma nova análise.</p>
+                <button type="button" className="access-primary" onClick={() => reactivateRequest(request)} disabled={requestActionBusy}>{requestActionBusy ? 'Enviando...' : 'Solicitar reativação'}</button>
+              </div>}
+              {requestConfirmation?.request.id === request.id && requestConfirmation.type === 'deactivate' && <div role="dialog" aria-label="Confirmar desativação da solicitação" style={{padding:'13px 14px',margin:'10px 0',border:'1px solid #fecaca',borderRadius:12,background:'#fffafa'}}>
+                <p style={{margin:'0 0 10px',fontSize:14,color:'#334155',fontWeight:600}}>Deseja desativar esta solicitação? Ela deixará de aparecer para novos profissionais.</p>
+                <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>
+                  <button type="button" className="auth-cancel" onClick={() => setRequestConfirmation(null)} disabled={requestActionBusy}>Cancelar</button>
+                  <button type="button" onClick={() => deactivateRequest(request)} disabled={requestActionBusy} style={{padding:'9px 14px',border:0,borderRadius:9,background:'#b91c1c',color:'#fff',fontWeight:700,cursor:'pointer'}}>{requestActionBusy ? 'Desativando...' : 'Desativar'}</button>
+                </div>
+              </div>}
               {request.photoItems?.length > 0 && <div style={{display:'flex',gap:12,flexWrap:'wrap',margin:'12px 0'}}>
                 {request.photoItems.map((photo,index) => <div key={photo.path} style={{position:'relative',width:104,height:104}}>
                   <a href={photo.url} target="_blank" rel="noreferrer" aria-label={'Abrir foto '+(index+1)}><img src={photo.url} alt={'Foto anexada ao pedido '+request.id} loading="lazy" style={{width:104,height:104,objectFit:'cover',borderRadius:10,border:'1px solid #e2e8f0'}}/></a>
