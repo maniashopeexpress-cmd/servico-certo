@@ -1904,36 +1904,56 @@ const SERVICE_CATALOG = {
 };
 function getRequestServiceOptionIds(category, selections) {
   const selected = selections || [];
-  const ids = new Set();
-  const has = (prefix, label) => selected.includes(prefix + label);
+  const has = label => selected.includes(label);
   if (category === 'Ar-condicionado') {
-    if (has('Serviço: ', 'Remoção')) ids.add(9);
-    if (has('Serviço: ', 'Manutenção')) { ids.add(11); ids.add(12); }
-    if (has('Serviço: ', 'Higienização')) ids.add(13);
-    if (has('Serviço: ', 'Instalação')) {
-      if (has('Equipamento: ', 'Split')) ids.add(17);
-      if (has('Equipamento: ', 'Janela')) ids.add(14);
-      if (has('Equipamento: ', 'Cassete') || has('Equipamento: ', 'Piso-teto')) ids.add(15);
-      if (has('Equipamento: ', 'Multi-split / VRF')) ids.add(16);
+    const ids = new Set();
+    if (has('Serviço: Remoção')) ids.add(9);
+    if (has('Serviço: Manutenção')) { ids.add(11); ids.add(12); }
+    if (has('Serviço: Higienização')) ids.add(13);
+    if (has('Serviço: Instalação')) {
+      if (has('Equipamento: Split')) ids.add(17);
+      if (has('Equipamento: Janela')) ids.add(14);
+      if (has('Equipamento: Cassete') || has('Equipamento: Piso-teto')) ids.add(15);
+      if (has('Equipamento: Multi-split / VRF')) ids.add(16);
     }
-  } else {
-    const maps = {
-      'Eletricista': [['Quadro de distribuição',7],['fiação',2],['Tomadas',5],['Interruptores',5],['Iluminação',4],['Chuveiro',3],['DPS e DR',6],['equipamentos elétricos',8],['curto-circuito',1]],
-      'Encanador': [['vazamentos',24],['torneiras',23],['Sifões',22],['Descargas',21],['Tubulações',20],['Desentupimento',19],['louças e metais',18]],
-      'Pedreiro': [['Reboco',44],['Alvenaria',45],['pisos',43],['azulejos',43],['Contrapiso',43],['Lajes',45],['estruturais',46],['Demolição',39],['Abertura de portas',45],['Fechamento',45]],
-      'Pintor': [['Pintura interna',31],['Pintura externa',30],['teto',31],['portas e janelas',29],['Texturas',27],['Retoques',28],['Preparação',28],['massa corrida',28]],
-      'Montagem de móveis e marcenaria': [['Montagem de móveis prontos',38],['Desmontagem',37],['armários e painéis',36],['MDF',34],['reparos em móveis',32],['prateleiras',33]],
-      'Mudanças e carretos': [['Carreto',53],['Mudança residencial',52],['Transporte de móveis',51],['eletrodomésticos',51],['Desmontagem e montagem',50],['Retirada de entulho',39]],
-      'Marido de aluguel': [['suportes e prateleiras',57],['lâmpadas',55],['luminárias',55],['quadros e cortinas',60],['Pequenos reparos',55],['acessórios',59],['portas e fechaduras',58],['Vedação',55]],
-    };
-    for (const value of selected) {
-      const match = (maps[category] || []).find(([term]) => value.toLocaleLowerCase('pt-BR').includes(term.toLocaleLowerCase('pt-BR')));
-      if (match) ids.add(match[1]);
-    }
+    return [...ids];
   }
-  return [...ids];
+  const maps = {
+    'Eletricista': [['Quadro de distribuição e disjuntores',7],['Instalação ou troca de fiação',2],['Tomadas',5],['Interruptores',5],['Iluminação e luminárias',4],['Chuveiro / Torneira elétrica',3],['DPS e DR/IDR',6],['Instalação ou troca de equipamentos elétricos',8],['Identificação de curto-circuito e falhas',1]],
+    'Encanador': [['Reparo de vazamentos',24],['Instalação ou troca de torneiras',23],['Sifões e válvulas',22],['Descargas e caixas acopladas',21],['Tubulações de água',20],['Tubulações de esgoto',20],['Desentupimento',19],['Instalação de louças e metais',18]],
+    'Pedreiro': [['Reboco e emboço',44],['Alvenaria e construção de paredes',45],['Assentamento de pisos',43],['Revestimentos e azulejos',43],['Remoção ou troca de azulejos',39],['Contrapiso',43],['Lajes',45],['Reparos estruturais',46],['Demolição e abertura de paredes',39],['Abertura de portas e vãos',45],['Fechamento e recomposição de paredes e vãos',45]],
+    'Pintor': [['Pintura interna',31],['Pintura externa',30],['Pintura de teto',31],['Pintura de portas e janelas',29],['Texturas e efeitos',27],['Retoques e reparos',28],['Preparação de paredes e lixamento',28],['Aplicação de massa corrida',28]],
+    'Montagem de móveis e marcenaria': [['Montagem de móveis prontos',38],['Desmontagem de móveis',37],['Instalação de armários e painéis',36],['Fabricação de móveis em MDF',34],['Ajustes e reparos em móveis',32],['Instalação de prateleiras e nichos',33],['Montagem de cozinhas e gabinetes',35]],
+    'Mudanças e carretos': [['Carreto pequeno',53],['Mudança residencial',52],['Transporte de móveis',51],['Retirada ou entrega de eletrodomésticos',51],['Desmontagem e montagem para mudança',50]],
+    'Marido de aluguel': [['Instalação de suportes e prateleiras',57],['Troca de lâmpadas e luminárias',55],['Fixação de quadros e cortinas',60],['Pequenos reparos residenciais',55],['Montagem de acessórios',59],['Ajustes em portas e fechaduras',58],['Vedação e pequenos acabamentos',55]],
+  };
+  return [...new Set((maps[category] || []).filter(([label]) => has(label)).map(([,id]) => id))];
 }
-
+function getRequestServiceSelectionLabels(category, ids) {
+  const selected = new Set((ids || []).map(Number));
+  if (category === 'Ar-condicionado') {
+    const values = [];
+    if (selected.has(9)) values.push('Serviço: Remoção');
+    if (selected.has(11) || selected.has(12)) values.push('Serviço: Manutenção');
+    if (selected.has(13)) values.push('Serviço: Higienização');
+    if ([14,15,16,17].some(id => selected.has(id))) values.push('Serviço: Instalação');
+    if (selected.has(17)) values.push('Equipamento: Split');
+    if (selected.has(14)) values.push('Equipamento: Janela');
+    if (selected.has(15)) values.push('Equipamento: Cassete','Equipamento: Piso-teto');
+    if (selected.has(16)) values.push('Equipamento: Multi-split / VRF');
+    return values;
+  }
+  const maps = {
+    'Eletricista': [['Quadro de distribuição e disjuntores',7],['Instalação ou troca de fiação',2],['Tomadas',5],['Interruptores',5],['Iluminação e luminárias',4],['Chuveiro / Torneira elétrica',3],['DPS e DR/IDR',6],['Instalação ou troca de equipamentos elétricos',8],['Identificação de curto-circuito e falhas',1]],
+    'Encanador': [['Reparo de vazamentos',24],['Instalação ou troca de torneiras',23],['Sifões e válvulas',22],['Descargas e caixas acopladas',21],['Tubulações de água',20],['Tubulações de esgoto',20],['Desentupimento',19],['Instalação de louças e metais',18]],
+    'Pedreiro': [['Reboco e emboço',44],['Alvenaria e construção de paredes',45],['Assentamento de pisos',43],['Revestimentos e azulejos',43],['Remoção ou troca de azulejos',39],['Contrapiso',43],['Lajes',45],['Reparos estruturais',46],['Demolição e abertura de paredes',39],['Abertura de portas e vãos',45],['Fechamento e recomposição de paredes e vãos',45]],
+    'Pintor': [['Pintura interna',31],['Pintura externa',30],['Pintura de teto',31],['Pintura de portas e janelas',29],['Texturas e efeitos',27],['Retoques e reparos',28],['Preparação de paredes e lixamento',28],['Aplicação de massa corrida',28]],
+    'Montagem de móveis e marcenaria': [['Montagem de móveis prontos',38],['Desmontagem de móveis',37],['Instalação de armários e painéis',36],['Fabricação de móveis em MDF',34],['Ajustes e reparos em móveis',32],['Instalação de prateleiras e nichos',33],['Montagem de cozinhas e gabinetes',35]],
+    'Mudanças e carretos': [['Carreto pequeno',53],['Mudança residencial',52],['Transporte de móveis',51],['Retirada ou entrega de eletrodomésticos',51],['Desmontagem e montagem para mudança',50]],
+    'Marido de aluguel': [['Instalação de suportes e prateleiras',57],['Troca de lâmpadas e luminárias',55],['Fixação de quadros e cortinas',60],['Pequenos reparos residenciais',55],['Montagem de acessórios',59],['Ajustes em portas e fechaduras',58],['Vedação e pequenos acabamentos',55]],
+  };
+  return (maps[category] || []).filter(([,id]) => selected.has(id)).map(([label]) => label);
+}
 function ServiceOptionsPicker({ category, value = [], onChange, idPrefix = 'service' }) {
   const [otherText, setOtherText] = useState('');
   const catalog = SERVICE_CATALOG[category] || [];
@@ -2377,6 +2397,7 @@ function ClientRequestsPortal({ onNewRequest, onEditDetails, onSwitchAccount, on
   const [editingRequestId, setEditingRequestId] = useState(null)
   const [editTitle, setEditTitle] = useState('')
   const [editDescription, setEditDescription] = useState('')
+  const [editSelectedServices, setEditSelectedServices] = useState([])
   const [requestActionBusy, setRequestActionBusy] = useState(false)
   const [requestActionError, setRequestActionError] = useState('')
 
@@ -2427,17 +2448,27 @@ function ClientRequestsPortal({ onNewRequest, onEditDetails, onSwitchAccount, on
     }
   }
 
-  function startEditingRequest(request) {
+  async function startEditingRequest(request) {
+    setRequestActionError('')
     setEditingRequestId(request.id)
-    setEditTitle(request.title || '')
     setEditDescription(request.description || '')
+    setEditSelectedServices([])
+    try {
+      const { data, error: optionsError } = await supabase.rpc('client_get_own_request_service_option_ids', { p_request_id: request.id })
+      if (optionsError) throw optionsError
+      setEditSelectedServices(getRequestServiceSelectionLabels(request.category_name, data || []))
+    } catch (err) {
+      setRequestActionError(err.message || 'Não foi possível carregar os serviços deste pedido.')
+    }
   }
 
   async function saveRequestEdits(request) {
     setRequestActionBusy(true)
     try {
+      const optionIds = getRequestServiceOptionIds(request.category_name, editSelectedServices)
+      if (!optionIds.length) throw new Error('Selecione ao menos um tipo de serviço.')
       const { data, error: updateError } = await supabase.rpc('client_update_own_service_request', {
-        p_request_id: request.id, p_title: editTitle, p_description: editDescription,
+        p_request_id: request.id, p_description: editDescription, p_service_option_ids: optionIds,
       })
       if (updateError) throw updateError
       if (data !== true) throw new Error('Não foi possível editar esta solicitação. Talvez ela já esteja em atendimento.')
@@ -2579,13 +2610,15 @@ function ClientRequestsPortal({ onNewRequest, onEditDetails, onSwitchAccount, on
                 <span style={{display:'inline-flex',flexShrink:0,padding:'7px 11px',borderRadius:99,background:request.status==='pending_review'?'#fff7e6':'#edf7f1',color:request.status==='pending_review'?'#8a5a00':'#216342',fontWeight:700,fontSize:13,whiteSpace:'nowrap'}}>{statusLabels[request.status] || 'Em acompanhamento'}</span>
               </div>
               {editingRequestId === request.id ? <div style={{display:'grid',gap:10,margin:'12px 0'}}>
-                <label style={{display:'grid',gap:5,fontSize:13,fontWeight:600,color:'#334155'}}>Título da solicitação
-                  <input value={editTitle} onChange={event => setEditTitle(event.target.value)} maxLength={120} style={{width:'100%',padding:12,border:'1px solid #cbd5e1',borderRadius:9,fontSize:15}}/>
-                </label>
-                <label style={{display:'grid',gap:5,fontSize:13,fontWeight:600,color:'#334155'}}>Descrição
+                <div style={{display:'grid',gap:7}}>
+                  <strong style={{fontSize:14,color:'#334155'}}>Categoria principal: {request.category_name}</strong>
+                  <span style={{fontSize:13,color:'#64748b'}}>A categoria principal não pode ser alterada. Escolha os serviços dentro desta categoria:</span>
+                  <ServiceOptionsPicker category={request.category_name} value={editSelectedServices} onChange={setEditSelectedServices} idPrefix={'edit-request-'+request.id}/>
+                </div>
+                <label style={{display:'grid',gap:5,fontSize:13,fontWeight:600,color:'#334155'}}>Descrição do serviço
                   <textarea value={editDescription} onChange={event => setEditDescription(event.target.value)} maxLength={2000} rows={4} style={{width:'100%',padding:12,border:'1px solid #cbd5e1',borderRadius:9,fontSize:15,resize:'vertical'}}/>
                 </label>
-                <small style={{color:'#64748b'}}>A categoria e os serviços selecionados não podem ser alterados. Ao salvar, a solicitação volta para análise da equipe.</small>
+                <small style={{color:'#64748b'}}>Ao salvar, a solicitação volta para análise antes de ser distribuída novamente.</small>
                 <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>
                   <button type="button" className="access-primary" onClick={() => saveRequestEdits(request)} disabled={requestActionBusy}>{requestActionBusy ? 'Salvando...' : 'Salvar alterações'}</button>
                   <button type="button" className="auth-cancel" onClick={() => setEditingRequestId(null)} disabled={requestActionBusy}>Cancelar</button>
@@ -2595,7 +2628,7 @@ function ClientRequestsPortal({ onNewRequest, onEditDetails, onSwitchAccount, on
                 {request.description && <p style={{color:'#475569',margin:'8px 0 14px'}}>{request.description}</p>}
               </>}
               {['pending_review','needs_changes','open'].includes(request.status) && editingRequestId !== request.id && <div style={{display:'flex',gap:8,flexWrap:'wrap',margin:'10px 0'}}>
-                <button type="button" className="auth-cancel" onClick={() => startEditingRequest(request)}>Editar solicitação</button>
+                <button type="button" className="auth-cancel" onClick={() => startEditingRequest(request)} style={{display:'inline-flex',alignItems:'center',gap:7}}>✎ Editar</button>
               </div>}
               {request.status === 'client_inactive' && <p style={{margin:'12px 0',fontSize:13,color:'#64748b'}}>Solicitação desativada. Ela não aparece para novos profissionais. Ao ativar, será enviada novamente para análise antes de voltar à distribuição.</p>}
               {request.photoItems?.length > 0 && <div style={{display:'flex',gap:12,flexWrap:'wrap',margin:'12px 0'}}>
