@@ -2254,6 +2254,10 @@ function ClientRequestForm({ services, onBack, onEditDetails, onDone }) {
     setSelectedServices([]);
   }
 
+  function removeSelectedPhoto(index) {
+    setPhotos(current => current.filter((_, photoIndex) => photoIndex !== index));
+  }
+
   function selectPhotos(event) {
     const chosen = Array.from(event.target.files || []);
     if (chosen.length + photos.length > 5) { setNotice('Você pode anexar no máximo 5 fotos.'); event.target.value=''; return; }
@@ -2351,8 +2355,12 @@ function ClientRequestForm({ services, onBack, onEditDetails, onDone }) {
         </div>
         <input id="client-auth-request-camera" type="file" accept="image/*" capture="environment" style={{display:'none'}} onChange={selectPhotos}/>
         <input id="client-auth-request-gallery" type="file" accept="image/*" multiple style={{display:'none'}} onChange={selectPhotos}/>
-        {photos.length>0 && <small>{photos.length} foto(s) selecionada(s): {photos.map(file=>file.name).join(', ')}</small>}
-        {photos.length>0 && <button type="button" className="auth-cancel" onClick={()=>setPhotos([])}>Remover fotos</button>}
+        {photos.length>0 && <div style={{display:'flex',gap:12,flexWrap:'wrap',marginTop:12}}>
+          {photos.map((file,index) => <div key={file.name + file.lastModified + index} style={{position:'relative',width:104}}>
+            <img src={URL.createObjectURL(file)} alt={'Foto selecionada '+(index+1)} style={{width:104,height:104,objectFit:'cover',borderRadius:10,border:'1px solid #e2e8f0'}}/>
+            <button type="button" onClick={()=>removeSelectedPhoto(index)} aria-label={'Remover foto '+(index+1)} title="Remover foto" style={{position:'absolute',top:-8,right:-8,width:26,height:26,borderRadius:'50%',border:0,background:'#dc2626',color:'#fff',fontWeight:800,cursor:'pointer'}}>×</button>
+          </div>)}
+        </div>}
       </div>
       {notice && <div className="request-notice" role="status">{notice}</div>}
       <button className="request-submit" type="submit" disabled={busy}>{busy?'Enviando solicitação...':'Enviar solicitação'}</button>
@@ -2714,13 +2722,21 @@ export default function App() {
   function handleRequestPhotoSelection(event) {
     const files = Array.from(event.target.files || [])
     if (!files.length) return
-    if (files.length > 5) { setRequestNotice('Você pode anexar no máximo 5 fotos.'); event.target.value = ''; return }
+    if (requestPhotos.length + files.length > 5) { setRequestNotice('Você pode anexar no máximo 5 fotos.'); event.target.value = ''; return }
     const invalid = files.find(file => !getRequestPhotoMimeType(file) || file.size > 5 * 1024 * 1024)
     if (invalid) { setRequestNotice('Cada foto deve ser JPG, PNG, WebP ou HEIC/HEIF de até 5 MB.'); event.target.value = ''; return }
-    setRequestPhotos(files)
+    setRequestPhotos(current => [...current, ...files])
     setRequestWantsPhotos('yes')
     setRequestNotice('')
     event.target.value = ''
+  }
+
+  function removeRequestPhoto(index) {
+    setRequestPhotos(current => {
+      const next = current.filter((_, photoIndex) => photoIndex !== index)
+      setRequestWantsPhotos(next.length ? 'yes' : '')
+      return next
+    })
   }
 
   async function persistPendingServiceRequest(user, draft) {
@@ -3674,9 +3690,18 @@ export default function App() {
                 <div className="request-upload">
                   <b>Fotos do serviço <small>(opcional)</small></b>
                   <small>Você pode anexar até 5 imagens, com até 5 MB cada. JPG, PNG, WebP e HEIC/HEIF.</small>
-                  <button type="button" onClick={() => document.getElementById('request-photos')?.click()}>Adicionar foto</button>
+                  <div style={{display:'flex',gap:10,flexWrap:'wrap',marginTop:10}}>
+                    <button type="button" onClick={() => document.getElementById('request-camera')?.click()}>Tirar foto</button>
+                    <button type="button" onClick={() => document.getElementById('request-photos')?.click()}>Escolher da galeria</button>
+                  </div>
+                  <input id="request-camera" aria-label="Tirar foto do serviço" type="file" accept="image/*" capture="environment" style={{display:'none'}} onChange={handleRequestPhotoSelection}/>
                   <input id="request-photos" aria-label="Adicionar fotos do serviço (opcional)" type="file" accept="image/*" multiple style={{display:'none'}} onChange={handleRequestPhotoSelection}/>
-                  {requestPhotos.length > 0 && <small>{requestPhotos.length} foto(s) selecionada(s): {requestPhotos.map(file => file.name).join(', ')}</small>}
+                  {requestPhotos.length > 0 && <div style={{display:'flex',gap:12,flexWrap:'wrap',marginTop:12}}>
+                    {requestPhotos.map((file,index) => <div key={file.name + file.lastModified + index} style={{position:'relative',width:104}}>
+                      <img src={URL.createObjectURL(file)} alt={'Foto selecionada '+(index+1)} style={{width:104,height:104,objectFit:'cover',borderRadius:10,border:'1px solid #e2e8f0'}}/>
+                      <button type="button" onClick={() => removeRequestPhoto(index)} aria-label={'Remover foto '+(index+1)} title="Remover foto" style={{position:'absolute',top:-8,right:-8,width:26,height:26,borderRadius:'50%',border:0,background:'#dc2626',color:'#fff',fontWeight:800,cursor:'pointer'}}>×</button>
+                    </div>)}
+                  </div>}
                 </div>
                 <div className="request-two-cols">
                   <label>Nome<input type="text" name="request-person-label" value={requestName} onChange={e => setRequestName(e.target.value)} placeholder="Digite seu nome" autoComplete="off" required/></label>
