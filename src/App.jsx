@@ -2420,6 +2420,75 @@ function ClientRequestsPortal({ onNewRequest, onEditDetails, onSwitchAccount, on
     }
   }
 
+  async function addRequestPhotos(request, event) {
+    const selected = Array.from(event.target.files || [])
+    event.target.value = ''
+    if (!selected.length) return
+    const current = requests.find(item => item.id === request.id) || request
+    const existing = current.photoItems || []
+    const remaining = 5 - existing.length
+    if (selected.length > remaining) {
+      window.alert(remaining > 0 ? 'Você pode adicionar mais ' + remaining + ' foto(s). O limite é de 5 por pedido.' : 'Este pedido já atingiu o limite de 5 fotos.')
+      return
+    }
+    const allowed = ['image/jpeg','image/png','image/webp','image/heic','image/heif']
+    for (const file of selected) {
+      if (!allowed.includes((file.type || '').toLowerCase()) && !/\.(jpe?g|png|webp|heic|heif)$/i.test(file.name)) {
+        window.alert('Use imagens JPG, PNG, WebP ou HEIC/HEIF.')
+        return
+      }
+      if (file.size > 5 * 1024 * 1024) {
+        window.alert('Cada foto pode ter no máximo 5 MB.')
+        return
+      }
+    }
+    const { data: sessionData, error: sessionError } = await supabase.auth.getSession()
+    if (sessionError || !sessionData.session?.user) {
+      window.alert('Sua sessão expirou. Entre novamente para adicionar fotos.')
+      return
+    }
+    const user = sessionData.session.user
+    const uploaded = []
+    setRequests(items => items.map(item => item.id === request.id ? { ...item, photoUploading: true } : item))
+    try {
+      for (const file of selected) {
+        const safeName = file.name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-zA-Z0-9._-]/g, '-').slice(-70) || 'foto'
+        const unique = (typeof crypto !== 'undefined' && crypto.randomUUID) ? crypto.randomUUID() : Date.now() + '-' + Math.random().toString(36).slice(2)
+        const path = user.id + '/pedido-' + request.id + '/' + unique + '-' + safeName
+        const contentType = file.type || (file.name.toLowerCase().endsWith('.png') ? 'image/png' : file.name.toLowerCase().endsWith('.webp') ? 'image/webp' : 'image/jpeg')
+        const { error: uploadError } = await supabase.storage.from('service-request-photos').upload(path, file, { upsert: false, contentType })
+        if (uploadError) throw uploadError
+        uploaded.push(path)
+        const { data: added, error: addError } = await supabase.rpc('client_add_own_request_photo', {
+          p_request_id: request.id,
+          p_photo_path: path,
+        })
+        if (addError) throw addError
+        if (added !== true) throw new Error('Não foi possível incluir a foto. Confira se o pedido ainda está em análise e se há espaço entre as 5 fotos permitidas.')
+        const { data: signed, error: signedError } = await supabase.storage.from('service-request-photos').createSignedUrl(path, 3600)
+        if (signedError || !signed?.signedUrl) throw signedError || new Error('A foto foi salva, mas não foi possível exibi-la agora.')
+        setRequests(items => items.map(item => item.id === request.id
+          ? { ...item, photoItems: [...(item.photoItems || []), { path, url: signed.signedUrl }] }
+          : item))
+      }
+    } catch (error) {
+      const pathsToClean = uploaded
+      if (pathsToClean.length) {
+        const latest = requests.find(item => item.id === request.id)
+        const { data: refreshed } = await supabase.rpc('client_list_own_service_requests')
+        const row = (refreshed || []).find(item => item.id === request.id)
+        const savedPaths = row?.photo_paths || []
+        const orphaned = pathsToClean.filter(path => !savedPaths.includes(path))
+        if (orphaned.length) await supabase.storage.from('service-request-photos').remove(orphaned)
+        if (latest) console.warn('Falha ao concluir inclusão de fotos:', error)
+      }
+      window.alert(error.message || 'Não foi possível adicionar as fotos.')
+      await loadRequests()
+    } finally {
+      setRequests(items => items.map(item => item.id === request.id ? { ...item, photoUploading: false } : item))
+    }
+  }
+
   const statusLabels = {
     pending_review: 'Em análise',
     needs_changes: 'Ajustes solicitados',
@@ -2463,9 +2532,18 @@ function ClientRequestsPortal({ onNewRequest, onEditDetails, onSwitchAccount, on
               {request.photoItems?.length > 0 && <div style={{display:'flex',gap:12,flexWrap:'wrap',margin:'12px 0'}}>
                 {request.photoItems.map((photo,index) => <div key={photo.path} style={{position:'relative',width:104,height:104}}>
                   <a href={photo.url} target="_blank" rel="noreferrer" aria-label={'Abrir foto '+(index+1)}><img src={photo.url} alt={'Foto anexada ao pedido '+request.id} loading="lazy" style={{width:104,height:104,objectFit:'cover',borderRadius:10,border:'1px solid #e2e8f0'}}/></a>
-                  {['pending_review','needs_changes'].includes(request.status) && <button type="button" onClick={() => removeRequestPhoto(request,photo)} disabled={request.photoRemoving === photo.path} aria-label={'Remover foto '+(index+1)} title="Remover foto" style={{position:'absolute',top:-8,right:-8,width:28,height:28,borderRadius:'50%',border:'2px solid #fff',background:'#dc2626',color:'#fff',fontSize:20,fontWeight:700,lineHeight:1,cursor:'pointer',opacity:request.photoRemoving === photo.path ? .55 : 1}}>{request.photoRemoving === photo.path ? '…' : '×'}</button>}
+                  {['pending_review','needs_changes'].includes(request.status) && <button type="button" onClick={() => removeRequestPhoto(request,photo)} disabled={request.photoRemoving === photo.path || request.photoUploading} aria-label={'Remover foto '+(index+1)} title="Remover foto" style={{position:'absolute',top:-8,right:-8,width:28,height:28,borderRadius:'50%',border:'2px solid #fff',background:'#dc2626',color:'#fff',fontSize:20,fontWeight:700,lineHeight:1,cursor:'pointer',opacity:request.photoRemoving === photo.path ? .55 : 1}}>{request.photoRemoving === photo.path ? '…' : '×'}</button>}
                 </div>)}
               </div>}
+              {['pending_review','needs_changes'].includes(request.status) && <>
+                <div style={{display:'flex',gap:10,flexWrap:'wrap',alignItems:'center',margin:'12px 0'}}>
+                  <button type="button" className="auth-cancel" onClick={() => document.getElementById('client-request-camera-'+request.id)?.click()} disabled={request.photoUploading || (request.photoItems?.length || 0) >= 5}>Tirar foto</button>
+                  <button type="button" className="auth-cancel" onClick={() => document.getElementById('client-request-gallery-'+request.id)?.click()} disabled={request.photoUploading || (request.photoItems?.length || 0) >= 5}>Adicionar pela galeria</button>
+                  <small style={{color:'#64748b'}}>{request.photoUploading ? 'Enviando foto(s)...' : (request.photoItems?.length || 0) + ' de 5 fotos'}</small>
+                </div>
+                <input id={'client-request-camera-'+request.id} type="file" accept="image/*" capture="environment" style={{display:'none'}} onChange={event => addRequestPhotos(request,event)}/>
+                <input id={'client-request-gallery-'+request.id} type="file" accept="image/*" multiple style={{display:'none'}} onChange={event => addRequestPhotos(request,event)}/>
+              </>}
               {request.photoError && <p style={{fontSize:13,color:'#b45309'}}>{request.photoError}</p>}
               <div style={{display:'flex',gap:16,flexWrap:'wrap',fontSize:13,color:'#64748b'}}>
                 <span>Protocolo #{request.id}</span>
