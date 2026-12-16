@@ -2377,7 +2377,6 @@ function ClientRequestsPortal({ onNewRequest, onEditDetails, onSwitchAccount, on
   const [editingRequestId, setEditingRequestId] = useState(null)
   const [editTitle, setEditTitle] = useState('')
   const [editDescription, setEditDescription] = useState('')
-  const [requestConfirmation, setRequestConfirmation] = useState(null)
   const [requestActionBusy, setRequestActionBusy] = useState(false)
 
   async function loadRequests() {
@@ -2431,7 +2430,6 @@ function ClientRequestsPortal({ onNewRequest, onEditDetails, onSwitchAccount, on
     setEditingRequestId(request.id)
     setEditTitle(request.title || '')
     setEditDescription(request.description || '')
-    setRequestConfirmation(null)
   }
 
   async function saveRequestEdits(request) {
@@ -2451,30 +2449,20 @@ function ClientRequestsPortal({ onNewRequest, onEditDetails, onSwitchAccount, on
     }
   }
 
-  async function deactivateRequest(request) {
+  async function toggleRequestActive(request) {
+    if (requestActionBusy) return
     setRequestActionBusy(true)
     try {
-      const { data, error: actionError } = await supabase.rpc('client_deactivate_own_service_request', { p_request_id: request.id })
+      const isActive = request.status !== 'client_inactive'
+      const rpcName = isActive ? 'client_deactivate_own_service_request' : 'client_reactivate_own_service_request'
+      const { data, error: actionError } = await supabase.rpc(rpcName, { p_request_id: request.id })
       if (actionError) throw actionError
-      if (data !== true) throw new Error('Esta solicitação não pode ser desativada agora.')
-      setRequestConfirmation(null)
+      if (data !== true) throw new Error(isActive
+        ? 'Esta solicitação não pode ser desativada agora.'
+        : 'Não foi possível solicitar a reativação.')
       await loadRequests()
     } catch (err) {
-      window.alert(err.message || 'Não foi possível desativar a solicitação.')
-    } finally {
-      setRequestActionBusy(false)
-    }
-  }
-
-  async function reactivateRequest(request) {
-    setRequestActionBusy(true)
-    try {
-      const { data, error: actionError } = await supabase.rpc('client_reactivate_own_service_request', { p_request_id: request.id })
-      if (actionError) throw actionError
-      if (data !== true) throw new Error('Não foi possível solicitar a reativação.')
-      await loadRequests()
-    } catch (err) {
-      window.alert(err.message || 'Não foi possível solicitar a reativação.')
+      window.alert(err.message || 'Não foi possível atualizar a solicitação.')
     } finally {
       setRequestActionBusy(false)
     }
@@ -2583,7 +2571,7 @@ function ClientRequestsPortal({ onNewRequest, onEditDetails, onSwitchAccount, on
       ) : (
         <div style={{display:'grid',gap:14}}>
           {requests.map(request => (
-            <article key={request.id} style={{padding:22,border:'1px solid #e2e8f0',borderRadius:16,background:'#fff'}}>
+            <article key={request.id} style={{padding:22,border:'1px solid #e2e8f0',borderRadius:16,background:'#fff',filter:request.status==='client_inactive'?'grayscale(1)':'none',opacity:request.status==='client_inactive'?.78:1,transition:'filter .2s, opacity .2s'}}>
               <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:12,flexWrap:'nowrap'}}>
                 <span className="section-kicker" style={{minWidth:0}}>{request.category_name || 'Solicitação'}</span>
                 <span style={{display:'inline-flex',flexShrink:0,padding:'7px 11px',borderRadius:99,background:request.status==='pending_review'?'#fff7e6':'#edf7f1',color:request.status==='pending_review'?'#8a5a00':'#216342',fontWeight:700,fontSize:13,whiteSpace:'nowrap'}}>{statusLabels[request.status] || 'Em acompanhamento'}</span>
@@ -2606,19 +2594,8 @@ function ClientRequestsPortal({ onNewRequest, onEditDetails, onSwitchAccount, on
               </>}
               {['pending_review','needs_changes','open'].includes(request.status) && editingRequestId !== request.id && <div style={{display:'flex',gap:8,flexWrap:'wrap',margin:'10px 0'}}>
                 <button type="button" className="auth-cancel" onClick={() => startEditingRequest(request)}>Editar solicitação</button>
-                <button type="button" onClick={() => setRequestConfirmation({ type:'deactivate', request })} style={{padding:'9px 13px',border:'1px solid #fecaca',borderRadius:9,background:'#fff',color:'#b91c1c',fontWeight:600,cursor:'pointer'}}>Desativar solicitação</button>
               </div>}
-              {request.status === 'client_inactive' && <div style={{margin:'12px 0',padding:12,borderRadius:10,background:'#f8fafc',border:'1px solid #e2e8f0'}}>
-                <p style={{margin:'0 0 10px',fontSize:13,color:'#475569'}}>Esta solicitação está desativada e não aparece para novos profissionais. Para voltar a divulgá-la, ela passará por uma nova análise.</p>
-                <button type="button" className="access-primary" onClick={() => reactivateRequest(request)} disabled={requestActionBusy}>{requestActionBusy ? 'Enviando...' : 'Solicitar reativação'}</button>
-              </div>}
-              {requestConfirmation?.request.id === request.id && requestConfirmation.type === 'deactivate' && <div role="dialog" aria-label="Confirmar desativação da solicitação" style={{padding:'13px 14px',margin:'10px 0',border:'1px solid #fecaca',borderRadius:12,background:'#fffafa'}}>
-                <p style={{margin:'0 0 10px',fontSize:14,color:'#334155',fontWeight:600}}>Deseja desativar esta solicitação? Ela deixará de aparecer para novos profissionais.</p>
-                <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>
-                  <button type="button" className="auth-cancel" onClick={() => setRequestConfirmation(null)} disabled={requestActionBusy}>Cancelar</button>
-                  <button type="button" onClick={() => deactivateRequest(request)} disabled={requestActionBusy} style={{padding:'9px 14px',border:0,borderRadius:9,background:'#b91c1c',color:'#fff',fontWeight:700,cursor:'pointer'}}>{requestActionBusy ? 'Desativando...' : 'Desativar'}</button>
-                </div>
-              </div>}
+              {request.status === 'client_inactive' && <p style={{margin:'12px 0',fontSize:13,color:'#64748b'}}>Solicitação desativada. Ela não aparece para novos profissionais. Ao ativar, será enviada novamente para análise antes de voltar à distribuição.</p>}
               {request.photoItems?.length > 0 && <div style={{display:'flex',gap:12,flexWrap:'wrap',margin:'12px 0'}}>
                 {request.photoItems.map((photo,index) => <div key={photo.path} style={{position:'relative',width:104,height:104}}>
                   <a href={photo.url} target="_blank" rel="noreferrer" aria-label={'Abrir foto '+(index+1)}><img src={photo.url} alt={'Foto anexada ao pedido '+request.id} loading="lazy" style={{width:104,height:104,objectFit:'cover',borderRadius:10,border:'1px solid #e2e8f0'}}/></a>
@@ -2655,6 +2632,12 @@ function ClientRequestsPortal({ onNewRequest, onEditDetails, onSwitchAccount, on
                 <span>{request.created_at ? new Date(request.created_at).toLocaleDateString('pt-BR') : ''}</span>
               </div>
               {request.status==='pending_review' && <p style={{margin:'14px 0 0',fontSize:13,color:'#64748b'}}>Sua solicitação está sendo analisada pela equipe do Serviço Certo. Ela só será exibida aos profissionais depois da aprovação.</p>}
+              {['pending_review','needs_changes','open','client_inactive'].includes(request.status) && editingRequestId !== request.id && <div style={{display:'flex',justifyContent:'flex-end',alignItems:'center',gap:10,marginTop:18,paddingTop:14,borderTop:'1px solid #e2e8f0'}}>
+                <span style={{fontSize:13,fontWeight:650,color:request.status==='client_inactive'?'#64748b':'#b91c1c'}}>{request.status==='client_inactive'?'Ativar solicitação':'Desativar solicitação'}</span>
+                <button type="button" role="switch" aria-checked={request.status!=='client_inactive'} aria-label={request.status==='client_inactive'?'Ativar solicitação':'Desativar solicitação'} title={request.status==='client_inactive'?'Ativar solicitação':'Desativar solicitação'} onClick={() => toggleRequestActive(request)} disabled={requestActionBusy} style={{position:'relative',width:52,height:30,padding:0,border:0,borderRadius:99,background:request.status==='client_inactive'?'#9ca3af':'#16a34a',cursor:requestActionBusy?'wait':'pointer',transition:'background .2s',opacity:requestActionBusy?.65:1,flexShrink:0}}>
+                  <span style={{position:'absolute',top:3,left:request.status==='client_inactive'?3:25,width:24,height:24,borderRadius:'50%',background:'#fff',boxShadow:'0 1px 3px rgba(0,0,0,.25)',transition:'left .2s'}}/>
+                </button>
+              </div>}
             </article>
           ))}
         </div>
