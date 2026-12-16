@@ -2345,9 +2345,13 @@ function ClientRequestForm({ services, onBack, onEditDetails, onDone }) {
       <div className="request-upload">
         <b>Fotos do serviço <small>(opcional)</small></b>
         <small>Até 5 imagens, com no máximo 5 MB cada. JPG, PNG, WebP e HEIC/HEIF.</small>
-        <button type="button" onClick={()=>document.getElementById('client-auth-request-photos')?.click()}>Adicionar fotos</button>
-        <input id="client-auth-request-photos" type="file" accept="image/*" multiple style={{display:'none'}} onChange={selectPhotos}/>
-        {photos.length>0 && <small>{photos.length} foto(s): {photos.map(file=>file.name).join(', ')}</small>}
+        <div style={{display:'flex',gap:10,flexWrap:'wrap',marginTop:10}}>
+          <button type="button" onClick={()=>document.getElementById('client-auth-request-camera')?.click()}>Tirar foto</button>
+          <button type="button" onClick={()=>document.getElementById('client-auth-request-gallery')?.click()}>Escolher da galeria</button>
+        </div>
+        <input id="client-auth-request-camera" type="file" accept="image/*" capture="environment" style={{display:'none'}} onChange={selectPhotos}/>
+        <input id="client-auth-request-gallery" type="file" accept="image/*" multiple style={{display:'none'}} onChange={selectPhotos}/>
+        {photos.length>0 && <small>{photos.length} foto(s) selecionada(s): {photos.map(file=>file.name).join(', ')}</small>}
         {photos.length>0 && <button type="button" className="auth-cancel" onClick={()=>setPhotos([])}>Remover fotos</button>}
       </div>
       {notice && <div className="request-notice" role="status">{notice}</div>}
@@ -2370,7 +2374,14 @@ function ClientRequestsPortal({ onNewRequest, onEditDetails, onSwitchAccount, on
       if (!sessionData.session?.user) throw new Error('Entre na sua conta para consultar seus pedidos.')
       const { data, error: requestsError } = await supabase.rpc('client_list_own_service_requests')
       if (requestsError) throw requestsError
-      setRequests(data || [])
+      const requestsWithPhotos = await Promise.all((data || []).map(async request => {
+        const paths = Array.isArray(request.photo_paths) ? request.photo_paths : []
+        if (!paths.length) return { ...request, photoUrls: [] }
+        const { data: signedFiles, error: signedError } = await supabase.storage.from('service-request-photos').createSignedUrls(paths, 3600)
+        if (signedError) return { ...request, photoUrls: [], photoError: 'Não foi possível carregar as fotos deste pedido.' }
+        return { ...request, photoUrls: (signedFiles || []).filter(file => file.signedUrl).map(file => file.signedUrl) }
+      }))
+      setRequests(requestsWithPhotos)
     } catch (err) {
       setError(err.message || 'Não foi possível carregar seus pedidos.')
     } finally {
@@ -2420,6 +2431,10 @@ function ClientRequestsPortal({ onNewRequest, onEditDetails, onSwitchAccount, on
               </div>
               <h2 style={{fontSize:20,margin:'8px 0'}}>{request.title}</h2>
               {request.description && <p style={{color:'#475569',margin:'8px 0 14px'}}>{request.description}</p>}
+              {request.photoUrls?.length > 0 && <div style={{display:'flex',gap:10,flexWrap:'wrap',margin:'12px 0'}}>
+                {request.photoUrls.map((url,index) => <a key={url} href={url} target="_blank" rel="noreferrer" aria-label={'Abrir foto '+(index+1)}><img src={url} alt={'Foto anexada ao pedido '+request.id} loading="lazy" style={{width:104,height:104,objectFit:'cover',borderRadius:10,border:'1px solid #e2e8f0'}}/></a>)}
+              </div>}
+              {request.photoError && <p style={{fontSize:13,color:'#b45309'}}>{request.photoError}</p>}
               <div style={{display:'flex',gap:16,flexWrap:'wrap',fontSize:13,color:'#64748b'}}>
                 <span>Protocolo #{request.id}</span>
                 {request.neighborhood_name && <span>{request.neighborhood_name}</span>}
