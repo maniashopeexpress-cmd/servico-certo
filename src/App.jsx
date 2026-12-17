@@ -3769,23 +3769,16 @@ export default function App() {
       if (!categoryId || !optionIds.length) continue
       // A primeira profissão e seus serviços já são criados pelo trigger handle_new_user.
       if (categoryId === primaryCategoryId) continue
-      const { data: existingService, error: serviceReadError } = await supabase
-        .from('professional_services')
-        .select('id')
-        .eq('professional_id', user.id)
-        .eq('category_id', categoryId)
-        .maybeSingle()
-      if (serviceReadError) throw serviceReadError
-      if (!existingService) {
-        const { error: serviceInsertError } = await supabase.from('professional_services').insert({
-          professional_id: user.id,
-          category_id: categoryId,
-          description: String(meta.bio || '').trim() || null,
-          years_experience: Number(meta.years_experience || 0),
-          is_active: false,
-        })
-        if (serviceInsertError) throw serviceInsertError
-      }
+      // A tabela não permite SELECT de serviços ainda inativos pelo próprio profissional.
+      // O UNIQUE (professional_id, category_id) e ignoreDuplicates tornam a gravação idempotente.
+      const { error: serviceInsertError } = await supabase.from('professional_services').upsert({
+        professional_id: user.id,
+        category_id: categoryId,
+        description: String(meta.bio || '').trim() || null,
+        years_experience: Number(meta.years_experience || 0),
+        is_active: false,
+      }, { onConflict: 'professional_id,category_id', ignoreDuplicates: true })
+      if (serviceInsertError) throw serviceInsertError
       const { data: existingOptions, error: optionsReadError } = await supabase
         .from('professional_service_options')
         .select('service_option_id')
