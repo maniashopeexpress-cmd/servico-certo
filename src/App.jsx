@@ -3059,6 +3059,35 @@ export default function App() {
           }
         }
 
+        // Dados cadastrais do profissional ficam em tabela privada; nunca em perfis públicos.
+        const professionalMeta = user.user_metadata || {}
+        if (['professional', 'both'].includes(professionalMeta.account_type)
+          && professionalMeta.cpf && professionalMeta.birth_date
+          && professionalMeta.street && professionalMeta.address_number && professionalMeta.postal_code) {
+          const { data: privateProfile, error: privateReadError } = await supabase
+            .from('professional_private_profiles')
+            .select('user_id')
+            .eq('user_id', user.id)
+            .maybeSingle()
+          if (privateReadError) throw privateReadError
+          if (!privateProfile) {
+            const { error: privateInsertError } = await supabase
+              .from('professional_private_profiles')
+              .insert({
+                user_id: user.id,
+                cpf: String(professionalMeta.cpf).replace(/\\D/g, ''),
+                birth_date: professionalMeta.birth_date,
+                street: professionalMeta.street,
+                street_number: professionalMeta.address_number,
+                address_complement: professionalMeta.address_complement || null,
+                postal_code: String(professionalMeta.postal_code).replace(/\\D/g, ''),
+                city: professionalMeta.city || 'São Paulo',
+                state: professionalMeta.state || 'SP',
+              })
+            if (privateInsertError) throw privateInsertError
+          }
+        }
+
         // O tipo da conta já vem no metadata da sessão. Usamos esse dado primeiro
         // para evitar bloquear o retorno quando o SELECT de profiles estiver sem GRANT.
         let accountType = user.user_metadata?.account_type || null
@@ -3417,7 +3446,7 @@ export default function App() {
       if (data.erro) throw new Error('CEP não encontrado. Confira os números e tente novamente.')
       const city = String(data.localidade || '').trim()
       const state = String(data.uf || '').trim().toUpperCase()
-      if (state !== 'SP' || city.localeCompare('São Paulo', 'pt-BR', { sensitivity: 'base' }) !== 0) {
+      if (!isSaoPauloCapital(city, state)) {
         setRequestCepResult({ city, state, neighborhood: data.bairro || '' , allowed: false })
         setRequestAddress('')
         setRequestNotice('No momento, o Serviço Certo atende exclusivamente a cidade de São Paulo (capital). Em breve poderemos chegar a outras cidades.')
@@ -3711,6 +3740,8 @@ export default function App() {
           ...(professionalNeighborhoodId ? { neighborhood_id: String(professionalNeighborhoodId) } : {}),
           bio: bio.trim(),
           years_experience: String(yearsExperience),
+          cpf: cpf.replace(/\D/g, ''),
+          birth_date: birthDate,
           ...(selectedCategory ? { service_category_id: String(selectedCategory.id) } : {}),
           service_option_ids: professionalServiceOptionIds,
         } : {}),
