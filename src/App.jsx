@@ -2778,7 +2778,6 @@ function ClientPortalDemo() {
  </section>
 }
 
-export default 
 function ProfessionalActivationForm({ services, servicesReady, onBack, onSaved }) {
   const [selectedCategory, setSelectedCategory] = useState(null)
   const [selectedServices, setSelectedServices] = useState([])
@@ -4625,3 +4624,5 @@ function App() {
     </div>
   )
 }
+
+export default App
