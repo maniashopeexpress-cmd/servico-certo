@@ -1882,7 +1882,7 @@ const defaultServices = [
   { id: 1, name: 'Eletricista', description: 'Instalações, quadros, tomadas, iluminação e manutenção elétrica', active: true, symbol: 'bolt', image: 'https://images.unsplash.com/photo-1621905251189-08b45d6a269e?auto=format&fit=crop&w=640&q=65&fm=webp' },
   { id: 3, name: 'Encanador', description: 'Torneiras, vazamentos, sifões, descargas e tubulações', active: true, symbol: 'drop', image: 'https://ntlofnyc.com/img/industries/plumbing-hero.webp' },
   { id: 9, name: 'Marido de aluguel', description: 'Pequenos reparos, instalações e manutenção residencial', active: true, symbol: 'hammer', image: 'https://theprofessionalhomerepair.com/assets/hero-homepage-CVBMyCft.jpg' },
-  { id: 5, name: 'Montagem de móveis e marcenaria', description: 'Montagem e desmontagem de móveis prontos e fabricação ou instalação de móveis em MDF, com desenho reto e acabamento', active: true, symbol: 'wood', image: 'https://www.mobilyamontajkurulum.com/assets/img/hero-photo.webp' },
+  { id: 5, name: 'Marceneiro e montador de móveis', description: 'Montagem e desmontagem de móveis prontos e fabricação ou instalação de móveis em MDF, com desenho reto e acabamento', active: true, symbol: 'wood', image: 'https://www.mobilyamontajkurulum.com/assets/img/hero-photo.webp' },
   { id: 10, name: 'Mudanças e carretos', description: 'Pequenas mudanças, transporte de móveis e carretos', active: true, symbol: 'truck', image: 'https://lirp.cdn-website.com/c61db21f/dms3rep/multi/opt/shutterstock_782696686-1280w.jpg' },
   { id: 6, name: 'Pedreiro', description: 'Pequenos reparos de alvenaria, reboco, assentamento de pisos e revestimentos e manutenção residencial', active: true, symbol: 'hammer', image: 'https://tamoiosnews.com.br/wp-content/uploads/2020/10/REBOCAR-001.jpg' },
   { id: 4, name: 'Pintor', description: 'Pintura residencial, retoques e acabamentos', active: true, symbol: 'paint', image: 'https://images.unsplash.com/photo-1562259949-e8e7689d7828?auto=format&fit=crop&w=640&q=65&fm=webp' },
@@ -1891,16 +1891,16 @@ const defaultServices = [
 
 const SERVICE_CATALOG = {
   'Ar-condicionado': {
-    services: ['Instalação', 'Remoção', 'Manutenção', 'Higienização'],
-    machines: ['Split', 'Piso-teto', 'Janela', 'Cassete', 'Portátil', 'Multi-split / VRF'],
+    services: ['Instalação', 'Remoção', 'Manutenção', 'Higienização', 'Carga de fluido e detecção de vazamentos'],
+    machines: ['Split Hi-Wall', 'Multi Split', 'Cassete e Piso-Teto', 'Ar-condicionado de janela'],
   },
-  'Eletricista': ['Quadro de distribuição e disjuntores', 'Instalação ou troca de fiação', 'Tomadas', 'Interruptores', 'Iluminação e luminárias', 'Chuveiro / Torneira elétrica', 'DPS e DR/IDR', 'Instalação ou troca de equipamentos elétricos', 'Identificação de curto-circuito e falhas'],
-  'Pedreiro': ['Reboco e emboço', 'Alvenaria e construção de paredes', 'Assentamento de pisos', 'Revestimentos e azulejos', 'Remoção ou troca de azulejos', 'Contrapiso', 'Lajes', 'Reparos estruturais', 'Demolição e abertura de paredes', 'Abertura de portas e vãos', 'Fechamento e recomposição de paredes e vãos'],
-  'Encanador': ['Reparo de vazamentos', 'Instalação ou troca de torneiras', 'Sifões e válvulas', 'Descargas e caixas acopladas', 'Tubulações de água', 'Tubulações de esgoto', 'Desentupimento', 'Instalação de louças e metais'],
-  'Marido de aluguel': ['Instalação de suportes e prateleiras', 'Troca de lâmpadas e luminárias', 'Fixação de quadros e cortinas', 'Pequenos reparos residenciais', 'Montagem de acessórios', 'Ajustes em portas e fechaduras', 'Vedação e pequenos acabamentos'],
-  'Montagem de móveis e marcenaria': ['Montagem de móveis prontos', 'Desmontagem de móveis', 'Instalação de armários e painéis', 'Fabricação de móveis em MDF', 'Ajustes e reparos em móveis'],
+  'Eletricista': ['Instalação elétrica residencial', 'Quadro de distribuição e disjuntores', 'DPS e DR / IDR', 'Tomadas e interruptores', 'Iluminação e sensores', 'Chuveiros e torneiras elétricas', 'Passagem e troca de cabos', 'Diagnóstico de falhas elétricas', 'Instalação de carregador para veículo elétrico', 'Instalação de painéis solares'],
+  'Encanador': ['Reparo de vazamentos', 'Torneiras, registros e misturadores', 'Sifões e válvulas', 'Descargas e caixas acopladas', 'Tubulações hidráulicas', 'Desentupimento', 'Instalação de louças e metais'],
+  'Pedreiro': ['Pequenos reparos de alvenaria', 'Construção e fechamento de paredes', 'Reboco, chapisco e emboço', 'Assentamento de pisos e revestimentos', 'Rejunte e recuperação de revestimentos', 'Impermeabilização', 'Reformas de banheiro e cozinha', 'Demolição e retirada de revestimentos'],
+  'Pintor': ['Pintura interna', 'Pintura externa e fachadas', 'Pintura de portas, janelas e grades', 'Preparação de paredes e correções', 'Textura e efeitos decorativos', 'Verniz e esmalte', 'Impermeabilização e pintura de telhados'],
+  'Marceneiro e montador de móveis': ['Montagem de móveis prontos', 'Desmontagem e remontagem', 'Instalação e fixação de móveis na parede', 'Montagem de cozinhas e gabinetes', 'Fabricação de móveis simples em MDF', 'Instalação de prateleiras e nichos', 'Ajustes e pequenos reparos em móveis'],
   'Mudanças e carretos': ['Carretos e pequenas entregas', 'Mudanças residenciais pequenas', 'Transporte de móveis e eletrodomésticos', 'Desmontagem e montagem para mudança', 'Embalagem e proteção de itens', 'Carga e descarga', 'Mudanças comerciais'],
-  'Pintor': ['Pintura interna', 'Pintura externa', 'Pintura de teto', 'Pintura de portas e janelas', 'Texturas e efeitos', 'Retoques e reparos', 'Preparação de paredes e lixamento', 'Aplicação de massa corrida'],
+  'Marido de aluguel': ['Instalação de suportes, quadros e cortinas', 'Montagem de itens e acessórios domésticos', 'Pequenos reparos em portas e fechaduras', 'Instalação de prateleiras e organizadores', 'Fixação de acessórios de banheiro', 'Pequenos reparos residenciais', 'Troca de chuveiro e torneira simples'],
 };
 function getRequestServiceOptionIds(category, selections) {
   const selected = selections || [];
@@ -1910,22 +1910,23 @@ function getRequestServiceOptionIds(category, selections) {
     if (has('Serviço: Remoção')) ids.add(9);
     if (has('Serviço: Manutenção')) { ids.add(11); ids.add(12); }
     if (has('Serviço: Higienização')) ids.add(13);
+    if (has('Serviço: Carga de fluido e detecção de vazamentos')) ids.add(10);
     if (has('Serviço: Instalação')) {
-      if (has('Equipamento: Split')) ids.add(17);
-      if (has('Equipamento: Janela')) ids.add(14);
-      if (has('Equipamento: Cassete') || has('Equipamento: Piso-teto')) ids.add(15);
-      if (has('Equipamento: Multi-split / VRF')) ids.add(16);
+      if (has('Equipamento: Split Hi-Wall')) ids.add(17);
+      if (has('Equipamento: Multi Split')) ids.add(16);
+      if (has('Equipamento: Cassete e Piso-Teto')) ids.add(15);
+      if (has('Equipamento: Ar-condicionado de janela')) ids.add(14);
     }
     return [...ids];
   }
   const maps = {
-    'Eletricista': [['Quadro de distribuição e disjuntores',7],['Instalação ou troca de fiação',2],['Tomadas',5],['Interruptores',5],['Iluminação e luminárias',4],['Chuveiro / Torneira elétrica',3],['DPS e DR/IDR',6],['Instalação ou troca de equipamentos elétricos',8],['Identificação de curto-circuito e falhas',1]],
-    'Encanador': [['Reparo de vazamentos',24],['Instalação ou troca de torneiras',23],['Sifões e válvulas',22],['Descargas e caixas acopladas',21],['Tubulações de água',20],['Tubulações de esgoto',20],['Desentupimento',19],['Instalação de louças e metais',18]],
-    'Pedreiro': [['Reboco e emboço',44],['Alvenaria e construção de paredes',45],['Assentamento de pisos',43],['Revestimentos e azulejos',43],['Remoção ou troca de azulejos',39],['Contrapiso',43],['Lajes',45],['Reparos estruturais',46],['Demolição e abertura de paredes',39],['Abertura de portas e vãos',45],['Fechamento e recomposição de paredes e vãos',45]],
-    'Pintor': [['Pintura interna',31],['Pintura externa',30],['Pintura de teto',31],['Pintura de portas e janelas',29],['Texturas e efeitos',27],['Retoques e reparos',28],['Preparação de paredes e lixamento',28],['Aplicação de massa corrida',28]],
-    'Montagem de móveis e marcenaria': [['Montagem de móveis prontos',38],['Desmontagem de móveis',37],['Instalação de armários e painéis',36],['Fabricação de móveis em MDF',34],['Ajustes e reparos em móveis',32],['Instalação de prateleiras e nichos',33],['Montagem de cozinhas e gabinetes',35]],
+    'Eletricista': [['Instalação elétrica residencial',8],['Quadro de distribuição e disjuntores',7],['DPS e DR / IDR',6],['Tomadas e interruptores',5],['Iluminação e sensores',4],['Chuveiros e torneiras elétricas',3],['Passagem e troca de cabos',2],['Diagnóstico de falhas elétricas',1],['Instalação de carregador para veículo elétrico',62],['Instalação de painéis solares',63]],
+    'Encanador': [['Reparo de vazamentos',24],['Torneiras, registros e misturadores',23],['Sifões e válvulas',22],['Descargas e caixas acopladas',21],['Tubulações hidráulicas',20],['Desentupimento',19],['Instalação de louças e metais',18]],
+    'Pedreiro': [['Pequenos reparos de alvenaria',46],['Construção e fechamento de paredes',45],['Reboco, chapisco e emboço',44],['Assentamento de pisos e revestimentos',43],['Rejunte e recuperação de revestimentos',42],['Impermeabilização',41],['Reformas de banheiro e cozinha',40],['Demolição e retirada de revestimentos',39]],
+    'Pintor': [['Pintura interna',31],['Pintura externa e fachadas',30],['Pintura de portas, janelas e grades',29],['Preparação de paredes e correções',28],['Textura e efeitos decorativos',27],['Verniz e esmalte',26],['Impermeabilização e pintura de telhados',25]],
+    'Marceneiro e montador de móveis': [['Montagem de móveis prontos',38],['Desmontagem e remontagem',37],['Instalação e fixação de móveis na parede',36],['Montagem de cozinhas e gabinetes',35],['Fabricação de móveis simples em MDF',34],['Instalação de prateleiras e nichos',33],['Ajustes e pequenos reparos em móveis',32]],
     'Mudanças e carretos': [['Carretos e pequenas entregas',53],['Mudanças residenciais pequenas',52],['Transporte de móveis e eletrodomésticos',51],['Desmontagem e montagem para mudança',50],['Embalagem e proteção de itens',49],['Carga e descarga',48],['Mudanças comerciais',47]],
-    'Marido de aluguel': [['Instalação de suportes e prateleiras',57],['Troca de lâmpadas e luminárias',55],['Fixação de quadros e cortinas',60],['Pequenos reparos residenciais',55],['Montagem de acessórios',59],['Ajustes em portas e fechaduras',58],['Vedação e pequenos acabamentos',55]],
+    'Marido de aluguel': [['Instalação de suportes, quadros e cortinas',60],['Montagem de itens e acessórios domésticos',59],['Pequenos reparos em portas e fechaduras',58],['Instalação de prateleiras e organizadores',57],['Fixação de acessórios de banheiro',56],['Pequenos reparos residenciais',55],['Troca de chuveiro e torneira simples',54]],
   };
   return [...new Set((maps[category] || []).filter(([label]) => has(label)).map(([,id]) => id))];
 }
@@ -1936,29 +1937,24 @@ function getRequestServiceSelectionLabels(category, ids) {
     if (selected.has(9)) values.push('Serviço: Remoção');
     if (selected.has(11) || selected.has(12)) values.push('Serviço: Manutenção');
     if (selected.has(13)) values.push('Serviço: Higienização');
+    if (selected.has(10)) values.push('Serviço: Carga de fluido e detecção de vazamentos');
     if ([14,15,16,17].some(id => selected.has(id))) values.push('Serviço: Instalação');
-    if (selected.has(17)) values.push('Equipamento: Split');
-    if (selected.has(14)) values.push('Equipamento: Janela');
-    if (selected.has(15)) values.push('Equipamento: Cassete','Equipamento: Piso-teto');
-    if (selected.has(16)) values.push('Equipamento: Multi-split / VRF');
+    if (selected.has(17)) values.push('Equipamento: Split Hi-Wall');
+    if (selected.has(16)) values.push('Equipamento: Multi Split');
+    if (selected.has(15)) values.push('Equipamento: Cassete e Piso-Teto');
+    if (selected.has(14)) values.push('Equipamento: Ar-condicionado de janela');
     return values;
   }
   const maps = {
-    'Eletricista': [['Quadro de distribuição e disjuntores',7],['Instalação ou troca de fiação',2],['Tomadas',5],['Interruptores',5],['Iluminação e luminárias',4],['Chuveiro / Torneira elétrica',3],['DPS e DR/IDR',6],['Instalação ou troca de equipamentos elétricos',8],['Identificação de curto-circuito e falhas',1]],
-    'Encanador': [['Reparo de vazamentos',24],['Instalação ou troca de torneiras',23],['Sifões e válvulas',22],['Descargas e caixas acopladas',21],['Tubulações de água',20],['Tubulações de esgoto',20],['Desentupimento',19],['Instalação de louças e metais',18]],
-    'Pedreiro': [['Reboco e emboço',44],['Alvenaria e construção de paredes',45],['Assentamento de pisos',43],['Revestimentos e azulejos',43],['Remoção ou troca de azulejos',39],['Contrapiso',43],['Lajes',45],['Reparos estruturais',46],['Demolição e abertura de paredes',39],['Abertura de portas e vãos',45],['Fechamento e recomposição de paredes e vãos',45]],
-    'Pintor': [['Pintura interna',31],['Pintura externa',30],['Pintura de teto',31],['Pintura de portas e janelas',29],['Texturas e efeitos',27],['Retoques e reparos',28],['Preparação de paredes e lixamento',28],['Aplicação de massa corrida',28]],
-    'Montagem de móveis e marcenaria': [['Montagem de móveis prontos',38],['Desmontagem de móveis',37],['Instalação de armários e painéis',36],['Fabricação de móveis em MDF',34],['Ajustes e reparos em móveis',32],['Instalação de prateleiras e nichos',33],['Montagem de cozinhas e gabinetes',35]],
+    'Eletricista': [['Instalação elétrica residencial',8],['Quadro de distribuição e disjuntores',7],['DPS e DR / IDR',6],['Tomadas e interruptores',5],['Iluminação e sensores',4],['Chuveiros e torneiras elétricas',3],['Passagem e troca de cabos',2],['Diagnóstico de falhas elétricas',1],['Instalação de carregador para veículo elétrico',62],['Instalação de painéis solares',63]],
+    'Encanador': [['Reparo de vazamentos',24],['Torneiras, registros e misturadores',23],['Sifões e válvulas',22],['Descargas e caixas acopladas',21],['Tubulações hidráulicas',20],['Desentupimento',19],['Instalação de louças e metais',18]],
+    'Pedreiro': [['Pequenos reparos de alvenaria',46],['Construção e fechamento de paredes',45],['Reboco, chapisco e emboço',44],['Assentamento de pisos e revestimentos',43],['Rejunte e recuperação de revestimentos',42],['Impermeabilização',41],['Reformas de banheiro e cozinha',40],['Demolição e retirada de revestimentos',39]],
+    'Pintor': [['Pintura interna',31],['Pintura externa e fachadas',30],['Pintura de portas, janelas e grades',29],['Preparação de paredes e correções',28],['Textura e efeitos decorativos',27],['Verniz e esmalte',26],['Impermeabilização e pintura de telhados',25]],
+    'Marceneiro e montador de móveis': [['Montagem de móveis prontos',38],['Desmontagem e remontagem',37],['Instalação e fixação de móveis na parede',36],['Montagem de cozinhas e gabinetes',35],['Fabricação de móveis simples em MDF',34],['Instalação de prateleiras e nichos',33],['Ajustes e pequenos reparos em móveis',32]],
     'Mudanças e carretos': [['Carretos e pequenas entregas',53],['Mudanças residenciais pequenas',52],['Transporte de móveis e eletrodomésticos',51],['Desmontagem e montagem para mudança',50],['Embalagem e proteção de itens',49],['Carga e descarga',48],['Mudanças comerciais',47]],
-    'Marido de aluguel': [['Instalação de suportes e prateleiras',57],['Troca de lâmpadas e luminárias',55],['Fixação de quadros e cortinas',60],['Pequenos reparos residenciais',55],['Montagem de acessórios',59],['Ajustes em portas e fechaduras',58],['Vedação e pequenos acabamentos',55]],
+    'Marido de aluguel': [['Instalação de suportes, quadros e cortinas',60],['Montagem de itens e acessórios domésticos',59],['Pequenos reparos em portas e fechaduras',58],['Instalação de prateleiras e organizadores',57],['Fixação de acessórios de banheiro',56],['Pequenos reparos residenciais',55],['Troca de chuveiro e torneira simples',54]],
   };
-  const categoryOptions = maps[category] || [];
-  const seenIds = new Set();
-  return categoryOptions.filter(([label,id]) => {
-    if (!selected.has(id) || seenIds.has(id)) return false;
-    seenIds.add(id);
-    return true;
-  }).map(([label]) => label);
+  return (maps[category] || []).filter(([,id]) => selected.has(id)).map(([label]) => label);
 }
 function ServiceOptionsPicker({ category, value = [], onChange, idPrefix = 'service' }) {
   const [otherText, setOtherText] = useState('');
@@ -2849,6 +2845,7 @@ export default function App() {
   const [addressComplement, setAddressComplement] = useState('')
   const [postalCode, setPostalCode] = useState('')
   const [clientSignupCepVerified, setClientSignupCepVerified] = useState(false)
+  const [professionalCepVerified, setProfessionalCepVerified] = useState(false)
   const [clientSignupCepError, setClientSignupCepError] = useState('')
   const [termsAccepted, setTermsAccepted] = useState(false)
   const [avatarPreview, setAvatarPreview] = useState('')
@@ -3386,7 +3383,7 @@ export default function App() {
       if (!isValidCPF(cpf)) return showMessage('CPF inválido. Confira os números informados.')
     }
     if (professionalSignupStep === 5) {
-      if (!street.trim() || !addressNumber.trim() || postalCode.replace(/\D/g, '').length !== 8) return showMessage('Informe o CEP, a rua e o número do endereço.')
+      if (!professionalCepVerified || !street.trim() || !addressNumber.trim() || postalCode.replace(/\D/g, '').length !== 8) return showMessage('Consulte e valide um CEP de São Paulo, confira a rua e preencha o número do endereço.')
       if (!neighborhood.trim() || !professionalNeighborhoodId) return showMessage('Digite e selecione seu bairro na lista.')
     }
     if (professionalSignupStep === 6) {
@@ -3473,7 +3470,7 @@ export default function App() {
       return
     }
     if (!requestEmail.trim()) {
-      setRequestNotice('Preencha o campo E-mail para receber o código de acesso.')
+      setRequestNotice('Preencha o campo E-mail para receber o link de acesso.')
       return
     }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(requestEmail.trim())) {
@@ -3616,6 +3613,11 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
+  function isSaoPauloCapital(city, state) {
+    const normalizedCity = String(city || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('pt-BR').replace(/[^a-z]/g, '')
+    return normalizedCity === 'saopaulo' && String(state || '').trim().toUpperCase() === 'SP'
+  }
+
   async function lookupClientSignupCep(value = postalCode) {
     const digits = String(value || '').replace(/\D/g, '')
     if (digits.length !== 8) { setClientSignupCepVerified(false); setClientSignupCepError('Digite um CEP com 8 números.'); return }
@@ -3625,14 +3627,36 @@ export default function App() {
       if (!response.ok) throw new Error('Não foi possível consultar o CEP agora.')
       const result = await response.json()
       if (result.erro) throw new Error('CEP não encontrado. Confira os números.')
-      if (String(result.localidade || '').localeCompare('São Paulo', 'pt-BR', { sensitivity: 'base' }) !== 0 || String(result.uf || '').toUpperCase() !== 'SP') {
-        throw new Error('Nesta fase, o Serviço Certo atende somente a cidade de São Paulo (capital).')
-      }
+      if (!isSaoPauloCapital(result.localidade, result.uf)) throw new Error('Nesta fase, o Serviço Certo atende somente a cidade de São Paulo (capital).')
       setStreet(result.logradouro || '')
       setNeighborhood(result.bairro || '')
       setClientSignupCepVerified(true)
     } catch (error) {
       setClientSignupCepVerified(false)
+      setClientSignupCepError(error.message || 'Não foi possível validar o CEP.')
+    }
+  }
+
+  async function lookupProfessionalSignupCep(value = postalCode) {
+    const digits = String(value || '').replace(/\D/g, '')
+    if (digits.length !== 8) { setProfessionalCepVerified(false); setClientSignupCepError('Digite um CEP com 8 números.'); return }
+    setClientSignupCepError('')
+    try {
+      const response = await fetch('https://viacep.com.br/ws/' + digits + '/json/')
+      if (!response.ok) throw new Error('Não foi possível consultar o CEP agora.')
+      const result = await response.json()
+      if (result.erro) throw new Error('CEP não encontrado. Confira os números.')
+      if (!isSaoPauloCapital(result.localidade, result.uf)) throw new Error('Nesta fase, o Serviço Certo atende somente a cidade de São Paulo (capital).')
+      setStreet(result.logradouro || '')
+      const neighborhoodName = String(result.bairro || '').trim()
+      setNeighborhood(neighborhoodName)
+      const normalize = value => String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('pt-BR').trim()
+      const matchedNeighborhood = neighborhoods.find(item => normalize(item.name) === normalize(neighborhoodName))
+      setProfessionalNeighborhoodId(matchedNeighborhood?.id || null)
+      setProfessionalNeighborhoodSuggestions([])
+      setProfessionalCepVerified(true)
+    } catch (error) {
+      setProfessionalCepVerified(false)
       setClientSignupCepError(error.message || 'Não foi possível validar o CEP.')
     }
   }
@@ -3655,7 +3679,7 @@ export default function App() {
     const calculatedAge = born ? today.getFullYear() - born.getFullYear() - (today < new Date(today.getFullYear(), born.getMonth(), born.getDate()) ? 1 : 0) : 0
     if (account !== 'client' && (!born || Number.isNaN(born.getTime()) || calculatedAge < 18 || born > today)) return showMessage('Informe uma data de nascimento válida. É necessário ter pelo menos 18 anos.')
     if (account !== 'client' && !isValidCPF(cpf)) return showMessage('CPF inválido. Confira os números informados.')
-    if (account !== 'client' && (!street.trim() || !addressNumber.trim() || !postalCode.replace(/\D/g, ''))) return showMessage('Informe o endereço completo: rua, número e CEP.')
+    if (account !== 'client' && (!professionalCepVerified || !street.trim() || !addressNumber.trim() || postalCode.replace(/\D/g, '').length !== 8)) return showMessage('Consulte um CEP válido de São Paulo e confira a rua e o número do endereço.')
     if (account === 'client' && (!clientSignupCepVerified || postalCode.replace(/\D/g, '').length !== 8 || !street.trim() || !addressNumber.trim())) return showMessage('Informe e valide seu CEP, confira a rua e preencha o número do endereço.')
     if (!termsAccepted) return showMessage('Para continuar, leia e aceite os Termos de Uso e a Política de Privacidade.')
     if (account !== 'client' && !neighborhood.trim()) return showMessage('Informe seu bairro.')
@@ -3663,6 +3687,8 @@ export default function App() {
     if (account !== 'client' && !yearsExperience) return showMessage('Informe seu tempo de experiência.')
     if (!email.trim()) return showMessage('Informe seu e-mail.')
     if (account !== 'client' && !selectedCategory) return showMessage('Escolha uma categoria profissional.')
+    const professionalServiceOptionIds = account !== 'client' && selectedCategory ? getRequestServiceOptionIds(selectedCategory.name, professionalSelectedServices) : []
+    if (account !== 'client' && !professionalServiceOptionIds.length) return showMessage('Selecione ao menos um serviço que você realiza.')
 
     setLoading(true)
     try {
@@ -3673,14 +3699,20 @@ export default function App() {
         ...(referralCode.trim() ? { referral_code_entered: referralCode.trim().toUpperCase() } : {}),
         terms_accepted_at: new Date().toISOString(),
         terms_version: '2026-12-11',
-        ...(account === 'client' ? { postal_code: postalCode.replace(/\D/g, ''), city: 'São Paulo', state: 'SP', street: street.trim(), address_number: addressNumber.trim(), address_complement: addressComplement.trim(), neighborhood: neighborhood.trim() } : {}),
+        postal_code: postalCode.replace(/\D/g, ''),
+        city: 'São Paulo',
+        state: 'SP',
+        street: street.trim(),
+        address_number: addressNumber.trim(),
+        address_complement: addressComplement.trim(),
+        neighborhood: neighborhood.trim(),
         ...(account !== 'client' ? {
           neighborhood: neighborhood.trim(),
           ...(professionalNeighborhoodId ? { neighborhood_id: String(professionalNeighborhoodId) } : {}),
           bio: bio.trim(),
           years_experience: String(yearsExperience),
           ...(selectedCategory ? { service_category_id: String(selectedCategory.id) } : {}),
-          professional_services: professionalSelectedServices,
+          service_option_ids: professionalServiceOptionIds,
         } : {}),
       }
       const { error } = await supabase.auth.signInWithOtp({
@@ -3694,8 +3726,9 @@ export default function App() {
       if (error) throw error
       setPendingVerification(true)
       setPendingOtpPurpose('signup')
+      setShowOtpEntry(false)
       setOtp('')
-      showMessage(`Enviamos um código de acesso para ${email.trim()}. Digite os 6 números para concluir seu cadastro.`, 'success')
+      showMessage(`Enviamos um link de confirmação para ${email.trim()}. Abra a mensagem e toque em “Confirmar e acessar meus pedidos”.`, 'success')
     } catch (error) {
       showMessage(error.message === 'User already registered'
         ? 'Este e-mail já possui cadastro. Entre na sua conta para continuar.'
@@ -3772,7 +3805,7 @@ export default function App() {
         },
       })
       if (error) throw error
-      showMessage('Enviamos um novo link de acesso para seu e-mail. Abra a mensagem para entrar; se o link não funcionar, você ainda pode usar o código de verificação.', 'success')
+      showMessage('Enviamos um novo link de acesso para seu e-mail. Abra a mensagem e toque no botão de confirmação.', 'success')
     } catch (error) {
       showMessage(`Não foi possível reenviar o código: ${error.message}`)
     } finally {
@@ -3950,13 +3983,9 @@ export default function App() {
             </>}
             {requestStep === 'verify' && <div className="request-confirm">
               <span className="request-confirm-icon"><Icon name="mail" size={28}/></span><span className="section-kicker">CONFIRME SEU ACESSO</span>
-              <h2>Confira seu e-mail.</h2><p>Enviamos uma confirmação para <b>{requestEmail}</b>. Se receber um link, toque nele para entrar automaticamente. Se receber um código, digite-o abaixo.</p>
+              <h2>Confira seu e-mail.</h2><p>Enviamos um link de confirmação para <b>{requestEmail}</b>. Abra a mensagem e toque em “Confirmar e acessar meus pedidos”. Você será direcionado automaticamente ao portal com esta solicitação.</p>
               {requestNotice && <div className="request-notice" role="status">{requestNotice}</div>}
-              <form className="request-form" noValidate onSubmit={verifyServiceRequest}>
-                <label>Código de acesso (se o e-mail apresentar um código)<input type="text" value={requestCode} onChange={e => setRequestCode(e.target.value.replace(/\D/g,'').slice(0,8))} placeholder="Código de 8 dígitos" inputMode="numeric" autoComplete="one-time-code" maxLength={8}/></label>
-                <button className="request-submit" type="submit" disabled={requestBusy || requestCode.length !== 8}>{requestBusy ? 'Confirmando...' : 'Confirmar com código'} <Icon name="arrow" size={18}/></button>
-              </form>
-              <p className="request-final-note">Depois da confirmação, você volta ao portal com seus pedidos anteriores e esta solicitação. Não é criada uma nova senha nem outra conta.</p>
+              <p className="request-final-note">Não é necessário digitar código nem criar senha. Confira também a pasta de spam caso a mensagem não apareça na caixa de entrada.</p>
             </div>}
             {requestStep === 'complete' && <div className="request-confirm">
               <span className="request-confirm-icon"><Icon name="check" size={28}/></span><span className="section-kicker">E-MAIL CONFIRMADO</span>
@@ -4022,12 +4051,7 @@ export default function App() {
                 <div className="form-subtitle">{pendingOtpPurpose === 'signup' ? 'CONFIRME SEU E-MAIL' : 'LINK DE ACESSO ENVIADO'}</div>
                 <p className="form-help">Enviamos um link seguro para <b>{email}</b>. Abra sua caixa de entrada e toque em “Confirmar e acessar meus pedidos”. Confira também o spam.</p>
                 <button type="button" className="access-primary" onClick={handleResendOtp} disabled={loading}>{loading ? 'Enviando...' : 'Reenviar link de acesso'} <Icon name="arrow" size={18}/></button>
-                <button type="button" className="auth-cancel" onClick={() => setShowOtpEntry(value => !value)}>{showOtpEntry ? 'Ocultar opção de código' : 'Prefiro entrar com código'}</button>
-                {showOtpEntry && <form className="auth-form" onSubmit={handleVerifyOtp}>
-                  <p className="form-help">Se preferir, digite o código de 8 dígitos enviado por e-mail.</p>
-                  <label>Código de verificação<input type="text" value={otp} onChange={e => setOtp(e.target.value.replace(/\D/g, '').slice(0, 8))} placeholder="00000000" inputMode="numeric" autoComplete="one-time-code" maxLength={8} required/></label>
-                  <button className="access-primary" type="submit" disabled={loading}>{loading ? 'Verificando...' : pendingOtpPurpose === 'signup' ? 'Confirmar cadastro' : 'Entrar com código'} <Icon name="arrow" size={18}/></button>
-                </form>}
+  
               </div> : <form className="auth-form" onSubmit={authMode === 'signup' && (account === 'professional' || account === 'both') ? handleProfessionalSignupStep : authMode === 'signup' ? handleSignup : handleLogin}>
                 {authMode === 'signup' && (account === 'professional' || account === 'both') && <>
                   {professionalSignupStep === 0 && <div className="professional-signup-invite" style={{padding:'14px 16px',marginBottom:16,border:'1px solid #cfe8dc',borderRadius:12,background:'#f2faf6',color:'#204b38'}}><strong style={{display:'block',fontSize:16,marginBottom:5}}>Cansado de pagar caro por clientes?</strong><span>Também somos profissionais. Sabemos dos desafios de quem trabalha por conta própria.</span><strong style={{display:'block',marginTop:7}}>Preços justos. Oportunidades reais.</strong><small style={{display:'block',marginTop:7,color:'#28734f'}}>Desbloqueios grátis durante os testes. Cresça com a gente!</small></div>}
@@ -4044,7 +4068,9 @@ export default function App() {
                   </>}
                   {professionalSignupStep === 4 && <><label>Data de nascimento<input type="date" value={birthDate} onChange={e => setBirthDate(e.target.value)} max={new Date().toISOString().slice(0,10)} required/></label><label>CPF<input inputMode="numeric" value={cpf} onChange={e => setCpf(e.target.value.replace(/\D/g,'').slice(0,11).replace(/(\d{3})(\d)/,'$1.$2').replace(/(\d{3})\.(\d{3})(\d)/,'$1.$2.$3').replace(/(\d{3})\.(\d{3})\.(\d{3})(\d{1,2})$/,'$1.$2.$3-$4'))} placeholder="000.000.000-00" maxLength={14} required/></label></>}
                   {professionalSignupStep === 5 && <>
-                    <label>CEP<input inputMode="numeric" value={postalCode} onChange={e => setPostalCode(e.target.value.replace(/\D/g,'').slice(0,8).replace(/(\d{5})(\d)/,'$1-$2'))} placeholder="00000-000" maxLength={9} required/></label>
+                    <label>CEP<input inputMode="numeric" value={postalCode} onChange={e => {setPostalCode(e.target.value.replace(/\D/g,'').slice(0,8).replace(/(\d{5})(\d)/,'$1-$2'));setProfessionalCepVerified(false);setClientSignupCepError('')}} onBlur={e => {if(e.target.value.replace(/\D/g,'').length===8) lookupProfessionalSignupCep(e.target.value)}} placeholder="00000-000" maxLength={9} required/></label>
+                    <button type="button" className="auth-cancel" onClick={() => lookupProfessionalSignupCep()} disabled={loading}>Consultar CEP</button>
+                    {clientSignupCepError && <small role="alert" style={{color:'#b91c1c'}}>{clientSignupCepError}</small>}
                     <label>Rua / avenida<input value={street} onChange={e => setStreet(e.target.value)} autoComplete="street-address" placeholder="Nome da rua ou avenida" required/></label>
                     <div className="form-two-cols"><label>Número<input value={addressNumber} onChange={e => setAddressNumber(e.target.value)} placeholder="Número" required/></label><label>Complemento (opcional)<input value={addressComplement} onChange={e => setAddressComplement(e.target.value)} placeholder="Apto., bloco, casa..."/></label></div>
                     <div className="request-location-field"><label htmlFor="professional-neighborhood">Bairro onde mora</label><input id="professional-neighborhood" value={neighborhood} onChange={e => handleProfessionalNeighborhoodChange(e.target.value)} placeholder="Digite seu bairro" autoComplete="off" autoCapitalize="words" onBlur={handleProfessionalNeighborhoodBlur} required/>{professionalNeighborhoodSuggestions.length > 0 && <div className="request-location-suggestions" role="listbox" aria-label="Sugestões de bairros">{professionalNeighborhoodSuggestions.map(item => <button type="button" role="option" key={item.id} onMouseDown={e => e.preventDefault()} onClick={() => {setNeighborhood(item.name);setProfessionalNeighborhoodId(item.id);setProfessionalNeighborhoodSuggestions([])}}>{item.name}</button>)}</div>}<small>Digite e selecione um bairro da lista para vincular seu perfil à região correta.</small></div>
@@ -4069,8 +4095,8 @@ export default function App() {
                 {authMode === 'login' && <><label>E-mail<input type="text" inputMode="text" name="servico-certo-login-email" value={email} onChange={e => setEmail(e.target.value)} placeholder="seuemail@exemplo.com" autoComplete="off" autoCapitalize="none" required/></label><button type="button" className="auth-cancel" onClick={() => {setEmail('');setMessage('');setMessageType('')}} style={{marginTop:-4,alignSelf:'flex-start'}}>Usar outro e-mail</button></>}
                 {authMode === 'signup' && (account === 'professional' || account === 'both') ? <div style={{display:'flex',gap:10,marginTop:8}}>
                   {professionalSignupStep > 0 && <button type="button" className="auth-cancel" onClick={() => {setProfessionalSignupStep(step => Math.max(step - 1, 0));setMessage('')}} disabled={loading}>Voltar</button>}
-                  <button className="access-primary" type="submit" disabled={loading}>{loading ? 'Enviando...' : professionalSignupStep === 6 ? 'Enviar código e criar conta' : 'Continuar'} <Icon name="arrow" size={18}/></button>
-                </div> : <button className="access-primary" type="submit" disabled={loading}>{loading ? 'Enviando acesso...' : authMode === 'signup' ? 'Enviar código e criar conta' : 'Enviar link para entrar'} <Icon name="arrow" size={18}/></button>}
+                  <button className="access-primary" type="submit" disabled={loading}>{loading ? 'Enviando...' : professionalSignupStep === 6 ? 'Enviar link de confirmação' : 'Continuar'} <Icon name="arrow" size={18}/></button>
+                </div> : <button className="access-primary" type="submit" disabled={loading}>{loading ? 'Enviando acesso...' : authMode === 'signup' ? 'Enviar link de confirmação' : 'Enviar link para entrar'} <Icon name="arrow" size={18}/></button>}
               </form>}
               {message && <div className={`auth-message ${messageType}`} role="status">{message}</div>}
               <div className="auth-footer">{authMode === 'signup' ? <>Já tem cadastro? <button onClick={() => openAuth('login','client',null)}>Entrar</button></> : <>Ainda não tem conta? <button onClick={() => {setAuthMode(null);setMessage('');setMessageType('');setCurrentPage('home');window.setTimeout(() => document.getElementById('categorias')?.scrollIntoView({behavior:'smooth'}), 80)}}>Cadastre-se</button></>}</div>
