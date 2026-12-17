@@ -3444,7 +3444,7 @@ export default function App() {
       if (!isValidCPF(cpf)) return showMessage('CPF inválido. Confira os números informados.')
     }
     if (professionalSignupStep === 5) {
-      if (!professionalCepVerified || !street.trim() || !addressNumber.trim() || postalCode.replace(/\D/g, '').length !== 8) return showMessage('Consulte e valide um CEP de São Paulo, confira a rua e preencha o número do endereço.')
+      if (!professionalCepVerified || !street.trim() || !addressNumber.trim() || postalCode.replace(/\D/g, '').length !== 8) return showMessage('Confira os dados obrigatórios do endereço.')
       if (!neighborhood.trim() || !professionalNeighborhoodId) return showMessage('Digite e selecione seu bairro na lista.')
     }
     if (professionalSignupStep === 6) {
