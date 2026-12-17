@@ -3432,13 +3432,13 @@ export default function App() {
         openAuth('login', 'client', null);
         return;
       }
+      const { error: roleError } = await supabase.from('profiles').update({ account_type: 'both' }).eq('id', user.id);
+      if (roleError) throw roleError;
       const { data: detailsData, error: detailsError } = await supabase.rpc('client_get_own_details');
       if (detailsError) throw detailsError;
       const details = Array.isArray(detailsData) ? detailsData[0] : detailsData;
       const hasClientDetails = Boolean(details?.full_name && details?.phone && details?.postal_code && details?.street && details?.address_number);
       if (hasClientDetails) {
-        const { error: roleError } = await supabase.from('profiles').update({ account_type: 'both' }).eq('id', user.id);
-        if (roleError) throw roleError;
         setCurrentPage('client-request');
       } else {
         setClientDetailsReturnPage('professional');
