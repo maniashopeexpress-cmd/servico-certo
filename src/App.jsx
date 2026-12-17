@@ -3664,17 +3664,13 @@ export default function App() {
     } catch (error) {
       if (lookupId !== clientSignupCepLookupSequence.current) return
       setClientSignupCepVerified(false)
+      setStreet('')
+      setNeighborhood('')
       setClientSignupCity('')
       setClientSignupState('')
       setClientSignupCepError(error.message || 'Não foi possível validar o CEP.')
     }
   }
-
-  useEffect(() => {
-    if (authMode === 'signup' && account === 'client' && postalCode.replace(/\D/g, '').length === 8) {
-      lookupClientSignupCep(postalCode)
-    }
-  }, [postalCode, authMode, account])
 
   async function lookupProfessionalSignupCep(value = postalCode) {
     const digits = String(value || '').replace(/\D/g, '')
@@ -4123,7 +4119,7 @@ export default function App() {
                   <label>Nome<input value={fullName} onChange={e => setFullName(e.target.value)} placeholder="Seu nome" autoComplete="name" required/></label>
                   <label>Celular / WhatsApp<input type="text" name="phone" value={phone} onChange={e => handleSignupPhoneChange(e.target.value)} placeholder="(11) 99999-9999" autoComplete="tel" inputMode="text" maxLength={15} required aria-invalid={Boolean(phoneError)}/></label>{phoneError && <small id="signup-phone-help" role="alert" style={{color:"var(--danger, #c62828)"}}>{phoneError}</small>}
                   <div style={{borderTop:'1px solid #e2e8f0',paddingTop:14,marginTop:4}}><strong>Seu endereço</strong><small style={{display:'block',color:'#64748b',marginTop:4}}>Usamos o CEP para localizar oportunidades na sua região. Seu endereço completo não será exibido aos profissionais.</small></div>
-                  <label>CEP<input inputMode="numeric" value={postalCode} onChange={e => {const formatted=e.target.value.replace(/\D/g,'').slice(0,8).replace(/(\d{5})(\d)/,'$1-$2');clientSignupCepLookupSequence.current += 1;setPostalCode(formatted);setClientSignupCepVerified(false);setClientSignupCepError('');setStreet('');setNeighborhood('');setClientSignupCity('');setClientSignupState('');setAddressNumber('');setAddressComplement('')}} placeholder="00000-000" maxLength={9} required/></label>
+                  <label>CEP<input inputMode="numeric" value={postalCode} onChange={e => {const formatted=e.target.value.replace(/\D/g,'').slice(0,8).replace(/(\d{5})(\d)/,'$1-$2');const digits=formatted.replace(/\D/g,'');clientSignupCepLookupSequence.current += 1;setPostalCode(formatted);setClientSignupCepVerified(false);setClientSignupCepError(digits.length === 8 ? 'Consultando CEP...' : '');setStreet('');setNeighborhood('');setClientSignupCity('');setClientSignupState('');setAddressNumber('');setAddressComplement('');if(digits.length === 8) lookupClientSignupCep(formatted)}} placeholder="00000-000" maxLength={9} required/></label>
                   {clientSignupCepError && <small role="alert" style={{color:'#b91c1c'}}>{clientSignupCepError}</small>}
                   {clientSignupCepVerified && <>
                     <div style={{padding:'12px 14px',border:'1px solid #cfe8dc',borderRadius:10,background:'#f2faf6',display:'grid',gap:5}}>
