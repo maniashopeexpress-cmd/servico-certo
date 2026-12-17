@@ -2603,7 +2603,7 @@ function ClientRequestsPortal({ onNewRequest, onEditDetails, onSwitchAccount, on
           <span className="portal-area-copy"><strong>Área profissional</strong><small>{activeArea === "professional" ? "Você está aqui" : "Acessar"}</small></span>
         </button>
       </div>
-      {activeArea === "professional" && <div className="auth-message portal-area-prompt" role="status"><strong>Você também presta serviços?</strong><p>Cadastre-se para oferecer seus serviços no Serviço Certo.</p><button className="access-primary" onClick={onSwitchAccount}>Cadastrar como profissional</button></div>}
+      {activeArea === "professional" && <div className="auth-message portal-area-prompt" role="status"><strong>Área profissional</strong><p>Cadastre ou edite suas profissões e os serviços que você realiza.</p><button className="access-primary" onClick={onSwitchAccount}>Continuar</button></div>}
       <div className="client-portal-heading">
         <div><span className="section-kicker">PORTAL DO CLIENTE</span><h1>Meus pedidos</h1><p>Acompanhe suas solicitações e o andamento de cada uma.</p></div>
         <div className="client-portal-actions">
