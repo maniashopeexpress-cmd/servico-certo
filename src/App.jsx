@@ -2405,7 +2405,7 @@ function ClientRequestsPortal({ onNewRequest, onEditDetails, onSwitchAccount, on
   const [editSelectedServices, setEditSelectedServices] = useState([])
   const [requestActionBusy, setRequestActionBusy] = useState(false)
   const [requestActionError, setRequestActionError] = useState('')
-  const [showProfessionalSignupPrompt, setShowProfessionalSignupPrompt] = useState(false)
+  const [activeArea, setActiveArea] = useState('client')
 
   async function loadRequests() {
     setLoading(true)
@@ -2592,18 +2592,18 @@ function ClientRequestsPortal({ onNewRequest, onEditDetails, onSwitchAccount, on
   }
 
   return (
-    <section className="client-portal-shell" style={{maxWidth:1040,margin:'0 auto',padding:'24px 20px 100px',minHeight:'65vh'}}>
+    <section className={"client-portal-shell " + (activeArea === "professional" ? "professional-area" : "")} style={{maxWidth:1040,margin:'0 auto',padding:'24px 20px 100px',minHeight:'65vh'}}>
       <div className="portal-area-switcher" aria-label="Alternar área">
-        <div className="portal-area-tab is-current" aria-current="page">
+        <button type="button" className={"portal-area-tab " + (activeArea === "client" ? "is-current" : "")} onClick={() => setActiveArea("client")} aria-current={activeArea === "client" ? "page" : undefined}>
           <span className="portal-area-icon" aria-hidden="true">⌂</span>
-          <span className="portal-area-copy"><strong>Área do cliente</strong><small>Você está aqui</small></span>
-        </div>
-        <button type="button" className="portal-area-tab" onClick={() => setShowProfessionalSignupPrompt(value => !value)} aria-expanded={showProfessionalSignupPrompt}>
+          <span className="portal-area-copy"><strong>Área do cliente</strong><small>{activeArea === "client" ? "Você está aqui" : "Acessar"}</small></span>
+        </button>
+        <button type="button" className={"portal-area-tab " + (activeArea === "professional" ? "is-current" : "")} onClick={() => setActiveArea("professional")} aria-current={activeArea === "professional" ? "page" : undefined}>
           <span className="portal-area-icon" aria-hidden="true">▣</span>
-          <span className="portal-area-copy"><strong>Área profissional</strong><small>Acessar</small></span>
+          <span className="portal-area-copy"><strong>Área profissional</strong><small>{activeArea === "professional" ? "Você está aqui" : "Acessar"}</small></span>
         </button>
       </div>
-      {showProfessionalSignupPrompt && <div className="auth-message portal-area-prompt" role="status"><strong>Você também presta serviços?</strong><p>Cadastre-se para oferecer seus serviços no Serviço Certo.</p><button className="access-primary" onClick={onSwitchAccount}>Cadastrar como profissional</button></div>}
+      {activeArea === "professional" && <div className="auth-message portal-area-prompt" role="status"><strong>Você também presta serviços?</strong><p>Cadastre-se para oferecer seus serviços no Serviço Certo.</p><button className="access-primary" onClick={onSwitchAccount}>Cadastrar como profissional</button></div>}
       <div className="client-portal-heading">
         <div><span className="section-kicker">PORTAL DO CLIENTE</span><h1>Meus pedidos</h1><p>Acompanhe suas solicitações e o andamento de cada uma.</p></div>
         <div className="client-portal-actions">
