@@ -2969,6 +2969,30 @@ export default function App() {
     if (!user?.id || !draft?.submissionKey || !draft?.categoryId || !draft?.postalCode || !draft?.city || !draft?.state) {
       throw new Error('Os dados do pedido estão incompletos. Mantenha esta tela aberta e tente novamente.')
     }
+
+    // Garante que os dados informados na solicitação também sejam gravados
+    // no cadastro privado do cliente, inclusive quando o e-mail já existia
+    // e o Supabase não atualizou o user_metadata no novo envio do magic link.
+    if (draft.street && draft.addressNumber) {
+      const { data: ownDetails, error: detailsError } = await supabase.rpc('client_get_own_details')
+      if (detailsError) throw detailsError
+      const saved = Array.isArray(ownDetails) ? ownDetails[0] : ownDetails
+      if (!saved?.postal_code || !saved?.street || !saved?.address_number) {
+        const { error: saveDetailsError } = await supabase.rpc('client_update_own_details', {
+          p_full_name: saved?.full_name || draft.name || '',
+          p_phone: saved?.phone || String(draft.phone || '').replace(/\\D/g, ''),
+          p_postal_code: saved?.postal_code || String(draft.postalCode).replace(/\\D/g, ''),
+          p_city: saved?.city || draft.city || 'São Paulo',
+          p_state: saved?.state || draft.state || 'SP',
+          p_street: saved?.street || draft.street,
+          p_address_number: saved?.address_number || draft.addressNumber,
+          p_address_complement: saved?.address_complement || draft.addressComplement || null,
+          p_neighborhood: saved?.neighborhood || draft.neighborhood || draft.location || null,
+        })
+        if (saveDetailsError) throw new Error('A solicitação foi confirmada, mas não conseguimos salvar seus dados cadastrais: ' + saveDetailsError.message)
+      }
+    }
+
     const pendingPhotos = await loadPendingRequestPhotos(draft.submissionKey)
     if (pendingPhotos.length > 5) throw new Error('O limite é de 5 fotos por solicitação.')
     const photoPaths = []
