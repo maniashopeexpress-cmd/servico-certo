@@ -1899,7 +1899,7 @@ const SERVICE_CATALOG = {
   'Encanador': ['Reparo de vazamentos', 'Instalação ou troca de torneiras', 'Sifões e válvulas', 'Descargas e caixas acopladas', 'Tubulações de água', 'Tubulações de esgoto', 'Desentupimento', 'Instalação de louças e metais'],
   'Marido de aluguel': ['Instalação de suportes e prateleiras', 'Troca de lâmpadas e luminárias', 'Fixação de quadros e cortinas', 'Pequenos reparos residenciais', 'Montagem de acessórios', 'Ajustes em portas e fechaduras', 'Vedação e pequenos acabamentos'],
   'Montagem de móveis e marcenaria': ['Montagem de móveis prontos', 'Desmontagem de móveis', 'Instalação de armários e painéis', 'Fabricação de móveis em MDF', 'Ajustes e reparos em móveis'],
-  'Mudanças e carretos': ['Carreto pequeno', 'Mudança residencial', 'Transporte de móveis', 'Retirada ou entrega de eletrodomésticos', 'Desmontagem e montagem para mudança', 'Retirada de entulho'],
+  'Mudanças e carretos': ['Carreto pequeno', 'Mudança residencial', 'Transporte de móveis e eletrodomésticos', 'Desmontagem e montagem para mudança', 'Embalagem e proteção de itens', 'Carga e descarga', 'Mudanças comerciais'],
   'Pintor': ['Pintura interna', 'Pintura externa', 'Pintura de teto', 'Pintura de portas e janelas', 'Texturas e efeitos', 'Retoques e reparos', 'Preparação de paredes e lixamento', 'Aplicação de massa corrida'],
 };
 function getRequestServiceOptionIds(category, selections) {
@@ -1924,7 +1924,7 @@ function getRequestServiceOptionIds(category, selections) {
     'Pedreiro': [['Reboco e emboço',44],['Alvenaria e construção de paredes',45],['Assentamento de pisos',43],['Revestimentos e azulejos',43],['Remoção ou troca de azulejos',39],['Contrapiso',43],['Lajes',45],['Reparos estruturais',46],['Demolição e abertura de paredes',39],['Abertura de portas e vãos',45],['Fechamento e recomposição de paredes e vãos',45]],
     'Pintor': [['Pintura interna',31],['Pintura externa',30],['Pintura de teto',31],['Pintura de portas e janelas',29],['Texturas e efeitos',27],['Retoques e reparos',28],['Preparação de paredes e lixamento',28],['Aplicação de massa corrida',28]],
     'Montagem de móveis e marcenaria': [['Montagem de móveis prontos',38],['Desmontagem de móveis',37],['Instalação de armários e painéis',36],['Fabricação de móveis em MDF',34],['Ajustes e reparos em móveis',32],['Instalação de prateleiras e nichos',33],['Montagem de cozinhas e gabinetes',35]],
-    'Mudanças e carretos': [['Carreto pequeno',53],['Mudança residencial',52],['Transporte de móveis',51],['Retirada ou entrega de eletrodomésticos',51],['Desmontagem e montagem para mudança',50]],
+    'Mudanças e carretos': [['Carreto pequeno',53],['Mudança residencial',52],['Transporte de móveis e eletrodomésticos',51],['Desmontagem e montagem para mudança',50],['Embalagem e proteção de itens',49],['Carga e descarga',48],['Mudanças comerciais',47]],
     'Marido de aluguel': [['Instalação de suportes e prateleiras',57],['Troca de lâmpadas e luminárias',55],['Fixação de quadros e cortinas',60],['Pequenos reparos residenciais',55],['Montagem de acessórios',59],['Ajustes em portas e fechaduras',58],['Vedação e pequenos acabamentos',55]],
   };
   return [...new Set((maps[category] || []).filter(([label]) => has(label)).map(([,id]) => id))];
@@ -2629,8 +2629,8 @@ function ClientRequestsPortal({ onNewRequest, onEditDetails, onSwitchAccount, on
                 <h2 style={{fontSize:20,margin:'8px 0'}}>{request.title}</h2>
                 {request.description && <p style={{color:'#475569',margin:'8px 0 14px'}}>{request.description}</p>}
               </>}
-              {['pending_review','needs_changes','open'].includes(request.status) && editingRequestId !== request.id && <div style={{display:'flex',gap:8,flexWrap:'wrap',margin:'10px 0'}}>
-                <button type="button" className="auth-cancel" onClick={() => startEditingRequest(request)} style={{display:'inline-flex',alignItems:'center',gap:7}}>✎ Editar</button>
+              {['pending_review','needs_changes','open'].includes(request.status) && editingRequestId !== request.id && <div style={{display:'flex',justifyContent:'flex-end',gap:8,flexWrap:'wrap',margin:'10px 0'}}>
+                <button type="button" className="auth-cancel" onClick={() => startEditingRequest(request)} style={{display:'inline-flex',alignItems:'center',justifyContent:'center',gap:7,background:'#fff7d6',borderColor:'#eab308',color:'#854d0e'}}>✎ Editar</button>
               </div>}
               {request.status === 'client_inactive' && <p style={{margin:'12px 0',fontSize:13,color:'#64748b'}}>Solicitação desativada. Ela não aparece para novos profissionais. Ao ativar, será enviada novamente para análise antes de voltar à distribuição.</p>}
               {request.photoItems?.length > 0 && <div style={{display:'flex',gap:12,flexWrap:'wrap',margin:'12px 0'}}>
