@@ -2791,10 +2791,19 @@ function ProfessionalActivationForm({ services, servicesReady, onBack, onSaved }
 
   useEffect(() => {
     let active = true
+    let timedOut = false
+    let timeoutId = null
     async function loadProfessionalSelections() {
       if (!servicesReady) return
       setLoading(true)
       setError('')
+      timeoutId = window.setTimeout(() => {
+        timedOut = true
+        if (active) {
+          setError('O carregamento das profissões demorou mais que o esperado. Volte à área do cliente e tente novamente.')
+          setLoading(false)
+        }
+      }, 15000)
       try {
         const availableServices = (services || []).filter(service => service.active && service.dbAvailable)
         if (!availableServices.length) throw new Error('Não foi possível carregar a lista de profissões. Volte à área do cliente e tente novamente.')
@@ -2822,18 +2831,22 @@ function ProfessionalActivationForm({ services, servicesReady, onBack, onSaved }
             selectedServices: getRequestServiceSelectionLabels(category.name, categoryOptions),
           }
         }).filter(Boolean)
-        if (!active) return
+        if (!active || timedOut) return
         setSelectedCategory(mapped[0]?.category || null)
         setSelectedServices(mapped[0]?.selectedServices || [])
         setAdditionalSelections(mapped.slice(1).map(item => ({ category: item.category, selectedServices: item.selectedServices })))
       } catch (loadError) {
-        if (active) setError(loadError.message || 'Não foi possível carregar suas profissões.')
+        if (active && !timedOut) setError(loadError.message || 'Não foi possível carregar suas profissões.')
       } finally {
+        if (timeoutId) window.clearTimeout(timeoutId)
         if (active) setLoading(false)
       }
     }
     loadProfessionalSelections()
-    return () => { active = false }
+    return () => {
+      active = false
+      if (timeoutId) window.clearTimeout(timeoutId)
+    }
   }, [services, servicesReady])
 
   async function saveSelections(event) {
