@@ -2628,7 +2628,7 @@ function ClientRequestsPortal({ onNewRequest, onEditDetails, onSwitchAccount, on
                 </div>
               </div> : <>
                 <h2 style={{fontSize:20,margin:'8px 0'}}>{request.category_name || request.title}</h2>
-                {request.description && <p style={{color:'#475569',margin:'8px 0 14px'}}>{request.description}</p>}
+                {request.description && !/^\s*\(?\s*#{1,6}\s*.+?\s*[—-]\s*.+?\s*\)?\s*$/u.test(request.description.trim()) && <p style={{color:'#475569',margin:'8px 0 14px'}}>{request.description}</p>}
               </>}
               {['pending_review','needs_changes','open'].includes(request.status) && editingRequestId !== request.id && <div style={{display:'flex',justifyContent:'flex-end',gap:8,flexWrap:'wrap',margin:'10px 0'}}>
                 <button type="button" className="auth-cancel" onClick={() => startEditingRequest(request)} style={{display:'inline-flex',alignItems:'center',justifyContent:'center',gap:7,background:'#fff7d6',borderColor:'#eab308',color:'#854d0e'}}>✎ Editar</button>
