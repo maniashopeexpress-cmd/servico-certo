@@ -2592,17 +2592,25 @@ function ClientRequestsPortal({ onNewRequest, onEditDetails, onSwitchAccount, on
   }
 
   return (
-    <section style={{maxWidth:1040,margin:'0 auto',padding:'44px 20px 100px',minHeight:'65vh'}}>
-      <span className="section-kicker">PORTAL DO CLIENTE</span>
-      <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:16,flexWrap:'wrap',margin:'10px 0 28px'}}>
-        <div><h1 style={{fontSize:'clamp(2rem,5vw,3rem)',margin:'0 0 8px'}}>Meus pedidos</h1><p style={{color:'#64748b',margin:0}}>Acompanhe suas solicitações e o andamento de cada uma.</p></div>
-        <div style={{display:'flex',gap:10,flexWrap:'wrap'}}>
+    <section className="client-portal-shell" style={{maxWidth:1040,margin:'0 auto',padding:'24px 20px 100px',minHeight:'65vh'}}>
+      <div className="portal-area-switcher" aria-label="Alternar área">
+        <div className="portal-area-tab is-current" aria-current="page">
+          <span className="portal-area-icon" aria-hidden="true">⌂</span>
+          <span className="portal-area-copy"><strong>Área do cliente</strong><small>Você está aqui</small></span>
+        </div>
+        <button type="button" className="portal-area-tab" onClick={() => setShowProfessionalSignupPrompt(value => !value)} aria-expanded={showProfessionalSignupPrompt}>
+          <span className="portal-area-icon" aria-hidden="true">▣</span>
+          <span className="portal-area-copy"><strong>Área profissional</strong><small>Acessar</small></span>
+        </button>
+      </div>
+      {showProfessionalSignupPrompt && <div className="auth-message portal-area-prompt" role="status"><strong>Você também presta serviços?</strong><p>Cadastre-se para oferecer seus serviços no Serviço Certo.</p><button className="access-primary" onClick={onSwitchAccount}>Cadastrar como profissional</button></div>}
+      <div className="client-portal-heading">
+        <div><span className="section-kicker">PORTAL DO CLIENTE</span><h1>Meus pedidos</h1><p>Acompanhe suas solicitações e o andamento de cada uma.</p></div>
+        <div className="client-portal-actions">
           <button className="access-primary" onClick={onNewRequest}>Solicitar serviço</button>
           <button className="auth-cancel" onClick={onEditDetails}>Meus dados</button>
-          <button className="auth-cancel" onClick={() => setShowProfessionalSignupPrompt(value => !value)}>Área profissional</button>
           <button className="auth-cancel" onClick={onSignOut}>Sair</button>
         </div>
-        {showProfessionalSignupPrompt && <div className="auth-message" role="status" style={{margin:'16px 0 0',maxWidth:720}}><strong>Você também presta serviços?</strong><p style={{margin:'6px 0 12px'}}>Cadastre-se para oferecer seus serviços no Serviço Certo.</p><button className="access-primary" onClick={onSwitchAccount}>Cadastrar como profissional</button></div>}
       </div>
       {loading ? <p role="status">Carregando seus pedidos...</p> : error ? <div className="auth-message error" role="alert">{error}<button className="auth-cancel" onClick={loadRequests}>Tentar novamente</button></div> : requests.length === 0 ? (
         <div style={{padding:28,border:'1px solid #e2e8f0',borderRadius:16,background:'#fff'}}>
@@ -2614,9 +2622,12 @@ function ClientRequestsPortal({ onNewRequest, onEditDetails, onSwitchAccount, on
         <div style={{display:'grid',gap:14}}>
           {requests.map(request => (
             <article key={request.id} style={{padding:22,border:'1px solid #e2e8f0',borderRadius:16,background:'#fff',filter:request.status==='client_inactive'?'grayscale(1)':'none',opacity:request.status==='client_inactive'?.78:1,transition:'filter .2s, opacity .2s'}}>
-              <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:12,flexWrap:'nowrap'}}>
-                <span className="section-kicker" style={{minWidth:0}}>{request.category_name || 'Solicitação'}</span>
-                <span style={{display:'inline-flex',flexShrink:0,padding:'7px 11px',borderRadius:99,background:request.status==='pending_review'?'#fff7e6':'#edf7f1',color:request.status==='pending_review'?'#8a5a00':'#216342',fontWeight:700,fontSize:13,whiteSpace:'nowrap'}}>{statusLabels[request.status] || 'Em acompanhamento'}</span>
+              <div className="request-card-topline">
+                <span className="section-kicker request-card-category">{request.category_name || 'Solicitação'}</span>
+                <div className="request-card-status-actions">
+                  <span className="request-status-pill" style={{background:request.status==='pending_review'?'#fff7e6':'#edf7f1',color:request.status==='pending_review'?'#8a5a00':'#216342'}}>{statusLabels[request.status] || 'Em acompanhamento'}</span>
+                  {['pending_review','needs_changes','open'].includes(request.status) && editingRequestId !== request.id && <button type="button" className="request-edit-button" onClick={() => startEditingRequest(request)}>✎ Editar solicitação</button>}
+                </div>
               </div>
               {request.serviceOptionNames?.length > 0 && <div style={{fontSize:14,color:'#475569',fontWeight:600,marginTop:5,marginBottom:2}}>{request.serviceOptionNames.join(' · ')}</div>}
               {editingRequestId === request.id ? <div style={{display:'grid',gap:10,margin:'12px 0'}}>
@@ -2636,9 +2647,6 @@ function ClientRequestsPortal({ onNewRequest, onEditDetails, onSwitchAccount, on
               </div> : <>
                 {request.description && !/^\s*\(?\s*#{1,6}\s*.+?\s*[—-]\s*.+?\s*\)?\s*$/u.test(request.description.trim()) && <p style={{color:'#475569',margin:'8px 0 14px'}}>{request.description}</p>}
               </>}
-              {['pending_review','needs_changes','open'].includes(request.status) && editingRequestId !== request.id && <div style={{display:'flex',justifyContent:'flex-end',gap:8,flexWrap:'wrap',margin:'10px 0'}}>
-                <button type="button" className="auth-cancel" onClick={() => startEditingRequest(request)} style={{display:'inline-flex',alignItems:'center',justifyContent:'center',gap:7,background:'#fff7d6',borderColor:'#eab308',color:'#854d0e'}}>✎ Editar</button>
-              </div>}
               {request.status === 'client_inactive' && <p style={{margin:'12px 0',fontSize:13,color:'#64748b'}}>Solicitação desativada. Ela não aparece para novos profissionais. Ao ativar, será enviada novamente para análise antes de voltar à distribuição.</p>}
               {request.photoItems?.length > 0 && <div style={{display:'flex',gap:12,flexWrap:'wrap',margin:'12px 0'}}>
                 {request.photoItems.map((photo,index) => <div key={photo.path} style={{position:'relative',width:104,height:104}}>
