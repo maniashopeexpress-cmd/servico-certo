@@ -1708,3 +1708,42 @@ html,body,.app-shell{background:#fff;color:#252a2b;color-scheme:light}
   margin:1px 0 0;
   padding:0;
 }
+
+/* Catálogo de serviços: manter checkbox em quadradinho ao lado do texto
+   em todos os formulários, inclusive Nova solicitação no portal do cliente. */
+#root .service-options-picker .service-option-check{
+  display:flex!important;
+  flex-direction:row!important;
+  align-items:flex-start!important;
+  justify-content:flex-start!important;
+  gap:10px!important;
+  width:100%!important;
+  min-width:0!important;
+  min-height:0!important;
+  padding:11px 12px!important;
+  text-align:left!important;
+  box-sizing:border-box!important;
+}
+#root .service-options-picker .service-option-check>input[type="checkbox"]{
+  appearance:auto!important;
+  -webkit-appearance:checkbox!important;
+  display:block!important;
+  flex:0 0 18px!important;
+  width:18px!important;
+  min-width:18px!important;
+  max-width:18px!important;
+  height:18px!important;
+  min-height:18px!important;
+  max-height:18px!important;
+  margin:1px 0 0!important;
+  padding:0!important;
+  accent-color:#28734f!important;
+}
+#root .service-options-picker .service-option-check>span{
+  display:block!important;
+  flex:1 1 auto!important;
+  min-width:0!important;
+  width:auto!important;
+  line-height:1.4!important;
+  text-align:left!important;
+}
