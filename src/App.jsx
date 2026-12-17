@@ -2834,6 +2834,8 @@ export default function App() {
     }
   }, [currentPage])
   const [isAdmin, setIsAdmin] = useState(false)
+  const [isAuthenticated, setIsAuthenticated] = useState(false)
+  const [authSessionReady, setAuthSessionReady] = useState(false)
   const [professionalAreaNotice, setProfessionalAreaNotice] = useState('')
   const [showClientAreaPrompt, setShowClientAreaPrompt] = useState(false)
   const [clientDetailsReturnPage, setClientDetailsReturnPage] = useState('client-portal')
@@ -3189,6 +3191,21 @@ export default function App() {
       active = false
       listener.subscription.unsubscribe()
     }
+  }, [])
+
+  useEffect(() => {
+    let alive = true
+    supabase.auth.getSession().then(({ data }) => {
+      if (!alive) return
+      setIsAuthenticated(Boolean(data.session?.user))
+      setAuthSessionReady(true)
+    })
+    const { data: authListener } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (!alive) return
+      setIsAuthenticated(Boolean(session?.user))
+      setAuthSessionReady(true)
+    })
+    return () => { alive = false; authListener.subscription.unsubscribe() }
   }, [])
 
   useEffect(() => {
@@ -4157,7 +4174,7 @@ export default function App() {
         </nav>
         <div className="header-actions">
           {isAdmin && <button className="nav-link" onClick={() => { setCurrentPage('admin'); loadAdminRequests(); window.scrollTo(0,0) }}>Administração</button>}
-          <button className="clean-client-login" onClick={() => openAuth('login','client',null)}>Entrar</button>
+          {authSessionReady && !isAuthenticated && <button className="clean-client-login" onClick={() => openAuth('login','client',null)}>Entrar</button>}
         </div>
       </header>}
 
