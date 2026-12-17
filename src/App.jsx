@@ -2600,11 +2600,9 @@ function ClientRequestsPortal({ onNewRequest, onEditDetails, onSwitchAccount, on
           <button className="access-primary" onClick={onNewRequest}>Solicitar serviço</button>
           <button className="auth-cancel" onClick={onEditDetails}>Meus dados</button>
           <button className="auth-cancel" onClick={() => setShowProfessionalSignupPrompt(value => !value)}>Área profissional</button>
-        </div>
-      </div>
-      {showProfessionalSignupPrompt && <div className="auth-message" role="status" style={{margin:'0 0 20px',maxWidth:720}}><strong>Você também presta serviços?</strong><p style={{margin:'6px 0 12px'}}>Cadastre-se para oferecer seus serviços no Serviço Certo.</p><button className="access-primary" onClick={onSwitchAccount}>Cadastrar como profissional</button></div>}
           <button className="auth-cancel" onClick={onSignOut}>Sair</button>
         </div>
+        {showProfessionalSignupPrompt && <div className="auth-message" role="status" style={{margin:'16px 0 0',maxWidth:720}}><strong>Você também presta serviços?</strong><p style={{margin:'6px 0 12px'}}>Cadastre-se para oferecer seus serviços no Serviço Certo.</p><button className="access-primary" onClick={onSwitchAccount}>Cadastrar como profissional</button></div>}
       </div>
       {loading ? <p role="status">Carregando seus pedidos...</p> : error ? <div className="auth-message error" role="alert">{error}<button className="auth-cancel" onClick={loadRequests}>Tentar novamente</button></div> : requests.length === 0 ? (
         <div style={{padding:28,border:'1px solid #e2e8f0',borderRadius:16,background:'#fff'}}>
