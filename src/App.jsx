@@ -1952,7 +1952,13 @@ function getRequestServiceSelectionLabels(category, ids) {
     'Mudanças e carretos': [['Carreto pequeno',53],['Mudança residencial',52],['Transporte de móveis',51],['Retirada ou entrega de eletrodomésticos',51],['Desmontagem e montagem para mudança',50]],
     'Marido de aluguel': [['Instalação de suportes e prateleiras',57],['Troca de lâmpadas e luminárias',55],['Fixação de quadros e cortinas',60],['Pequenos reparos residenciais',55],['Montagem de acessórios',59],['Ajustes em portas e fechaduras',58],['Vedação e pequenos acabamentos',55]],
   };
-  return (maps[category] || []).filter(([,id]) => selected.has(id)).map(([label]) => label);
+  const categoryOptions = maps[category] || [];
+  const seenIds = new Set();
+  return categoryOptions.filter(([label,id]) => {
+    if (!selected.has(id) || seenIds.has(id)) return false;
+    seenIds.add(id);
+    return true;
+  }).map(([label]) => label);
 }
 function ServiceOptionsPicker({ category, value = [], onChange, idPrefix = 'service' }) {
   const [otherText, setOtherText] = useState('');
