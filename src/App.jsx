@@ -2627,7 +2627,7 @@ function ClientRequestsPortal({ onNewRequest, onEditDetails, onSwitchAccount, on
                   <button type="button" className="auth-cancel" onClick={() => setEditingRequestId(null)} disabled={requestActionBusy}>Cancelar</button>
                 </div>
               </div> : <>
-                <h2 style={{fontSize:20,margin:'8px 0'}}>{request.title}</h2>
+                <h2 style={{fontSize:20,margin:'8px 0'}}>{request.category_name || request.title}</h2>
                 {request.description && <p style={{color:'#475569',margin:'8px 0 14px'}}>{request.description}</p>}
               </>}
               {['pending_review','needs_changes','open'].includes(request.status) && editingRequestId !== request.id && <div style={{display:'flex',justifyContent:'flex-end',gap:8,flexWrap:'wrap',margin:'10px 0'}}>
@@ -2848,6 +2848,7 @@ export default function App() {
   const [clientSignupCepVerified, setClientSignupCepVerified] = useState(false)
   const [professionalCepVerified, setProfessionalCepVerified] = useState(false)
   const [clientSignupCepError, setClientSignupCepError] = useState('')
+  const clientSignupCepLookupSequence = useRef(0)
   const [termsAccepted, setTermsAccepted] = useState(false)
   const [avatarPreview, setAvatarPreview] = useState('')
   const [age, setAge] = useState('')
@@ -3646,12 +3647,15 @@ export default function App() {
 
   async function lookupClientSignupCep(value = postalCode) {
     const digits = String(value || '').replace(/\D/g, '')
+    const lookupId = ++clientSignupCepLookupSequence.current
     if (digits.length !== 8) { setClientSignupCepVerified(false); setClientSignupCepError('Digite um CEP com 8 números.'); return }
-    setClientSignupCepError('')
+    setClientSignupCepVerified(false)
+    setClientSignupCepError('Consultando CEP...')
     try {
       const response = await fetch('https://viacep.com.br/ws/' + digits + '/json/')
       if (!response.ok) throw new Error('Não foi possível consultar o CEP agora.')
       const result = await response.json()
+      if (lookupId !== clientSignupCepLookupSequence.current) return
       if (result.erro) throw new Error('CEP não encontrado. Confira os números.')
       if (!isSaoPauloCapital(result.localidade, result.uf)) throw new Error('Nesta fase, o Serviço Certo atende somente a cidade de São Paulo (capital).')
       setStreet(result.logradouro || '')
@@ -3659,13 +3663,21 @@ export default function App() {
       setClientSignupCity(result.localidade || '')
       setClientSignupState(result.uf || '')
       setClientSignupCepVerified(true)
+      setClientSignupCepError('')
     } catch (error) {
+      if (lookupId !== clientSignupCepLookupSequence.current) return
       setClientSignupCepVerified(false)
       setClientSignupCity('')
       setClientSignupState('')
       setClientSignupCepError(error.message || 'Não foi possível validar o CEP.')
     }
   }
+
+  useEffect(() => {
+    if (authMode === 'signup' && account === 'client' && postalCode.replace(/\D/g, '').length === 8) {
+      lookupClientSignupCep(postalCode)
+    }
+  }, [postalCode, authMode, account])
 
   async function lookupProfessionalSignupCep(value = postalCode) {
     const digits = String(value || '').replace(/\D/g, '')
@@ -4114,7 +4126,7 @@ export default function App() {
                   <label>Nome<input value={fullName} onChange={e => setFullName(e.target.value)} placeholder="Seu nome" autoComplete="name" required/></label>
                   <label>Celular / WhatsApp<input type="text" name="phone" value={phone} onChange={e => handleSignupPhoneChange(e.target.value)} placeholder="(11) 99999-9999" autoComplete="tel" inputMode="text" maxLength={15} required aria-invalid={Boolean(phoneError)}/></label>{phoneError && <small id="signup-phone-help" role="alert" style={{color:"var(--danger, #c62828)"}}>{phoneError}</small>}
                   <div style={{borderTop:'1px solid #e2e8f0',paddingTop:14,marginTop:4}}><strong>Seu endereço</strong><small style={{display:'block',color:'#64748b',marginTop:4}}>Usamos o CEP para localizar oportunidades na sua região. Seu endereço completo não será exibido aos profissionais.</small></div>
-                  <label>CEP<input inputMode="numeric" value={postalCode} onChange={e => {const formatted=e.target.value.replace(/\D/g,'').slice(0,8).replace(/(\d{5})(\d)/,'$1-$2');setPostalCode(formatted);setClientSignupCepVerified(false);setClientSignupCepError('');setStreet('');setNeighborhood('');setClientSignupCity('');setClientSignupState('');setAddressNumber('');setAddressComplement('');if(formatted.replace(/\D/g,'').length===8) lookupClientSignupCep(formatted)}} placeholder="00000-000" maxLength={9} required/></label>
+                  <label>CEP<input inputMode="numeric" value={postalCode} onChange={e => {const formatted=e.target.value.replace(/\D/g,'').slice(0,8).replace(/(\d{5})(\d)/,'$1-$2');clientSignupCepLookupSequence.current += 1;setPostalCode(formatted);setClientSignupCepVerified(false);setClientSignupCepError('');setStreet('');setNeighborhood('');setClientSignupCity('');setClientSignupState('');setAddressNumber('');setAddressComplement('')}} placeholder="00000-000" maxLength={9} required/></label>
                   {clientSignupCepError && <small role="alert" style={{color:'#b91c1c'}}>{clientSignupCepError}</small>}
                   {clientSignupCepVerified && <>
                     <div style={{padding:'12px 14px',border:'1px solid #cfe8dc',borderRadius:10,background:'#f2faf6',display:'grid',gap:5}}>
