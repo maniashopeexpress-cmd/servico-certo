@@ -3616,6 +3616,10 @@ export default function App() {
         p_client_email: draft.email,
         p_client_phone: draft.phone,
         p_service_option_ids: draft.serviceOptionIds,
+        p_street: draft.street,
+        p_address_number: draft.addressNumber,
+        p_address_complement: draft.addressComplement || '',
+        p_address_neighborhood: draft.neighborhood || draft.location || '',
       })
       if (intakeError) throw intakeError
       if (activeUser) {
