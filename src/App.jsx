@@ -2318,7 +2318,7 @@ function ClientRequestForm({ services, onBack, onEditDetails, onDone }) {
         p_city: current.city || 'São Paulo',
         p_state: current.state || 'SP',
         p_title: title,
-        p_description: description.trim(),
+        p_description: description.trim() || 'Sem descrição adicional.',
         p_client_name: current.full_name,
         p_client_email: user.email,
         p_client_phone: current.phone,
@@ -2339,7 +2339,7 @@ function ClientRequestForm({ services, onBack, onEditDetails, onDone }) {
         p_category_id: Number(categoryId),
         p_neighborhood_id: null,
         p_title: title,
-        p_description: description.trim(),
+        p_description: description.trim() || 'Sem descrição adicional.',
         p_client_name: current.full_name,
         p_client_phone: current.phone,
         p_photo_paths: uploadedPaths,
@@ -2470,7 +2470,7 @@ function ClientRequestsPortal({ onNewRequest, onEditDetails, onSwitchAccount, on
       const optionIds = getRequestServiceOptionIds(request.category_name, editSelectedServices)
       if (!optionIds.length) throw new Error('Selecione ao menos um tipo de serviço.')
       const { data, error: updateError } = await supabase.rpc('client_update_own_service_request', {
-        p_request_id: request.id, p_description: editDescription, p_service_option_ids: optionIds,
+        p_request_id: request.id, p_description: editDescription.trim() || 'Sem descrição adicional.', p_service_option_ids: optionIds,
       })
       if (updateError) throw updateError
       if (data !== true) throw new Error('Não foi possível editar esta solicitação. Talvez ela já esteja em atendimento.')
@@ -2986,7 +2986,7 @@ export default function App() {
       p_category_id: Number(draft.categoryId),
       p_neighborhood_id: null,
       p_title: draft.category + ' — ' + draft.location,
-      p_description: draft.description,
+      p_description: draft.description?.trim() || 'Sem descrição adicional.',
       p_client_name: draft.name,
       p_client_phone: draft.phone,
       p_photo_paths: photoPaths,
@@ -3535,7 +3535,7 @@ export default function App() {
       submissionKey: window.crypto?.randomUUID ? window.crypto.randomUUID() : `${Date.now()}-${Math.random().toString(16).slice(2)}`,
       categoryId: selectedService.id,
       category: requestCategory || 'Serviço geral',
-      description: requestDescription.trim(),
+      description: requestDescription.trim() || 'Sem descrição adicional.',
       name: requestName.trim(),
       email: requestEmail.trim(),
       phone: phoneDigits ? formatPhone(phoneDigits) : '',
@@ -3567,7 +3567,7 @@ export default function App() {
         p_city: draft.city,
         p_state: draft.state,
         p_title: draft.category + ' — ' + draft.location,
-        p_description: draft.description,
+        p_description: draft.description?.trim() || 'Sem descrição adicional.',
         p_client_name: draft.name,
         p_client_email: draft.email,
         p_client_phone: draft.phone,
@@ -4114,13 +4114,16 @@ export default function App() {
                   <label>Nome<input value={fullName} onChange={e => setFullName(e.target.value)} placeholder="Seu nome" autoComplete="name" required/></label>
                   <label>Celular / WhatsApp<input type="text" name="phone" value={phone} onChange={e => handleSignupPhoneChange(e.target.value)} placeholder="(11) 99999-9999" autoComplete="tel" inputMode="text" maxLength={15} required aria-invalid={Boolean(phoneError)}/></label>{phoneError && <small id="signup-phone-help" role="alert" style={{color:"var(--danger, #c62828)"}}>{phoneError}</small>}
                   <div style={{borderTop:'1px solid #e2e8f0',paddingTop:14,marginTop:4}}><strong>Seu endereço</strong><small style={{display:'block',color:'#64748b',marginTop:4}}>Usamos o CEP para localizar oportunidades na sua região. Seu endereço completo não será exibido aos profissionais.</small></div>
-                  <label>CEP<input inputMode="numeric" value={postalCode} onChange={e => {const formatted=e.target.value.replace(/\D/g,'').slice(0,8).replace(/(\d{5})(\d)/,'$1-$2');setPostalCode(formatted);setClientSignupCepVerified(false);setClientSignupCepError('');if(formatted.replace(/\D/g,'').length===8) lookupClientSignupCep(formatted)}} placeholder="00000-000" maxLength={9} required/></label>
+                  <label>CEP<input inputMode="numeric" value={postalCode} onChange={e => {const formatted=e.target.value.replace(/\D/g,'').slice(0,8).replace(/(\d{5})(\d)/,'$1-$2');setPostalCode(formatted);setClientSignupCepVerified(false);setClientSignupCepError('');setStreet('');setNeighborhood('');setClientSignupCity('');setClientSignupState('');setAddressNumber('');setAddressComplement('');if(formatted.replace(/\D/g,'').length===8) lookupClientSignupCep(formatted)}} placeholder="00000-000" maxLength={9} required/></label>
                   {clientSignupCepError && <small role="alert" style={{color:'#b91c1c'}}>{clientSignupCepError}</small>}
-                  <label>Rua / avenida<input value={street} onChange={e => setStreet(e.target.value)} autoComplete="address-line1" required/></label>
-                  <div className="form-two-cols"><label>Número<input value={addressNumber} onChange={e => setAddressNumber(e.target.value)} placeholder="Número" required/></label><label>Complemento (opcional)<input value={addressComplement} onChange={e => setAddressComplement(e.target.value)} placeholder="Apto., bloco, casa..."/></label></div>
-                  <label>Bairro<input value={neighborhood} onChange={e => setNeighborhood(e.target.value)} required/></label>
-                  <div className="form-two-cols"><label>Cidade<input value={clientSignupCity} readOnly required/></label><label>Estado<input value={clientSignupState} readOnly required/></label></div>
-                  {clientSignupCepVerified && <small style={{color:'#28734f'}}>Endereço localizado pelo CEP.</small>}
+                  {clientSignupCepVerified && <>
+                    <div style={{padding:'12px 14px',border:'1px solid #cfe8dc',borderRadius:10,background:'#f2faf6',display:'grid',gap:5}}>
+                      <strong>Endereço localizado</strong>
+                      <span>{street || 'Logradouro não informado pelo CEP'}</span>
+                      <span>{neighborhood || 'Bairro não informado pelo CEP'} · {clientSignupCity}/{clientSignupState}</span>
+                    </div>
+                    <div className="form-two-cols"><label>Número<input value={addressNumber} onChange={e => setAddressNumber(e.target.value)} placeholder="Número" required/></label><label>Complemento (opcional)<input value={addressComplement} onChange={e => setAddressComplement(e.target.value)} placeholder="Apto., bloco, casa..."/></label></div>
+                  </>}
                   <label>Código de indicação (opcional)<input value={referralCode} onChange={e => setReferralCode(e.target.value.toUpperCase().replace(/[^A-Z0-9-]/g, "").slice(0, 24))} placeholder="Digite o código de quem indicou" autoCapitalize="characters" maxLength={24}/></label>
                   <label>E-mail<input type="text" inputMode="text" name="account-contact-address" id="account-contact-address" value={email} onChange={e => setEmail(e.target.value)} placeholder="seuemail@exemplo.com" autoComplete="off" autoCapitalize="none" autoCorrect="on" spellCheck={true} data-lpignore="true" data-1p-ignore="true" required/></label>
                   <label className="terms-accept"><input type="checkbox" checked={termsAccepted} onChange={e => setTermsAccepted(e.target.checked)} required/> <span>Confirmo que li e concordo com os <a className="terms-link" href="/termos-de-uso.html" target="_blank" rel="noreferrer">Termos de Uso</a> e com a <a className="terms-link" href="/politica-de-privacidade.html" target="_blank" rel="noreferrer">Política de Privacidade</a>.</span></label>
