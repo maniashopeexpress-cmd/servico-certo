@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { supabase } from './supabase'
 
 // Mantém os links de autenticação no ambiente de teste atual.
-const AUTH_REDIRECT_URL = 'https://servico-certo-git-teste-ajustes-portal-cli-075ee2-servico-certo.vercel.app/'
+const AUTH_REDIRECT_URL = 'https://servico-certo-git-teste-17-12-a-servico-certo.vercel.app/'
 
 const featuredSaoPauloNeighborhoods = [
   "Aclimação", "Água Branca", "Alto de Pinheiros", "Bela Vista", "Belém",
