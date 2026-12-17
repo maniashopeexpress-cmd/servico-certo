@@ -2405,6 +2405,7 @@ function ClientRequestsPortal({ onNewRequest, onEditDetails, onSwitchAccount, on
   const [editSelectedServices, setEditSelectedServices] = useState([])
   const [requestActionBusy, setRequestActionBusy] = useState(false)
   const [requestActionError, setRequestActionError] = useState('')
+  const [showProfessionalSignupPrompt, setShowProfessionalSignupPrompt] = useState(false)
 
   async function loadRequests() {
     setLoading(true)
@@ -2598,7 +2599,10 @@ function ClientRequestsPortal({ onNewRequest, onEditDetails, onSwitchAccount, on
         <div style={{display:'flex',gap:10,flexWrap:'wrap'}}>
           <button className="access-primary" onClick={onNewRequest}>Solicitar serviço</button>
           <button className="auth-cancel" onClick={onEditDetails}>Meus dados</button>
-          <button className="auth-cancel" onClick={onSwitchAccount}>Área profissional</button>
+          <button className="auth-cancel" onClick={() => setShowProfessionalSignupPrompt(value => !value)}>Área profissional</button>
+        </div>
+      </div>
+      {showProfessionalSignupPrompt && <div className="auth-message" role="status" style={{margin:'0 0 20px',maxWidth:720}}><strong>Você também presta serviços?</strong><p style={{margin:'6px 0 12px'}}>Cadastre-se para oferecer seus serviços no Serviço Certo.</p><button className="access-primary" onClick={onSwitchAccount}>Cadastrar como profissional</button></div>}
           <button className="auth-cancel" onClick={onSignOut}>Sair</button>
         </div>
       </div>
@@ -2825,6 +2829,7 @@ export default function App() {
   }, [currentPage])
   const [isAdmin, setIsAdmin] = useState(false)
   const [professionalAreaNotice, setProfessionalAreaNotice] = useState('')
+  const [showClientAreaPrompt, setShowClientAreaPrompt] = useState(false)
   const [clientDetailsReturnPage, setClientDetailsReturnPage] = useState('client-portal')
   const [adminRequests, setAdminRequests] = useState([])
   const [selectedAdminRequestIds, setSelectedAdminRequestIds] = useState([])
@@ -3411,7 +3416,6 @@ export default function App() {
       setBio('');
       setTermsAccepted(false);
       setAccount('professional');
-      setCurrentPage('home');
       openAuth('signup', 'professional', null);
       window.scrollTo(0, 0);
     } catch (error) {
@@ -4421,7 +4425,7 @@ export default function App() {
           </div>
         </section>
         </> : <section className="professional-page">
-          <div className="pro-page-hero">{professionalAreaNotice && <div className="auth-message success" role="status" style={{maxWidth:720,margin:'0 auto 20px'}}>{professionalAreaNotice}</div>}<button type="button" className="auth-cancel" onClick={startClientAreaFromProfessional} style={{marginBottom:18}}>Área do cliente</button><div className="pro-headline-equal"><h1>Cansado de pagar caro</h1><h1>por clientes?</h1></div><p><strong>Também somos profissionais.</strong> Sabemos dos desafios de quem trabalha por conta própria.</p><p>Preços justos. Oportunidades reais.</p><button onClick={() => {setCurrentPage('home');openAuth('signup','professional',null)}}>Quero me cadastrar <Icon name="arrow" size={18}/></button><small>Desbloqueios grátis durante os testes. Cresça com a gente!</small></div>
+          <div className="pro-page-hero">{professionalAreaNotice && <div className="auth-message success" role="status" style={{maxWidth:720,margin:'0 auto 20px'}}>{professionalAreaNotice}</div>}<button type="button" className="auth-cancel" onClick={() => setShowClientAreaPrompt(value => !value)} style={{marginBottom:18}}>Área do cliente</button>{showClientAreaPrompt && <div className="auth-message" role="status" style={{maxWidth:720,margin:'0 auto 18px'}}><strong>Você também precisa contratar serviços?</strong><p style={{margin:'6px 0 12px'}}>Clique aqui para escolher o serviço e solicitar um orçamento.</p><button type="button" className="access-primary" onClick={startClientAreaFromProfessional}>Escolher um serviço</button></div>}<div className="pro-headline-equal"><h1>Cansado de pagar caro</h1><h1>por clientes?</h1></div><p><strong>Também somos profissionais.</strong> Sabemos dos desafios de quem trabalha por conta própria.</p><p>Preços justos. Oportunidades reais.</p><button onClick={() => {setCurrentPage('home');openAuth('signup','professional',null)}}>Quero me cadastrar <Icon name="arrow" size={18}/></button><small>Desbloqueios grátis durante os testes. Cresça com a gente!</small></div>
           <div className="pro-benefits"><article><span>01</span><h3>Oportunidades compatíveis</h3><p>Receba pedidos relacionados à sua especialidade e região.</p></article><article><span>02</span><h3>Pedidos moderados</h3><p>A equipe analisa as solicitações antes da distribuição.</p></article><article><span>03</span><h3>Contato direto</h3><p>Desbloqueie o contato e negocie diretamente com o cliente por WhatsApp ou telefone.</p></article></div>
           <div className="pro-page-bottom"><h2>Encontre oportunidades.<br/><em>Organize seus atendimentos.</em></h2><button onClick={() => {setCurrentPage('home');window.scrollTo(0,0);openAuth('signup','professional',null)}}>Sou profissional — fazer cadastro <Icon name="arrow" size={18}/></button></div>
         </section>}
