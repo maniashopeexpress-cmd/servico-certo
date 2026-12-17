@@ -2778,7 +2778,7 @@ function ClientPortalDemo() {
 }
 
 export default 
-function ProfessionalActivationForm({ services, onBack, onSaved }) {
+function ProfessionalActivationForm({ services, servicesReady, onBack, onSaved }) {
   const [selectedCategory, setSelectedCategory] = useState(null)
   const [selectedServices, setSelectedServices] = useState([])
   const [additionalSelections, setAdditionalSelections] = useState([])
@@ -2791,10 +2791,12 @@ function ProfessionalActivationForm({ services, onBack, onSaved }) {
   useEffect(() => {
     let active = true
     async function loadProfessionalSelections() {
-      if (!services?.length) return
+      if (!servicesReady) return
       setLoading(true)
       setError('')
       try {
+        const availableServices = (services || []).filter(service => service.active && service.dbAvailable)
+        if (!availableServices.length) throw new Error('Não foi possível carregar a lista de profissões. Volte à área do cliente e tente novamente.')
         const { data: sessionData, error: sessionError } = await supabase.auth.getSession()
         if (sessionError) throw sessionError
         const user = sessionData.session?.user
@@ -2811,7 +2813,7 @@ function ProfessionalActivationForm({ services, onBack, onSaved }) {
         if (optionsError) throw optionsError
         const optionIds = (savedOptions || []).map(item => Number(item.service_option_id))
         const mapped = (savedServices || []).map(item => {
-          const category = services.find(service => Number(service.id) === Number(item.category_id))
+          const category = availableServices.find(service => Number(service.id) === Number(item.category_id))
           if (!category) return null
           const categoryOptions = optionIds.filter(id => getRequestServiceOptionIds(category.name, getRequestServiceSelectionLabels(category.name, [id])).includes(id))
           return {
@@ -2831,7 +2833,7 @@ function ProfessionalActivationForm({ services, onBack, onSaved }) {
     }
     loadProfessionalSelections()
     return () => { active = false }
-  }, [services])
+  }, [services, servicesReady])
 
   async function saveSelections(event) {
     event.preventDefault()
@@ -3005,6 +3007,11 @@ function App() {
     if (isAuthCallback) return 'auth-return'
     try {
       const savedPage = sessionStorage.getItem('servico-certo-current-page')
+      // Telas de fluxo não devem ser restauradas isoladamente após recarregar a página.
+      if (savedPage === 'professional-setup' || savedPage === 'auth-return') {
+        sessionStorage.removeItem('servico-certo-current-page')
+        return 'home'
+      }
       return savedPage || 'home'
     } catch {
       return 'home'
@@ -3062,6 +3069,7 @@ function App() {
   const [professionalNeighborhoodId, setProfessionalNeighborhoodId] = useState(null)
   const [professionalNeighborhoodSuggestions, setProfessionalNeighborhoodSuggestions] = useState([])
   const [services, setServices] = useState(defaultServices)
+  const [servicesReady, setServicesReady] = useState(false)
   const [bio, setBio] = useState('')
   const [yearsExperience, setYearsExperience] = useState('')
   const [avatarFile, setAvatarFile] = useState(null)
@@ -3653,13 +3661,18 @@ function App() {
     let active = true
     async function loadServiceCategories() {
       const { data, error } = await supabase.from('service_categories').select('id, name, launch_available, is_active').eq('is_active', true).order('name')
-      if (error) { console.error('Não foi possível carregar as categorias:', error); return }
+      if (error) {
+        console.error('Não foi possível carregar as categorias:', error)
+        if (active) setServicesReady(true)
+        return
+      }
       if (active && data) {
         const normalize = value => (value || '').normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLocaleLowerCase('pt-BR').replace(/[^a-z0-9]/g, '')
         setServices(defaultServices.map(service => {
           const match = data.find(item => normalize(item.name) === normalize(service.name) || (service.id === 2 && normalize(item.name).includes('arcondicionado')))
-          return { ...service, id: match?.id ?? service.id, dbAvailable: Boolean(match), active: true }
+          return { ...service, id: match?.id ?? service.id, dbAvailable: Boolean(match), active: Boolean(match && match.launch_available && match.is_active) }
         }))
+        setServicesReady(true)
       }
     }
     loadServiceCategories()
@@ -4337,7 +4350,7 @@ function App() {
       </header>}
 
       <main>
-        {currentPage === 'auth-return' ? <section role="status" aria-live="polite" style={{minHeight:'75vh',display:'grid',placeContent:'center',textAlign:'center',padding:24,color:'#334155'}}><div style={{width:34,height:34,border:'3px solid #e2e8f0',borderTopColor:'#2563eb',borderRadius:'50%',margin:'0 auto 18px',animation:'sc-auth-spin .8s linear infinite'}}/><h1 style={{fontSize:22,margin:'0 0 8px'}}>Confirmando seu acesso</h1><p style={{margin:0,color:'#64748b'}}>Estamos abrindo seus pedidos com segurança...</p><style>{'@keyframes sc-auth-spin{to{transform:rotate(360deg)}}'}</style></section> : currentPage === 'client-portal' ? <ClientRequestsPortal onNewRequest={() => {setCurrentPage('client-request');window.scrollTo(0,0)}} onEditDetails={() => {setCurrentPage('client-details');window.scrollTo(0,0)}} onSwitchAccount={startProfessionalArea} onSignOut={async () => {await supabase.auth.signOut();setEmail('');setCurrentPage('home');setIsAdmin(false);window.scrollTo(0,0)}}/> : currentPage === 'professional-setup' ? <ProfessionalActivationForm services={services} onBack={() => { setCurrentPage('client-portal'); window.scrollTo(0, 0) }} onSaved={notice => { setProfessionalAreaNotice(notice); setCurrentPage('professional'); window.scrollTo(0, 0) }}/> : currentPage === 'client-request' ? <ClientRequestForm services={services} onBack={() => setCurrentPage('client-portal')} onEditDetails={() => setCurrentPage('client-details')} onDone={() => {setCurrentPage('client-portal');window.scrollTo(0,0)}}/> : currentPage === 'client-details' ? <ClientAccountSettings onBack={() => setCurrentPage(clientDetailsReturnPage)} activateClientRole={clientDetailsReturnPage === 'professional'} onContinue={() => {setCurrentPage('client-request');window.scrollTo(0,0)}}/> : currentPage === 'client-demo' ? <ClientPortalDemo/> : currentPage === 'admin' ? <section className="admin-page" style={{maxWidth:1080,margin:'0 auto',padding:'56px 24px 100px',minHeight:'70vh'}}>
+        {currentPage === 'auth-return' ? <section role="status" aria-live="polite" style={{minHeight:'75vh',display:'grid',placeContent:'center',textAlign:'center',padding:24,color:'#334155'}}><div style={{width:34,height:34,border:'3px solid #e2e8f0',borderTopColor:'#2563eb',borderRadius:'50%',margin:'0 auto 18px',animation:'sc-auth-spin .8s linear infinite'}}/><h1 style={{fontSize:22,margin:'0 0 8px'}}>Confirmando seu acesso</h1><p style={{margin:0,color:'#64748b'}}>Estamos abrindo seus pedidos com segurança...</p><style>{'@keyframes sc-auth-spin{to{transform:rotate(360deg)}}'}</style></section> : currentPage === 'client-portal' ? <ClientRequestsPortal onNewRequest={() => {setCurrentPage('client-request');window.scrollTo(0,0)}} onEditDetails={() => {setCurrentPage('client-details');window.scrollTo(0,0)}} onSwitchAccount={startProfessionalArea} onSignOut={async () => {await supabase.auth.signOut();setEmail('');setCurrentPage('home');setIsAdmin(false);window.scrollTo(0,0)}}/> : currentPage === 'professional-setup' ? <ProfessionalActivationForm services={services} servicesReady={servicesReady} onBack={() => { setCurrentPage('client-portal'); window.scrollTo(0, 0) }} onSaved={notice => { setProfessionalAreaNotice(notice); setCurrentPage('professional'); window.scrollTo(0, 0) }}/> : currentPage === 'client-request' ? <ClientRequestForm services={services} onBack={() => setCurrentPage('client-portal')} onEditDetails={() => setCurrentPage('client-details')} onDone={() => {setCurrentPage('client-portal');window.scrollTo(0,0)}}/> : currentPage === 'client-details' ? <ClientAccountSettings onBack={() => setCurrentPage(clientDetailsReturnPage)} activateClientRole={clientDetailsReturnPage === 'professional'} onContinue={() => {setCurrentPage('client-request');window.scrollTo(0,0)}}/> : currentPage === 'client-demo' ? <ClientPortalDemo/> : currentPage === 'admin' ? <section className="admin-page" style={{maxWidth:1080,margin:'0 auto',padding:'56px 24px 100px',minHeight:'70vh'}}>
           <span className="section-kicker">PAINEL RESTRITO</span>
           <h1 style={{fontSize:'clamp(2rem, 5vw, 3.4rem)',margin:'12px 0'}}>Moderação de solicitações</h1>
           <p style={{color:'#64748b',marginBottom:24}}>Os pedidos ficam privados até sua aprovação. Aqui você controla o que será publicado para os profissionais.</p>
