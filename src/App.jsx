@@ -2875,6 +2875,9 @@ export default function App() {
   const [requestTermsAccepted, setRequestTermsAccepted] = useState(false)
   const [requestPhone, setRequestPhone] = useState('')
   const [requestAddress, setRequestAddress] = useState('')
+  const [requestStreet, setRequestStreet] = useState('')
+  const [requestAddressNumber, setRequestAddressNumber] = useState('')
+  const [requestAddressComplement, setRequestAddressComplement] = useState('')
   const [requestNeighborhoodId, setRequestNeighborhoodId] = useState(null)
   const [requestCep, setRequestCep] = useState('')
   const [requestCepResult, setRequestCepResult] = useState(null)
@@ -3448,13 +3451,24 @@ export default function App() {
       if (!isSaoPauloCapital(city, state)) {
         setRequestCepResult({ city, state, neighborhood: data.bairro || '' , allowed: false })
         setRequestAddress('')
+        setRequestStreet('')
+        setRequestAddressNumber('')
+        setRequestAddressComplement('')
         setRequestNotice('No momento, o Serviço Certo atende exclusivamente a cidade de São Paulo (capital). Em breve poderemos chegar a outras cidades.')
         return
       }
-      const result = { city, state, neighborhood: String(data.bairro || '').trim(), allowed: true }
+      const result = { street: String(data.logradouro || '').trim(), city, state, neighborhood: String(data.bairro || '').trim(), allowed: true }
       setRequestCepResult(result)
+      setRequestStreet(result.street)
       setRequestAddress(result.neighborhood)
+      setRequestAddressNumber('')
+      setRequestAddressComplement('')
     } catch (error) {
+      setRequestCepResult(null)
+      setRequestStreet('')
+      setRequestAddress('')
+      setRequestAddressNumber('')
+      setRequestAddressComplement('')
       setRequestCepError(error.message || 'Não foi possível validar o CEP.')
     } finally {
       setRequestCepLoading(false)
@@ -3509,6 +3523,10 @@ export default function App() {
       setRequestNotice('Informe e valide um CEP da cidade de São Paulo (capital).')
       return
     }
+    if (!requestStreet.trim() || !requestAddress.trim() || !requestAddressNumber.trim()) {
+      setRequestNotice('Confira o endereço localizado pelo CEP e preencha o número do imóvel.')
+      return
+    }
     const phoneDigits = getPhoneDigits(requestPhone)
     if (phoneDigits && (validAreaCodes.length !== 67 || phoneNumberRules.length !== 134)) {
       setRequestNotice('Não foi possível carregar as regras de validação do telefone. Aguarde um instante e tente novamente.')
@@ -3538,6 +3556,10 @@ export default function App() {
       email: requestEmail.trim(),
       phone: phoneDigits ? formatPhone(phoneDigits) : '',
       location: requestAddress.trim(),
+      street: requestStreet.trim(),
+      addressNumber: requestAddressNumber.trim(),
+      addressComplement: requestAddressComplement.trim(),
+      neighborhood: requestAddress.trim(),
       neighborhood_id: requestNeighborhoodId || null,
       postalCode: requestCep.replace(/\D/g, ''),
       city: requestCepResult.city,
@@ -3583,7 +3605,13 @@ export default function App() {
           phone: draft.phone.replace(/\D/g, ''),
           account_type: 'client',
           ...(draft.neighborhood_id ? { neighborhood_id: String(draft.neighborhood_id) } : {}),
-          neighborhood: draft.location,
+          neighborhood: draft.neighborhood || draft.location,
+          postal_code: draft.postalCode,
+          city: draft.city,
+          state: draft.state,
+          street: draft.street,
+          address_number: draft.addressNumber,
+          address_complement: draft.addressComplement || null,
           terms_accepted_at: draft.termsAcceptedAt,
           terms_version: draft.termsVersion,
         },
@@ -4007,10 +4035,18 @@ export default function App() {
                 </div>
                 <div className="request-location-field request-cep-field">
                   <label htmlFor="request-cep">CEP</label>
-                  <input id="request-cep" type="text" name="service-cep" inputMode="numeric" value={requestCep} onChange={e => { const digits = e.target.value.replace(/\D/g, '').slice(0, 8); const value = digits.length > 5 ? digits.slice(0, 5) + '-' + digits.slice(5) : digits; setRequestCep(value); setRequestCepResult(null); setRequestCepError(''); setRequestAddress(''); setRequestNotice('') }} onBlur={() => { if (requestCep.replace(/\D/g, '').length === 8 && !requestCepResult && !requestCepLoading) lookupRequestCep() }} onKeyDown={e => { if (e.key === "Enter") { e.preventDefault(); if (!requestCepResult && !requestCepLoading) lookupRequestCep() } }} placeholder="00000-000" autoComplete="postal-code" maxLength={9} aria-describedby="request-cep-help" required/>
-                  <small id="request-cep-help">Digite os 8 números. O bairro será preenchido automaticamente.</small>
+                  <input id="request-cep" type="text" name="service-cep" inputMode="numeric" value={requestCep} onChange={e => { const digits = e.target.value.replace(/\D/g, '').slice(0, 8); const value = digits.length > 5 ? digits.slice(0, 5) + '-' + digits.slice(5) : digits; setRequestCep(value); setRequestCepResult(null); setRequestCepError(''); setRequestStreet(''); setRequestAddress(''); setRequestAddressNumber(''); setRequestAddressComplement(''); setRequestNotice(''); if (digits.length === 8) lookupRequestCep(value) }} onBlur={() => { if (requestCep.replace(/\D/g, '').length === 8 && !requestCepResult && !requestCepLoading) lookupRequestCep() }} onKeyDown={e => { if (e.key === "Enter") { e.preventDefault(); if (!requestCepResult && !requestCepLoading) lookupRequestCep() } }} placeholder="00000-000" autoComplete="postal-code" maxLength={9} aria-describedby="request-cep-help" required/>
+                  <small id="request-cep-help">Digite os 8 números para localizar seu endereço automaticamente.</small>
+                  {requestCepLoading && <small role="status">Consultando CEP...</small>}
                   {requestCepError && <small className="request-cep-error" role="alert">{requestCepError}</small>}
-                  {requestCepResult && <div className={`request-cep-result ${requestCepResult.allowed ? 'is-allowed' : 'is-blocked'}`} role="status"><strong>{requestCepResult.allowed ? 'Área atendida' : 'Fora da área de atendimento'}</strong><span>{requestCepResult.neighborhood || 'Bairro não informado pela busca'} — {requestCepResult.city}/{requestCepResult.state}</span></div>}
+                  {requestCepResult && requestCepResult.allowed && <>
+                    <div className="request-cep-result is-allowed" role="status"><strong>Endereço localizado</strong><span>{requestStreet || 'Logradouro não informado pelo CEP'}</span><span>{requestCepResult.neighborhood || 'Bairro não informado pela busca'} — {requestCepResult.city}/{requestCepResult.state}</span></div>
+                    <label htmlFor="request-address-number">Número</label>
+                    <input id="request-address-number" type="text" value={requestAddressNumber} onChange={e => setRequestAddressNumber(e.target.value)} placeholder="Número do imóvel" autoComplete="address-line2" required/>
+                    <label htmlFor="request-address-complement">Complemento (opcional)</label>
+                    <input id="request-address-complement" type="text" value={requestAddressComplement} onChange={e => setRequestAddressComplement(e.target.value)} placeholder="Apartamento, bloco, casa..."/>
+                  </>}
+                  {requestCepResult && !requestCepResult.allowed && <div className="request-cep-result is-blocked" role="status"><strong>Fora da área de atendimento</strong><span>{requestCepResult.neighborhood || 'Bairro não informado pela busca'} — {requestCepResult.city}/{requestCepResult.state}</span></div>}
                 </div>
                 <div className="request-email-field"><span>E-mail</span><input type="text" inputMode="text" aria-label="Campo de contato" value={requestEmail} onChange={e => setRequestEmail(e.target.value)} placeholder="Digite seu e-mail" autoComplete="one-time-code" autoCapitalize="none" autoCorrect="on" spellCheck={true} data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other" required/></div>
                 <label className="terms-accept"><input type="checkbox" checked={requestTermsAccepted} onChange={e => setRequestTermsAccepted(e.target.checked)} required/> <span>Ao informar seu e-mail e continuar, confirmo que li e concordo com os <a className="terms-link" href="/termos-de-uso.html" target="_blank" rel="noreferrer">Termos de Uso</a> e a <a className="terms-link" href="/politica-de-privacidade.html" target="_blank" rel="noreferrer">Política de Privacidade</a>.</span></label>
