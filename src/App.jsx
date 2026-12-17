@@ -2627,7 +2627,6 @@ function ClientRequestsPortal({ onNewRequest, onEditDetails, onSwitchAccount, on
                   <button type="button" className="auth-cancel" onClick={() => setEditingRequestId(null)} disabled={requestActionBusy}>Cancelar</button>
                 </div>
               </div> : <>
-                <h2 style={{fontSize:20,margin:'8px 0'}}>{request.category_name || (request.title || 'Solicitação').replace(/^\s*\(?\s*#{1,6}\s*/, '').replace(/\s*[—-]\s*.+?\)?\s*$/, '').replace(/[()]/g, '').trim()}</h2>
                 {request.description && !/^\s*\(?\s*#{1,6}\s*.+?\s*[—-]\s*.+?\s*\)?\s*$/u.test(request.description.trim()) && <p style={{color:'#475569',margin:'8px 0 14px'}}>{request.description}</p>}
               </>}
               {['pending_review','needs_changes','open'].includes(request.status) && editingRequestId !== request.id && <div style={{display:'flex',justifyContent:'flex-end',gap:8,flexWrap:'wrap',margin:'10px 0'}}>
