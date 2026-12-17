@@ -2108,7 +2108,7 @@ async function deletePendingRequestPhotos(key) {
 
 
 
-function ClientAccountSettings({ onBack }) {
+function ClientAccountSettings({ onBack, onContinue, activateClientRole = false }) {
   const [details, setDetails] = useState(null);
   const [fullName, setFullName] = useState('');
   const [phone, setPhone] = useState('');
@@ -2125,6 +2125,7 @@ function ClientAccountSettings({ onBack }) {
   const [notice, setNotice] = useState('');
   const [cepError, setCepError] = useState('');
   const [cepVerified, setCepVerified] = useState(false);
+  const [savedSuccessfully, setSavedSuccessfully] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -2201,6 +2202,10 @@ function ClientAccountSettings({ onBack }) {
         p_neighborhood: neighborhood.trim() || null,
       });
       if (error) throw error;
+      if (activateClientRole) {
+        const { error: roleError } = await supabase.from('profiles').update({ account_type: 'both' }).eq('id', sessionData.session.user.id);
+        if (roleError) throw new Error('Seus dados foram salvos, mas não foi possível ativar a área do cliente: ' + roleError.message);
+      }
       let emailNotice = '';
       if (email.trim().toLowerCase() !== (sessionData.session.user.email || details?.email || '').toLowerCase()) {
         const { error: emailError } = await supabase.auth.updateUser({ email: email.trim() });
@@ -2208,6 +2213,7 @@ function ClientAccountSettings({ onBack }) {
         emailNotice = ' Enviamos uma confirmação para o novo e-mail. Ele só será alterado após a confirmação.';
       }
       setDetails(current => ({ ...current, full_name: fullName.trim(), phone: phone.trim(), postal_code: postalCode.replace(/\D/g, ''), city, state, street: street.trim(), address_number: addressNumber.trim(), address_complement: addressComplement.trim(), neighborhood: neighborhood.trim() }));
+      setSavedSuccessfully(true);
       setNotice('Seus dados foram atualizados.' + emailNotice);
     } catch (error) {
       setNotice(error.message || 'Não foi possível salvar seus dados.');
@@ -2240,6 +2246,7 @@ function ClientAccountSettings({ onBack }) {
       <label>Bairro<input value={neighborhood} onChange={e=>setNeighborhood(e.target.value)}/></label>
       {notice && <div className="request-notice" role="status">{notice}</div>}
       <button className="request-submit" type="submit" disabled={saving}>{saving?'Salvando...':'Salvar meus dados'}</button>
+      {savedSuccessfully && onContinue && <button type="button" className="access-primary" style={{width:'100%',marginTop:10}} onClick={onContinue}>Continuar para escolher um serviço</button>}
     </form>}
   </section>;
 }
@@ -2591,7 +2598,7 @@ function ClientRequestsPortal({ onNewRequest, onEditDetails, onSwitchAccount, on
         <div style={{display:'flex',gap:10,flexWrap:'wrap'}}>
           <button className="access-primary" onClick={onNewRequest}>Solicitar serviço</button>
           <button className="auth-cancel" onClick={onEditDetails}>Meus dados</button>
-          <button className="auth-cancel" onClick={onSwitchAccount}>Trocar de conta</button>
+          <button className="auth-cancel" onClick={onSwitchAccount}>Área profissional</button>
           <button className="auth-cancel" onClick={onSignOut}>Sair</button>
         </div>
       </div>
@@ -2817,6 +2824,8 @@ export default function App() {
     }
   }, [currentPage])
   const [isAdmin, setIsAdmin] = useState(false)
+  const [professionalAreaNotice, setProfessionalAreaNotice] = useState('')
+  const [clientDetailsReturnPage, setClientDetailsReturnPage] = useState('client-portal')
   const [adminRequests, setAdminRequests] = useState([])
   const [selectedAdminRequestIds, setSelectedAdminRequestIds] = useState([])
   const [adminRequestView, setAdminRequestView] = useState('active')
@@ -3307,6 +3316,139 @@ export default function App() {
     setAuthMode(mode)
     setMessage('')
     setMessageType('')
+  }
+
+  async function persistProfessionalUpgrade(user, metadata) {
+    if (!user?.id) throw new Error('Sua sessão expirou. Entre novamente para continuar.');
+    const { data: currentProfile, error: profileReadError } = await supabase.from('profiles').select('account_type').eq('id', user.id).maybeSingle();
+    if (profileReadError) throw profileReadError;
+    if (!currentProfile) throw new Error('Não encontramos seu perfil principal. Entre novamente e tente outra vez.');
+
+    const privateData = {
+      user_id: user.id,
+      cpf: String(metadata.cpf || '').replace(/\\D/g, ''),
+      birth_date: metadata.birth_date,
+      street: metadata.street,
+      street_number: metadata.address_number,
+      address_complement: metadata.address_complement || null,
+      postal_code: String(metadata.postal_code || '').replace(/\\D/g, ''),
+      city: metadata.city || 'São Paulo',
+      state: metadata.state || 'SP',
+    };
+    const { data: existingPrivate, error: privateReadError } = await supabase.from('professional_private_profiles').select('user_id').eq('user_id', user.id).maybeSingle();
+    if (privateReadError) throw privateReadError;
+    const privateWrite = existingPrivate
+      ? await supabase.from('professional_private_profiles').update(privateData).eq('user_id', user.id)
+      : await supabase.from('professional_private_profiles').insert(privateData);
+    if (privateWrite.error) throw privateWrite.error;
+
+    const { error: roleError } = await supabase.from('profiles').update({ account_type: 'both' }).eq('id', user.id);
+    if (roleError) throw roleError;
+
+    const selections = Array.isArray(metadata.professional_services) ? metadata.professional_services : [];
+    for (const selection of selections) {
+      const categoryId = Number(selection?.category_id || 0);
+      const optionIds = [...new Set((selection?.service_option_ids || []).map(Number).filter(Number.isFinite))];
+      if (!categoryId || !optionIds.length) continue;
+      const { error: serviceError } = await supabase.from('professional_services').upsert({
+        professional_id: user.id,
+        category_id: categoryId,
+        description: String(metadata.bio || '').trim() || null,
+        years_experience: Number(metadata.years_experience || 0),
+        is_active: false,
+      }, { onConflict: 'professional_id,category_id', ignoreDuplicates: true });
+      if (serviceError) throw serviceError;
+      const { data: existingOptions, error: optionsReadError } = await supabase.from('professional_service_options')
+        .select('service_option_id').eq('professional_id', user.id).in('service_option_id', optionIds);
+      if (optionsReadError) throw optionsReadError;
+      const existingIds = new Set((existingOptions || []).map(item => Number(item.service_option_id)));
+      const missingIds = optionIds.filter(id => !existingIds.has(id));
+      if (missingIds.length) {
+        const { error: optionsError } = await supabase.from('professional_service_options').insert(
+          missingIds.map(service_option_id => ({ professional_id: user.id, service_option_id }))
+        );
+        if (optionsError) throw optionsError;
+      }
+    }
+  }
+
+  async function startProfessionalArea() {
+    setProfessionalAreaNotice('');
+    try {
+      const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+      if (sessionError) throw sessionError;
+      const user = sessionData.session?.user;
+      if (!user?.id) throw new Error('Sua sessão expirou. Entre novamente para acessar esta área.');
+      const { data: profile, error: profileError } = await supabase.from('profiles').select('account_type').eq('id', user.id).maybeSingle();
+      if (profileError) throw profileError;
+      if (['professional', 'both'].includes(profile?.account_type)) {
+        setProfessionalAreaNotice('Seu perfil profissional já está cadastrado. O painel de oportunidades para profissionais ainda está em implantação.');
+        setCurrentPage('professional');
+        window.scrollTo(0, 0);
+        return;
+      }
+      const { data: detailsData, error: detailsError } = await supabase.rpc('client_get_own_details');
+      if (detailsError) throw detailsError;
+      const details = Array.isArray(detailsData) ? detailsData[0] : detailsData;
+      setFullName(details?.full_name || '');
+      setPhone(details?.phone || '');
+      setEmail(user.email || '');
+      setPostalCode(details?.postal_code || '');
+      setStreet(details?.street || '');
+      setAddressNumber(details?.address_number || '');
+      setAddressComplement(details?.address_complement || '');
+      setNeighborhood(details?.neighborhood || '');
+      setProfessionalCepVerified(Boolean(details?.postal_code && details?.street && details?.address_number));
+      const matchingNeighborhood = neighborhoods.find(item => (item.name || '').toLocaleLowerCase('pt-BR') === (details?.neighborhood || '').toLocaleLowerCase('pt-BR'));
+      setProfessionalNeighborhoodId(matchingNeighborhood?.id || null);
+      setProfessionalNeighborhoodSuggestions([]);
+      setBirthDate('');
+      setCpf('');
+      setSelectedCategory(null);
+      setProfessionalSelectedServices([]);
+      setAdditionalProfessionalSelections([]);
+      setYearsExperience('');
+      setBio('');
+      setTermsAccepted(false);
+      setAccount('professional');
+      setCurrentPage('home');
+      openAuth('signup', 'professional', null);
+      window.scrollTo(0, 0);
+    } catch (error) {
+      setProfessionalAreaNotice(error.message || 'Não foi possível abrir o cadastro profissional.');
+      setCurrentPage('professional');
+    }
+  }
+
+  async function startClientAreaFromProfessional() {
+    setProfessionalAreaNotice('');
+    try {
+      const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+      if (sessionError) throw sessionError;
+      const user = sessionData.session?.user;
+      if (!user?.id) {
+        setProfessionalAreaNotice('Entre na sua conta para acessar a área do cliente.');
+        setCurrentPage('home');
+        openAuth('login', 'client', null);
+        return;
+      }
+      const { data: detailsData, error: detailsError } = await supabase.rpc('client_get_own_details');
+      if (detailsError) throw detailsError;
+      const details = Array.isArray(detailsData) ? detailsData[0] : detailsData;
+      const hasClientDetails = Boolean(details?.full_name && details?.phone && details?.postal_code && details?.street && details?.address_number);
+      if (hasClientDetails) {
+        const { error: roleError } = await supabase.from('profiles').update({ account_type: 'both' }).eq('id', user.id);
+        if (roleError) throw roleError;
+        setCurrentPage('client-request');
+      } else {
+        setClientDetailsReturnPage('professional');
+        setCurrentPage('client-details');
+      }
+      window.scrollTo(0, 0);
+    } catch (error) {
+      setProfessionalAreaNotice(error.message || 'Não foi possível abrir a área do cliente.');
+      setCurrentPage('professional');
+    }
   }
 
   function openServiceRequest(category = '', preserveSelections = false, selectionConfirmed = false) {
@@ -3854,6 +3996,18 @@ export default function App() {
           professional_services: allProfessionalSelections,
         } : {}),
       }
+      const { data: activeSession, error: activeSessionError } = await supabase.auth.getSession();
+      if (activeSessionError) throw activeSessionError;
+      const activeUser = activeSession.session?.user;
+      if (account !== 'client' && activeUser?.id && activeUser.email?.toLowerCase() === email.trim().toLowerCase()) {
+        await persistProfessionalUpgrade(activeUser, metadata);
+        setAuthMode(null);
+        setPendingVerification(false);
+        setProfessionalAreaNotice('Cadastro profissional recebido. Suas profissões e serviços foram registrados na mesma conta; o perfil ficará sujeito à ativação pela plataforma.');
+        setCurrentPage('professional');
+        window.scrollTo(0, 0);
+        return;
+      }
       const { error } = await supabase.auth.signInWithOtp({
         email: email.trim(),
         options: {
@@ -3998,7 +4152,7 @@ export default function App() {
       </header>}
 
       <main>
-        {currentPage === 'auth-return' ? <section role="status" aria-live="polite" style={{minHeight:'75vh',display:'grid',placeContent:'center',textAlign:'center',padding:24,color:'#334155'}}><div style={{width:34,height:34,border:'3px solid #e2e8f0',borderTopColor:'#2563eb',borderRadius:'50%',margin:'0 auto 18px',animation:'sc-auth-spin .8s linear infinite'}}/><h1 style={{fontSize:22,margin:'0 0 8px'}}>Confirmando seu acesso</h1><p style={{margin:0,color:'#64748b'}}>Estamos abrindo seus pedidos com segurança...</p><style>{'@keyframes sc-auth-spin{to{transform:rotate(360deg)}}'}</style></section> : currentPage === 'client-portal' ? <ClientRequestsPortal onNewRequest={() => {setCurrentPage('client-request');window.scrollTo(0,0)}} onEditDetails={() => {setCurrentPage('client-details');window.scrollTo(0,0)}} onSwitchAccount={async () => {await supabase.auth.signOut();setEmail('');setIsAdmin(false);setCurrentPage('home');openAuth('login','client',null);window.scrollTo(0,0)}} onSignOut={async () => {await supabase.auth.signOut();setEmail('');setCurrentPage('home');setIsAdmin(false);window.scrollTo(0,0)}}/> : currentPage === 'client-request' ? <ClientRequestForm services={services} onBack={() => setCurrentPage('client-portal')} onEditDetails={() => setCurrentPage('client-details')} onDone={() => {setCurrentPage('client-portal');window.scrollTo(0,0)}}/> : currentPage === 'client-details' ? <ClientAccountSettings onBack={() => setCurrentPage('client-portal')}/> : currentPage === 'client-demo' ? <ClientPortalDemo/> : currentPage === 'admin' ? <section className="admin-page" style={{maxWidth:1080,margin:'0 auto',padding:'56px 24px 100px',minHeight:'70vh'}}>
+        {currentPage === 'auth-return' ? <section role="status" aria-live="polite" style={{minHeight:'75vh',display:'grid',placeContent:'center',textAlign:'center',padding:24,color:'#334155'}}><div style={{width:34,height:34,border:'3px solid #e2e8f0',borderTopColor:'#2563eb',borderRadius:'50%',margin:'0 auto 18px',animation:'sc-auth-spin .8s linear infinite'}}/><h1 style={{fontSize:22,margin:'0 0 8px'}}>Confirmando seu acesso</h1><p style={{margin:0,color:'#64748b'}}>Estamos abrindo seus pedidos com segurança...</p><style>{'@keyframes sc-auth-spin{to{transform:rotate(360deg)}}'}</style></section> : currentPage === 'client-portal' ? <ClientRequestsPortal onNewRequest={() => {setCurrentPage('client-request');window.scrollTo(0,0)}} onEditDetails={() => {setCurrentPage('client-details');window.scrollTo(0,0)}} onSwitchAccount={startProfessionalArea} onSignOut={async () => {await supabase.auth.signOut();setEmail('');setCurrentPage('home');setIsAdmin(false);window.scrollTo(0,0)}}/> : currentPage === 'client-request' ? <ClientRequestForm services={services} onBack={() => setCurrentPage('client-portal')} onEditDetails={() => setCurrentPage('client-details')} onDone={() => {setCurrentPage('client-portal');window.scrollTo(0,0)}}/> : currentPage === 'client-details' ? <ClientAccountSettings onBack={() => setCurrentPage(clientDetailsReturnPage)} activateClientRole={clientDetailsReturnPage === 'professional'} onContinue={() => {setCurrentPage('client-request');window.scrollTo(0,0)}}/> : currentPage === 'client-demo' ? <ClientPortalDemo/> : currentPage === 'admin' ? <section className="admin-page" style={{maxWidth:1080,margin:'0 auto',padding:'56px 24px 100px',minHeight:'70vh'}}>
           <span className="section-kicker">PAINEL RESTRITO</span>
           <h1 style={{fontSize:'clamp(2rem, 5vw, 3.4rem)',margin:'12px 0'}}>Moderação de solicitações</h1>
           <p style={{color:'#64748b',marginBottom:24}}>Os pedidos ficam privados até sua aprovação. Aqui você controla o que será publicado para os profissionais.</p>
@@ -4267,7 +4421,7 @@ export default function App() {
           </div>
         </section>
         </> : <section className="professional-page">
-          <div className="pro-page-hero"><div className="pro-headline-equal"><h1>Cansado de pagar caro</h1><h1>por clientes?</h1></div><p><strong>Também somos profissionais.</strong> Sabemos dos desafios de quem trabalha por conta própria.</p><p>Preços justos. Oportunidades reais.</p><button onClick={() => {setCurrentPage('home');openAuth('signup','professional',null)}}>Quero me cadastrar <Icon name="arrow" size={18}/></button><small>Desbloqueios grátis durante os testes. Cresça com a gente!</small></div>
+          <div className="pro-page-hero">{professionalAreaNotice && <div className="auth-message success" role="status" style={{maxWidth:720,margin:'0 auto 20px'}}>{professionalAreaNotice}</div>}<button type="button" className="auth-cancel" onClick={startClientAreaFromProfessional} style={{marginBottom:18}}>Área do cliente</button><div className="pro-headline-equal"><h1>Cansado de pagar caro</h1><h1>por clientes?</h1></div><p><strong>Também somos profissionais.</strong> Sabemos dos desafios de quem trabalha por conta própria.</p><p>Preços justos. Oportunidades reais.</p><button onClick={() => {setCurrentPage('home');openAuth('signup','professional',null)}}>Quero me cadastrar <Icon name="arrow" size={18}/></button><small>Desbloqueios grátis durante os testes. Cresça com a gente!</small></div>
           <div className="pro-benefits"><article><span>01</span><h3>Oportunidades compatíveis</h3><p>Receba pedidos relacionados à sua especialidade e região.</p></article><article><span>02</span><h3>Pedidos moderados</h3><p>A equipe analisa as solicitações antes da distribuição.</p></article><article><span>03</span><h3>Contato direto</h3><p>Desbloqueie o contato e negocie diretamente com o cliente por WhatsApp ou telefone.</p></article></div>
           <div className="pro-page-bottom"><h2>Encontre oportunidades.<br/><em>Organize seus atendimentos.</em></h2><button onClick={() => {setCurrentPage('home');window.scrollTo(0,0);openAuth('signup','professional',null)}}>Sou profissional — fazer cadastro <Icon name="arrow" size={18}/></button></div>
         </section>}
