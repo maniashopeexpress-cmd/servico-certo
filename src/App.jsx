@@ -2603,7 +2603,7 @@ function ClientRequestsPortal({ onNewRequest, onEditDetails, onSwitchAccount, on
           <span className="portal-area-copy"><strong>Área profissional</strong><small>{activeArea === "professional" ? "Você está aqui" : "Acessar"}</small></span>
         </button>
       </div>
-      {activeArea === "professional" && <div className="auth-message portal-area-prompt" role="status"><strong>Área profissional</strong><p>Cadastre ou edite suas profissões e os serviços que você realiza.</p><button className="access-primary" onClick={onSwitchAccount}>Continuar</button></div>}
+      {activeArea === "professional" && <div className="auth-message portal-area-prompt" role="status"><strong>Você também trabalha como profissional?</strong><p>Cadastre aqui suas profissões e os serviços que você realiza.</p><button className="access-primary" onClick={onSwitchAccount}>Cadastrar minhas profissões</button></div>}
       <div className="client-portal-heading">
         <div><span className="section-kicker">PORTAL DO CLIENTE</span><h1>Meus pedidos</h1><p>Acompanhe suas solicitações e o andamento de cada uma.</p></div>
         <div className="client-portal-actions">
@@ -2994,37 +2994,8 @@ function App() {
   const [additionalCategoryMenuOpen, setAdditionalCategoryMenuOpen] = useState(false)
   const [categoryMenuOpen, setCategoryMenuOpen] = useState(false)
   const [experienceMenuOpen, setExperienceMenuOpen] = useState(false)
-  const [currentPage, setCurrentPage] = useState(() => {
-    // Evita mostrar a home enquanto o Supabase processa o retorno do link de e-mail.
-    const query = new URLSearchParams(window.location.search)
-    const hash = new URLSearchParams(window.location.hash.replace(/^#/, ''))
-    const isAuthCallback =
-      query.has('code') ||
-      query.has('token_hash') ||
-      hash.has('access_token') ||
-      hash.has('refresh_token') ||
-      ['signup', 'magiclink', 'recovery'].includes(hash.get('type'))
-    if (isAuthCallback) return 'auth-return'
-    try {
-      const savedPage = sessionStorage.getItem('servico-certo-current-page')
-      // Telas de fluxo não devem ser restauradas isoladamente após recarregar a página.
-      if (savedPage === 'professional-setup' || savedPage === 'auth-return') {
-        sessionStorage.removeItem('servico-certo-current-page')
-        return 'home'
-      }
-      return savedPage || 'home'
-    } catch {
-      return 'home'
-    }
-  })
-
-  useEffect(() => {
-    try {
-      sessionStorage.setItem('servico-certo-current-page', currentPage)
-    } catch (error) {
-      console.warn('Não foi possível preservar a tela atual nesta sessão:', error)
-    }
-  }, [currentPage])
+  // Cada abertura do site começa na home. As telas internas são acessadas pela navegação.
+  const [currentPage, setCurrentPage] = useState('home')
   const [isAdmin, setIsAdmin] = useState(false)
   const [isAuthenticated, setIsAuthenticated] = useState(false)
   const [authSessionReady, setAuthSessionReady] = useState(false)
