@@ -2786,6 +2786,8 @@ export default function App() {
     }
   }, [])
   const [selectedCategory, setSelectedCategory] = useState(null)
+  const [additionalProfessionalSelections, setAdditionalProfessionalSelections] = useState([])
+  const [additionalCategoryMenuOpen, setAdditionalCategoryMenuOpen] = useState(false)
   const [categoryMenuOpen, setCategoryMenuOpen] = useState(false)
   const [experienceMenuOpen, setExperienceMenuOpen] = useState(false)
   const [currentPage, setCurrentPage] = useState(() => {
@@ -3113,6 +3115,7 @@ export default function App() {
             if (privateInsertError) throw privateInsertError
           }
         }
+        await persistProfessionalSignupServices(user)
 
         // O tipo da conta já vem no metadata da sessão. Usamos esse dado primeiro
         // para evitar bloquear o retorno quando o SELECT de profiles estiver sem GRANT.
@@ -3429,6 +3432,9 @@ export default function App() {
     if (professionalSignupStep === 1 && !fullName.trim()) return showMessage('Informe seu nome.')
     if (professionalSignupStep === 2 && (!email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()))) return showMessage('Informe um e-mail válido.')
     if (professionalSignupStep === 3 && !selectedCategory) return showMessage('Escolha sua profissão ou especialidade.')
+    if (professionalSignupStep === 3 && selectedCategory && !getRequestServiceOptionIds(selectedCategory.name, professionalSelectedServices).length) return showMessage('Selecione ao menos um serviço para ' + selectedCategory.name + '.')
+    const invalidAdditionalSelection = additionalProfessionalSelections.find(item => !getRequestServiceOptionIds(item.category.name, item.selectedServices).length)
+    if (professionalSignupStep === 3 && invalidAdditionalSelection) return showMessage('Selecione ao menos um serviço para ' + invalidAdditionalSelection.category.name + ' ou remova essa profissão.')
     if (professionalSignupStep === 3 && !yearsExperience) return showMessage('Informe seu tempo de experiência.')
     if (professionalSignupStep === 4) {
       const born = birthDate ? new Date(birthDate + 'T00:00:00') : null
@@ -3752,6 +3758,51 @@ export default function App() {
     }
   }
 
+  async function persistProfessionalSignupServices(user) {
+    const meta = user?.user_metadata || {}
+    if (!user?.id || !['professional', 'both'].includes(meta.account_type)) return
+    const selections = Array.isArray(meta.professional_services) ? meta.professional_services : []
+    const primaryCategoryId = Number(meta.service_category_id || 0)
+    for (const selection of selections) {
+      const categoryId = Number(selection?.category_id || 0)
+      const optionIds = [...new Set((selection?.service_option_ids || []).map(Number).filter(Number.isFinite))]
+      if (!categoryId || !optionIds.length) continue
+      // A primeira profissão e seus serviços já são criados pelo trigger handle_new_user.
+      if (categoryId === primaryCategoryId) continue
+      const { data: existingService, error: serviceReadError } = await supabase
+        .from('professional_services')
+        .select('id')
+        .eq('professional_id', user.id)
+        .eq('category_id', categoryId)
+        .maybeSingle()
+      if (serviceReadError) throw serviceReadError
+      if (!existingService) {
+        const { error: serviceInsertError } = await supabase.from('professional_services').insert({
+          professional_id: user.id,
+          category_id: categoryId,
+          description: String(meta.bio || '').trim() || null,
+          years_experience: Number(meta.years_experience || 0),
+          is_active: false,
+        })
+        if (serviceInsertError) throw serviceInsertError
+      }
+      const { data: existingOptions, error: optionsReadError } = await supabase
+        .from('professional_service_options')
+        .select('service_option_id')
+        .eq('professional_id', user.id)
+        .in('service_option_id', optionIds)
+      if (optionsReadError) throw optionsReadError
+      const existingIds = new Set((existingOptions || []).map(item => Number(item.service_option_id)))
+      const missingIds = optionIds.filter(id => !existingIds.has(id))
+      if (missingIds.length) {
+        const { error: optionsInsertError } = await supabase.from('professional_service_options').insert(
+          missingIds.map(service_option_id => ({ professional_id: user.id, service_option_id }))
+        )
+        if (optionsInsertError) throw optionsInsertError
+      }
+    }
+  }
+
   async function handleSignup(event) {
     event.preventDefault()
     setMessage('')
@@ -3779,7 +3830,8 @@ export default function App() {
     if (!email.trim()) return showMessage('Informe seu e-mail.')
     if (account !== 'client' && !selectedCategory) return showMessage('Escolha uma categoria profissional.')
     const professionalServiceOptionIds = account !== 'client' && selectedCategory ? getRequestServiceOptionIds(selectedCategory.name, professionalSelectedServices) : []
-    if (account !== 'client' && !professionalServiceOptionIds.length) return showMessage('Selecione ao menos um serviço que você realiza.')
+    const allProfessionalSelections = account !== 'client' && selectedCategory ? [{ category_id: Number(selectedCategory.id), service_option_ids: professionalServiceOptionIds }, ...additionalProfessionalSelections.map(item => ({ category_id: Number(item.category.id), service_option_ids: getRequestServiceOptionIds(item.category.name, item.selectedServices) }))] : []
+    if (account !== 'client' && (!professionalServiceOptionIds.length || allProfessionalSelections.some(item => !item.category_id || !item.service_option_ids.length))) return showMessage('Selecione ao menos um serviço em cada profissão cadastrada.')
 
     setLoading(true)
     try {
@@ -3806,6 +3858,7 @@ export default function App() {
           birth_date: birthDate,
           ...(selectedCategory ? { service_category_id: String(selectedCategory.id) } : {}),
           service_option_ids: professionalServiceOptionIds,
+          professional_services: allProfessionalSelections,
         } : {}),
       }
       const { error } = await supabase.auth.signInWithOtp({
@@ -3861,6 +3914,7 @@ export default function App() {
         })
         if (profileSaveError) throw new Error('Seu e-mail foi confirmado, mas não conseguimos salvar o endereço do cadastro: ' + profileSaveError.message)
       }
+      if (completedSignup && ['professional', 'both'].includes(data.user.user_metadata?.account_type)) await persistProfessionalSignupServices(data.user)
       setPendingVerification(false)
       setOtp('')
       const { data: adminAccess, error: adminCheckError } = await supabase.rpc('is_current_user_admin')
@@ -4164,7 +4218,17 @@ export default function App() {
                   {professionalSignupStep === 3 && <>
                     <div className="form-select-field" style={{display:'grid',gap:7,position:'relative',minWidth:0}}><span className="form-field-label">Profissão / especialidade</span><button type="button" className="form-select-trigger" style={{width:'100%',display:'flex',justifyContent:'space-between',alignItems:'center',padding:'12px 14px',border:'1px solid #d8dce2',borderRadius:10,background:'#fff',color:'#20242a',textAlign:'left',font:'inherit'}} aria-expanded={categoryMenuOpen} onClick={() => {setCategoryMenuOpen(v => !v);setExperienceMenuOpen(false)}}>{selectedCategory?.name || 'Selecione sua especialidade'} <span aria-hidden="true">⌄</span></button>{categoryMenuOpen && <div className="form-select-options" style={{display:'grid',gap:2,maxHeight:220,overflowY:'auto',padding:6,border:'1px solid #d8dce2',borderRadius:10,background:'#fff',boxShadow:'0 8px 24px rgba(0,0,0,.10)',zIndex:5}} role="listbox" aria-label="Especialidades">{services.filter(s => s.active && s.dbAvailable).map(s => <button type="button" style={{padding:'10px 12px',border:0,borderRadius:7,background:'#fff',color:'#20242a',textAlign:'left',font:'inherit'}} role="option" aria-selected={selectedCategory?.id === s.id} key={s.id} onClick={() => {setSelectedCategory(s);setCategoryMenuOpen(false)}}>{s.name}</button>)}</div>}</div>
                     <div className="form-select-field" style={{display:'grid',gap:7,position:'relative',minWidth:0}}><span className="form-field-label">Tempo de experiência</span><button type="button" className="form-select-trigger" style={{width:'100%',display:'flex',justifyContent:'space-between',alignItems:'center',padding:'12px 14px',border:'1px solid #d8dce2',borderRadius:10,background:'#fff',color:'#20242a',textAlign:'left',font:'inherit'}} aria-expanded={experienceMenuOpen} onClick={() => {setExperienceMenuOpen(v => !v);setCategoryMenuOpen(false)}}>{({'0':'Menos de 1 ano','1':'1 a 2 anos','3':'3 a 5 anos','6':'6 a 10 anos','11':'Mais de 10 anos'})[yearsExperience] || 'Selecione'} <span aria-hidden="true">⌄</span></button>{experienceMenuOpen && <div className="form-select-options" style={{display:'grid',gap:2,maxHeight:220,overflowY:'auto',padding:6,border:'1px solid #d8dce2',borderRadius:10,background:'#fff',boxShadow:'0 8px 24px rgba(0,0,0,.10)',zIndex:5}} role="listbox" aria-label="Tempo de experiência">{[['0','Menos de 1 ano'],['1','1 a 2 anos'],['3','3 a 5 anos'],['6','6 a 10 anos'],['11','Mais de 10 anos']].map(([value,label]) => <button type="button" style={{padding:'10px 12px',border:0,borderRadius:7,background:'#fff',color:'#20242a',textAlign:'left',font:'inherit'}} role="option" aria-selected={yearsExperience === value} key={value} onClick={() => {setYearsExperience(value);setExperienceMenuOpen(false)}}>{label}</button>)}</div>}</div>
-                    {selectedCategory && <div className="professional-service-selection"><div className="form-subtitle">Serviços que você realiza</div><p className="form-help">Marque somente os serviços que você realmente atende. Você poderá selecionar mais de uma opção.</p><ServiceOptionsPicker category={selectedCategory.name} value={professionalSelectedServices} onChange={setProfessionalSelectedServices} idPrefix="professional-service"/></div>}
+                    {selectedCategory && <div className="professional-service-selection"><div className="form-subtitle">Serviços que você realiza em {selectedCategory.name}</div><p className="form-help">Marque os serviços que você realmente atende nesta profissão.</p><ServiceOptionsPicker category={selectedCategory.name} value={professionalSelectedServices} onChange={setProfessionalSelectedServices} idPrefix="professional-service"/></div>}
+                    {additionalProfessionalSelections.map((selection,index) => <div key={selection.category.id} className="professional-service-selection" style={{marginTop:16,padding:14,border:'1px solid #dbe4ea',borderRadius:12,background:'#fbfdff'}}>
+                      <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:10,marginBottom:10}}><strong>{selection.category.name}</strong><button type="button" className="auth-cancel" onClick={() => setAdditionalProfessionalSelections(current => current.filter((_,i) => i !== index))} aria-label={'Remover '+selection.category.name} style={{color:'#b91c1c'}}>Remover ×</button></div>
+                      <div className="form-subtitle">Serviços que você realiza</div><p className="form-help">Selecione os serviços desta profissão.</p>
+                      <ServiceOptionsPicker category={selection.category.name} value={selection.selectedServices} onChange={next => setAdditionalProfessionalSelections(current => current.map((item,i) => i === index ? {...item,selectedServices:next} : item))} idPrefix={'professional-service-extra-'+selection.category.id}/>
+                    </div>)}
+                    <div style={{display:'grid',gap:8,marginTop:12}}>
+                      <button type="button" className="auth-cancel" style={{width:'100%',border:'1px dashed #25845a',color:'#176b48',padding:12,borderRadius:10}} onClick={() => {setAdditionalCategoryMenuOpen(value => !value);setCategoryMenuOpen(false);setExperienceMenuOpen(false)}}>＋ Adicionar outra profissão ou conhecimento</button>
+                      {additionalCategoryMenuOpen && <div className="form-select-options" style={{display:'grid',gap:2,maxHeight:220,overflowY:'auto',padding:6,border:'1px solid #d8dce2',borderRadius:10,background:'#fff',boxShadow:'0 8px 24px rgba(0,0,0,.10)'}} role="listbox" aria-label="Adicionar profissão">{services.filter(s => s.active && s.dbAvailable && s.id !== selectedCategory?.id && !additionalProfessionalSelections.some(item => item.category.id === s.id)).map(s => <button type="button" key={s.id} style={{padding:'10px 12px',border:0,borderRadius:7,background:'#fff',color:'#20242a',textAlign:'left',font:'inherit'}} onClick={() => {setAdditionalProfessionalSelections(current => [...current,{category:s,selectedServices:[]}]);setAdditionalCategoryMenuOpen(false)}}>{s.name}</button>)}</div>}
+                      <small style={{color:'#64748b'}}>Você pode cadastrar uma profissão ou várias. Selecione pelo menos uma para continuar.</small>
+                    </div>
                     <label>Fale um pouco sobre seu trabalho<textarea value={bio} onChange={e => setBio(e.target.value)} placeholder="Conte sua experiência, especialidades e como trabalha..." rows="4" maxLength="700"/></label>
                   </>}
                   {professionalSignupStep === 4 && <><label>Data de nascimento<input type="date" value={birthDate} onChange={e => setBirthDate(e.target.value)} max={new Date().toISOString().slice(0,10)} required/></label><label>CPF<input inputMode="numeric" value={cpf} onChange={e => setCpf(e.target.value.replace(/\D/g,'').slice(0,11).replace(/(\d{3})(\d)/,'$1.$2').replace(/(\d{3})\.(\d{3})(\d)/,'$1.$2.$3').replace(/(\d{3})\.(\d{3})\.(\d{3})(\d{1,2})$/,'$1.$2.$3-$4'))} placeholder="000.000.000-00" maxLength={14} required/></label></>}
