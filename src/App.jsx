@@ -2267,7 +2267,6 @@ function ClientRequestForm({ services, onBack, onEditDetails, onDone }) {
   }, []);
 
   const availableServices = (services || []).filter(item => item.active && item.dbAvailable);
-  const profileComplete = Boolean(details?.full_name && details?.email && details?.phone && details?.postal_code && details?.street && details?.address_number);
 
   function selectCategory(value) {
     const selected = availableServices.find(item => String(item.id) === String(value));
@@ -2293,7 +2292,6 @@ function ClientRequestForm({ services, onBack, onEditDetails, onDone }) {
   async function submit(event) {
     event.preventDefault();
     setNotice('');
-    if (!profileComplete) { setNotice('Para enviar o pedido, precisamos do seu telefone e endereço completo. Atualize essas informações em “Meus dados”.'); return; }
     if (!categoryId || !category) { setNotice('Selecione a profissão ou especialidade.'); return; }
     const optionIds = getRequestServiceOptionIds(category, selectedServices);
     if (!optionIds.length) { setNotice('Selecione ao menos um tipo de serviço específico.'); return; }
@@ -2308,7 +2306,7 @@ function ClientRequestForm({ services, onBack, onEditDetails, onDone }) {
       const { data: currentData, error: currentError } = await supabase.rpc('client_get_own_details');
       if (currentError) throw currentError;
       const current = Array.isArray(currentData) ? currentData[0] : currentData;
-      if (!current?.postal_code || !current?.street || !current?.address_number) throw new Error('Complete seu endereço em “Meus dados” antes de solicitar.');
+      if (!current?.full_name || !current?.phone || !current?.postal_code || !current?.street || !current?.address_number) throw new Error('Seu cadastro está sem telefone ou endereço completo. Atualize essas informações em “Meus dados” e tente novamente.');
       const title = category + ' — ' + (current.neighborhood || 'São Paulo');
       const { error: intakeError } = await supabase.rpc('create_pending_service_request', {
         p_submission_key: submissionKey,
