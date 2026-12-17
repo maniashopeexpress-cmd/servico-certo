@@ -2922,7 +2922,7 @@ function ProfessionalActivationForm({ services, servicesReady, onBack, onSaved }
   return (
     <section className="professional-page" style={{ minHeight: '70vh', padding: '36px 20px 80px' }}>
       <div style={{ maxWidth: 760, margin: '0 auto', background: '#fff', border: '1px solid #e2e8f0', borderRadius: 20, padding: 'clamp(20px,4vw,36px)', boxShadow: '0 12px 36px rgba(15,23,42,.06)' }}>
-        <button type="button" className="auth-cancel" onClick={onBack} style={{ marginBottom: 22 }}>← Voltar à área do cliente</button>
+        <button type="button" className="auth-cancel" onClick={(event) => { event.preventDefault(); event.stopPropagation(); if (typeof onBack === 'function') onBack(); }} style={{ marginBottom: 22, cursor: 'pointer', pointerEvents: 'auto' }}>← Voltar à área do cliente</button>
         <span className="section-kicker">ÁREA PROFISSIONAL</span>
         <h1 style={{ margin: '10px 0 8px', fontSize: 'clamp(1.8rem,4vw,2.5rem)', color: '#16324f' }}>Selecione o que você faz</h1>
         <p style={{ color: '#64748b', margin: '0 0 24px' }}>Selecione suas profissões e conhecimentos. Seus dados pessoais e seu endereço já estão vinculados à sua conta.</p>
@@ -3632,19 +3632,26 @@ function App() {
   useEffect(() => {
     let active = true
     async function loadServiceCategories() {
-      const { data, error } = await supabase.from('service_categories').select('id, name, launch_available, is_active').eq('is_active', true).order('name')
-      if (error) {
-        console.error('Não foi possível carregar as categorias:', error)
-        if (active) setServicesReady(true)
-        return
-      }
-      if (active && data) {
+      try {
+        const query = supabase.from('service_categories').select('id, name, launch_available, is_active').eq('is_active', true).order('name')
+        const timeout = new Promise((_, reject) => window.setTimeout(() => reject(new Error('A consulta de profissões demorou mais que o esperado.')), 12000))
+        const { data, error } = await Promise.race([query, timeout])
+        if (error) throw error
+        const rows = Array.isArray(data) ? data : []
         const normalize = value => (value || '').normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLocaleLowerCase('pt-BR').replace(/[^a-z0-9]/g, '')
-        setServices(defaultServices.map(service => {
-          const match = data.find(item => normalize(item.name) === normalize(service.name) || (service.id === 2 && normalize(item.name).includes('arcondicionado')))
+        const mapped = defaultServices.map(service => {
+          const match = rows.find(item => normalize(item.name) === normalize(service.name) ||
+            (service.id === 2 && normalize(item.name).includes('arcondicionado')) ||
+            (service.name === 'Marceneiro e montador de móveis' && normalize(item.name).includes('marceneiroemontador')))
           return { ...service, id: match?.id ?? service.id, dbAvailable: Boolean(match), active: Boolean(match && match.launch_available && match.is_active) }
-        }))
-        setServicesReady(true)
+        })
+        if (active) setServices(mapped)
+      } catch (error) {
+        console.error('Não foi possível carregar as categorias:', error)
+        if (active) setServices(defaultServices.map(service => ({ ...service, dbAvailable: false, active: false })))
+      } finally {
+        // A tela de ativação nunca deve ficar presa no estado de carregamento.
+        if (active) setServicesReady(true)
       }
     }
     loadServiceCategories()
