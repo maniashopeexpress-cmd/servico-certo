@@ -3320,6 +3320,27 @@ function ProfessionalActivationForm({ services, servicesReady, onBack, onSaved }
           </div>
           {error && <div className="auth-message error" role="alert">{error}</div>}
           {!clientAddress && <p style={{ color: '#b45309' }}>Complete seu endereço na área do cliente antes de ativar o perfil profissional.</p>}
+          {clientAddress && <div style={{ border: '1px solid #dbe7e0', borderRadius: 12, padding: 14, background: '#f8fcf9', display: 'grid', gap: 8 }}>
+            <strong style={{ color: '#16324f' }}>Endereço cadastrado</strong>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(190px,1fr))', gap: 10 }}>
+              <label style={{ display: 'grid', gap: 4, color: '#334155', fontWeight: 600 }}>CEP
+                <input className="professional-personal-input" value={clientAddress.postal_code.replace(/^(\\d{5})(\\d{3})$/, '$1-$2')} readOnly aria-readonly="true" />
+              </label>
+              <label style={{ display: 'grid', gap: 4, color: '#334155', fontWeight: 600 }}>Rua / avenida
+                <input className="professional-personal-input" value={clientAddress.street} readOnly aria-readonly="true" />
+              </label>
+              <label style={{ display: 'grid', gap: 4, color: '#334155', fontWeight: 600 }}>Número
+                <input className="professional-personal-input" value={clientAddress.address_number} readOnly aria-readonly="true" />
+              </label>
+              <label style={{ display: 'grid', gap: 4, color: '#334155', fontWeight: 600 }}>Complemento
+                <input className="professional-personal-input" value={clientAddress.address_complement || 'Não informado'} readOnly aria-readonly="true" />
+              </label>
+              <label style={{ display: 'grid', gap: 4, color: '#334155', fontWeight: 600 }}>Cidade / estado
+                <input className="professional-personal-input" value={clientAddress.city + ' / ' + clientAddress.state} readOnly aria-readonly="true" />
+              </label>
+            </div>
+            <small style={{ color: '#64748b' }}>Endereço usado para calcular a distância das oportunidades. Seus dados completos permanecem privados.</small>
+          </div>}
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(220px,1fr))', gap: 12 }}>
             <label style={{ display: 'grid', gap: 6, color: '#334155', fontWeight: 600 }}>CPF
               <input className="professional-personal-input" value={professionalCpf} readOnly aria-readonly="true" placeholder="Não informado no cadastro" autoComplete="off" />
