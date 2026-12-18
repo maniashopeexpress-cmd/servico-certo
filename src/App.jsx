@@ -3064,11 +3064,15 @@ function ProfessionalActivationForm({ services, servicesReady, onBack, onSaved }
         const { data: privateProfile, error: privateProfileError } = await supabase
           .from('professional_private_profiles').select('service_radius_km,cpf,birth_date,street,street_number,address_complement,postal_code,city,state').eq('user_id', user.id).maybeSingle()
         if (privateProfileError) throw privateProfileError
-        if (privateProfile) {
-          setProfessionalCpf(formatProfessionalCpf(privateProfile.cpf || ''))
-          const storedBirthDate = String(privateProfile.birth_date || '')
-          setProfessionalBirthDate(storedBirthDate.includes('-') ? storedBirthDate.slice(8, 10) + '/' + storedBirthDate.slice(5, 7) + '/' + storedBirthDate.slice(0, 4) : formatProfessionalBirthDate(storedBirthDate))
-        }
+        // Os dados pessoais foram informados e validados no cadastro inicial.
+        // Prioriza o perfil privado e usa os metadados do cadastro como fallback.
+        const metadata = user.user_metadata || {}
+        const storedCpf = privateProfile?.cpf || metadata.cpf || ''
+        const storedBirthDate = String(privateProfile?.birth_date || metadata.birth_date || '')
+        setProfessionalCpf(formatProfessionalCpf(storedCpf))
+        setProfessionalBirthDate(storedBirthDate.includes('-')
+          ? storedBirthDate.slice(8, 10) + '/' + storedBirthDate.slice(5, 7) + '/' + storedBirthDate.slice(0, 4)
+          : formatProfessionalBirthDate(storedBirthDate))
         // A RPC de detalhes do cliente é restrita a contas client/both.
         // Contas exclusivamente profissionais recuperam o endereço do perfil profissional ou metadata.
         let details = null
@@ -3277,10 +3281,12 @@ function ProfessionalActivationForm({ services, servicesReady, onBack, onSaved }
           {!clientAddress && <p style={{ color: '#b45309' }}>Complete seu endereço na área do cliente antes de ativar o perfil profissional.</p>}
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(220px,1fr))', gap: 12 }}>
             <label style={{ display: 'grid', gap: 6, color: '#334155', fontWeight: 600 }}>CPF
-              <input className="professional-personal-input" value={professionalCpf} onChange={event => setProfessionalCpf(formatProfessionalCpf(event.target.value))} inputMode="numeric" placeholder="000.000.000-00" maxLength={14} autoComplete="off" />
+              <input className="professional-personal-input" value={professionalCpf} readOnly aria-readonly="true" placeholder="Não informado no cadastro" autoComplete="off" />
+              <small style={{ color: '#64748b', fontWeight: 400 }}>Dado validado no cadastro e bloqueado para edição.</small>
             </label>
             <label style={{ display: 'grid', gap: 6, color: '#334155', fontWeight: 600 }}>Data de nascimento
-              <input className="professional-personal-input" type="text" value={professionalBirthDate} onChange={event => setProfessionalBirthDate(formatProfessionalBirthDate(event.target.value))} inputMode="numeric" placeholder="DD/MM/AAAA" maxLength={10} autoComplete="bday" />
+              <input className="professional-personal-input" type="text" value={professionalBirthDate} readOnly aria-readonly="true" placeholder="Não informada no cadastro" autoComplete="bday" />
+              <small style={{ color: '#64748b', fontWeight: 400 }}>Dado pessoal bloqueado para edição.</small>
             </label>
           </div>
           <p style={{ color: '#64748b', fontSize: 13, margin: 0 }}>CPF e data de nascimento ficam privados e não são compartilhados com clientes.</p>
