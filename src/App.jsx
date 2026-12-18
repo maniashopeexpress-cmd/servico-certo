@@ -2309,6 +2309,7 @@ function ClientRequestForm({ services, onBack, onEditDetails, onDone }) {
     event.preventDefault();
     setNotice('');
     if (!categoryId || !category) { setNotice('Selecione a profissão ou especialidade.'); return; }
+    if (!description.trim()) { setNotice('Descreva sua solicitação para ajudar o profissional a entender o que precisa ser feito.'); return; }
     const optionIds = getRequestServiceOptionIds(category, selectedServices);
     if (!optionIds.length) { setNotice('Selecione ao menos um tipo de serviço específico.'); return; }
     setBusy(true);
@@ -2332,7 +2333,7 @@ function ClientRequestForm({ services, onBack, onEditDetails, onDone }) {
         p_city: current.city || 'São Paulo',
         p_state: current.state || 'SP',
         p_title: title,
-        p_description: description.trim() || 'Sem descrição adicional.',
+        p_description: description.trim(),
         p_client_name: current.full_name,
         p_client_email: user.email,
         p_client_phone: current.phone,
@@ -2357,7 +2358,7 @@ function ClientRequestForm({ services, onBack, onEditDetails, onDone }) {
         p_category_id: Number(categoryId),
         p_neighborhood_id: null,
         p_title: title,
-        p_description: description.trim() || 'Sem descrição adicional.',
+        p_description: description.trim(),
         p_client_name: current.full_name,
         p_client_phone: current.phone,
         p_photo_paths: uploadedPaths,
@@ -2384,7 +2385,7 @@ function ClientRequestForm({ services, onBack, onEditDetails, onDone }) {
     {loadingDetails ? <p role="status">Carregando seu cadastro...</p> : <form className="request-form" onSubmit={submit}>
       <label>Profissão / especialidade<select value={categoryId} onChange={e=>selectCategory(e.target.value)} required><option value="">Selecione uma categoria</option>{availableServices.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
       {category && <div className="category-service-catalog"><h4>Tipo de serviço</h4><p>Selecione o que você precisa.</p><ServiceOptionsPicker category={category} value={selectedServices} onChange={setSelectedServices} idPrefix="client-auth-service"/></div>}
-      <label>Se necessário, descreva sua solicitação<textarea value={description} onChange={e=>setDescription(e.target.value)} placeholder="Conte algum detalhe que possa ajudar o profissional" rows="4" maxLength="1200"/></label>
+      <label>Descreva sua solicitação<textarea value={description} onChange={e=>setDescription(e.target.value)} placeholder="Conte os detalhes do serviço que precisa" rows="4" maxLength="1200" required/></label>
       <div className="request-upload">
         <b>Fotos do serviço <small>(opcional)</small></b>
         <small>Até 5 imagens, com no máximo 5 MB cada. JPG, PNG, WebP e HEIC/HEIF.</small>
@@ -2859,21 +2860,26 @@ function ProfessionalOpportunitiesPortal({ onSwitchAccount, onSignOut }) {
       {success && <div role="status" style={{ padding: 14, borderRadius: 12, background: '#ecfdf5', color: '#166534', marginBottom: 16 }}>{success}</div>}
       {loading ? <p>Carregando oportunidades...</p> : items.length === 0 ? <div style={{ padding: 28, border: '1px solid #e2e8f0', borderRadius: 16, textAlign: 'center', background: '#fff' }}><h2 style={{ marginTop: 0, color: '#16324f' }}>Nenhuma oportunidade disponível agora</h2><p style={{ color: '#64748b', marginBottom: 0 }}>Quando um pedido compatível com sua profissão e região for publicado, ele aparecerá aqui.</p></div> : <div style={{ display: 'grid', gap: 16 }}>
         {items.map(item => <article key={item.request_id} style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 16, padding: '20px', boxShadow: '0 6px 18px rgba(15,23,42,.04)' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', alignItems: 'start' }}>
-            <div><span style={{ color: '#2563eb', fontWeight: 700, fontSize: 13 }}>{item.category_name}</span><h2 style={{ margin: '6px 0', color: '#16324f', fontSize: 20 }}>{item.title || 'Solicitação de serviço'}</h2><p style={{ margin: 0, color: '#64748b', fontSize: 13 }}>Pedido #{item.request_id} · {formatDate(item.created_at)} · {item.neighborhood_name || 'Região informada'} · {item.distance_km} km</p></div>
-            {item.is_unlocked && <span style={{ color: '#166534', fontWeight: 700 }}>Desbloqueado</span>}
+          <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', alignItems: 'center', marginBottom: 8 }}>
+            <span style={{ color: '#64748b', fontSize: 13, fontWeight: 600 }}>Pedido #{item.request_id} · {formatDate(item.created_at)}</span>
+            <span style={{ color: '#334155', fontSize: 16, fontWeight: 600 }}>{item.distance_km == null ? 'Distância indisponível' : `${Number(item.distance_km).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} km de você`}</span>
           </div>
-          <p style={{ color: '#334155', whiteSpace: 'pre-wrap', lineHeight: 1.6 }}>{item.description}</p>
-          {!!(item.selected_services || []).length && <p style={{ color: '#475569', fontSize: 14 }}><strong>Serviços:</strong> {item.selected_services.join(', ')}</p>}
-          <div style={{ marginTop: 14, padding: 14, borderRadius: 12, background: '#f8fafc', border: '1px solid #e2e8f0' }}>
-            <strong style={{ display: 'block', color: '#16324f', marginBottom: 8 }}>Contato de {item.client_first_name || 'Cliente'} {item.is_unlocked ? '— liberado' : '— parcialmente protegido'}</strong>
-            <p style={{ margin: '5px 0', color: '#475569', fontSize: 14 }}><strong>Telefone:</strong> {item.client_phone || 'Não informado'}</p>
-            <p style={{ margin: '5px 0', color: '#475569', fontSize: 14 }}><strong>E-mail:</strong> {item.client_email || 'Não informado'}</p>
-            <p style={{ margin: '5px 0', color: '#475569', fontSize: 14 }}><strong>Endereço:</strong> {[item.client_street, item.client_address_number, item.client_address_complement, item.client_neighborhood, item.client_city, item.client_state].filter(Boolean).join(', ') || 'Região informada'}</p>
-            {!item.is_unlocked && <p style={{ margin: '8px 0 0', color: '#64748b', fontSize: 12 }}>Número, complemento e parte dos contatos são ocultados até o desbloqueio.</p>}
+          <div style={{ marginBottom: 12 }}>
+            <h2 style={{ margin: '0 0 2px', color: '#16324f', fontSize: 22 }}>{item.category_name}</h2>
+            {!!(item.selected_services || []).length && <p style={{ margin: 0, color: '#475569', fontSize: 18, fontWeight: 600 }}>{item.selected_services.join(', ')}</p>}
+            {item.is_unlocked && <span style={{ color: '#166534', fontWeight: 700, fontSize: 13 }}>Desbloqueado</span>}
           </div>
-          <p style={{ color: '#64748b', fontSize: 13 }}>CEP da região: {item.postal_code || 'Não informado'}.</p>
-          {!item.is_unlocked && <button type="button" className="access-primary" style={{ marginTop: 12 }} disabled={busyId !== null} onClick={() => unlock(item)}>{busyId === item.request_id ? 'Desbloqueando...' : 'Desbloquear oportunidade — grátis no teste'}</button>}
+          <div style={{ marginBottom: 12 }}>
+            <strong style={{ display: 'block', color: '#16324f', marginBottom: 3 }}>Descrição</strong>
+            <p style={{ margin: 0, color: '#334155', whiteSpace: 'pre-wrap', lineHeight: 1.5 }}>{item.description}</p>
+          </div>
+          <div style={{ marginBottom: 12, color: '#475569', fontSize: 14 }}>
+            <strong style={{ display: 'block', color: '#16324f', marginBottom: 3 }}>{item.client_first_name || 'Cliente'}</strong>
+            <p style={{ margin: '3px 0' }}><strong>Telefone:</strong> {item.client_phone || 'Não informado'}</p>
+            <p style={{ margin: '3px 0' }}><strong>E-mail:</strong> {item.client_email || 'Não informado'}</p>
+            <p style={{ margin: '3px 0' }}><strong>Endereço:</strong> {[item.client_street, item.client_address_number, item.client_address_complement, item.client_neighborhood, item.client_city, item.client_state].filter(Boolean).join(', ') || 'Região informada'}</p>
+          </div>
+          {!item.is_unlocked && <button type="button" className="access-primary" style={{ marginTop: 4 }} disabled={busyId !== null} onClick={() => unlock(item)}>{busyId === item.request_id ? 'Desbloqueando...' : 'Desbloquear oportunidade — grátis no teste'}</button>}
         </article>)}
       </div>}
     </section>
