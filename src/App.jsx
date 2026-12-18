@@ -2798,11 +2798,18 @@ function ProfessionalOpportunitiesPortal({ onSwitchAccount, onSignOut }) {
   const [busyId, setBusyId] = useState(null)
   const [error, setError] = useState('')
   const [success, setSuccess] = useState('')
+  const [professionalName, setProfessionalName] = useState('Profissional')
 
   async function loadOpportunities() {
     setLoading(true)
     setError('')
     try {
+      const { data: authData } = await supabase.auth.getUser()
+      const currentUser = authData?.user
+      if (currentUser?.id) {
+        const { data: profile } = await supabase.from('profiles').select('full_name').eq('id', currentUser.id).maybeSingle()
+        setProfessionalName(profile?.full_name || currentUser.user_metadata?.full_name || currentUser.user_metadata?.name || 'Profissional')
+      }
       const { data, error: rpcError } = await supabase.rpc('professional_list_available_requests')
       if (rpcError) throw rpcError
       const opportunities = await Promise.all((data || []).map(async item => {
@@ -2875,7 +2882,8 @@ function ProfessionalOpportunitiesPortal({ onSwitchAccount, onSignOut }) {
           </div>
           <div style={{ marginBottom: 12, color: '#475569', fontSize: 14 }}>
             <strong style={{ display: 'block', color: '#16324f', marginBottom: 3 }}>{item.client_first_name || 'Cliente'}</strong>
-            <p style={{ margin: '3px 0' }}><strong>Telefone:</strong> {item.client_phone || 'Não informado'}</p>
+            <p style={{ margin: '3px 0' }}><strong>Telefone:</strong> {item.client_phone && item.is_unlocked ? <a href={`tel:+${phoneDigits(item.client_phone).startsWith('55') ? phoneDigits(item.client_phone) : '55' + phoneDigits(item.client_phone)}`} style={{ color: '#176b48', fontWeight: 700, textDecoration: 'underline' }}>{item.client_phone}</a> : (item.client_phone || 'Não informado')}</p>
+            {item.is_unlocked && item.client_phone && <a href={`https://wa.me/${phoneDigits(item.client_phone).startsWith('55') ? phoneDigits(item.client_phone) : '55' + phoneDigits(item.client_phone)}?text=${encodeURIComponent('Olá! Estou entrando em contato através da plataforma Serviço Certo. Meu nome é ' + professionalName + '. Vi sua solicitação e gostaria de conversar sobre o serviço.')}`} target="_blank" rel="noreferrer" style={{ display: 'inline-flex', alignItems: 'center', gap: 7, margin: '5px 0 7px', padding: '8px 12px', borderRadius: 9, background: '#e8f7ee', color: '#176b48', fontWeight: 700, textDecoration: 'none' }}>Conversar pelo WhatsApp ↗</a>}
             <p style={{ margin: '3px 0' }}><strong>E-mail:</strong> {item.client_email || 'Não informado'}</p>
             <p style={{ margin: '3px 0' }}><strong>Endereço:</strong> {[item.client_street, item.client_address_number, item.client_address_complement, item.client_neighborhood, item.client_city, item.client_state].filter(Boolean).join(', ') || 'Região informada'}</p>
           </div>
