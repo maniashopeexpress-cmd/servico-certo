@@ -2337,6 +2337,10 @@ function ClientRequestForm({ services, onBack, onEditDetails, onDone }) {
         p_client_email: user.email,
         p_client_phone: current.phone,
         p_service_option_ids: optionIds,
+        p_street: current.street,
+        p_address_number: current.address_number,
+        p_address_complement: current.address_complement || '',
+        p_address_neighborhood: current.neighborhood || '',
       });
       if (intakeError) throw intakeError;
       for (let index=0; index<photos.length; index+=1) {
@@ -2819,9 +2823,9 @@ function ProfessionalOpportunitiesPortal({ onSwitchAccount, onSignOut }) {
       if (rpcError) throw rpcError
       const result = Array.isArray(data) ? data[0] : data
       setItems(current => current.map(row => row.request_id === item.request_id
-        ? { ...row, is_unlocked: true, client_phone: null }
+        ? { ...row, ...(result || {}), is_unlocked: true }
         : row))
-      setSuccess(`Pedido #${item.request_id} desbloqueado. Os dados de contato continuam protegidos durante os testes.`)
+      setSuccess(`Pedido #${item.request_id} desbloqueado. Os dados completos do cliente foram liberados para esta oportunidade.`)
     } catch (err) {
       setError(err.message || 'Não foi possível desbloquear esta oportunidade.')
     } finally {
@@ -2856,8 +2860,15 @@ function ProfessionalOpportunitiesPortal({ onSwitchAccount, onSignOut }) {
           </div>
           <p style={{ color: '#334155', whiteSpace: 'pre-wrap', lineHeight: 1.6 }}>{item.description}</p>
           {!!(item.selected_services || []).length && <p style={{ color: '#475569', fontSize: 14 }}><strong>Serviços:</strong> {item.selected_services.join(', ')}</p>}
-          <p style={{ color: '#64748b', fontSize: 13 }}>CEP da região: {item.postal_code || 'Não informado'}. O endereço completo e os dados de contato ficam protegidos até o desbloqueio.</p>
-          {item.is_unlocked ? <p style={{ color: '#64748b', fontSize: 13, marginBottom: 0 }}>Oportunidade desbloqueada. Telefone e e-mail do cliente permanecem ocultos nesta fase de testes.</p> : <button type="button" className="access-primary" disabled={busyId !== null} onClick={() => unlock(item)}>{busyId === item.request_id ? 'Desbloqueando...' : 'Desbloquear oportunidade — grátis no teste'}</button>}
+          <div style={{ marginTop: 14, padding: 14, borderRadius: 12, background: '#f8fafc', border: '1px solid #e2e8f0' }}>
+            <strong style={{ display: 'block', color: '#16324f', marginBottom: 8 }}>Contato do cliente {item.is_unlocked ? '— liberado' : '— parcialmente protegido'}</strong>
+            <p style={{ margin: '5px 0', color: '#475569', fontSize: 14 }}><strong>Telefone:</strong> {item.client_phone || 'Não informado'}</p>
+            <p style={{ margin: '5px 0', color: '#475569', fontSize: 14 }}><strong>E-mail:</strong> {item.client_email || 'Não informado'}</p>
+            <p style={{ margin: '5px 0', color: '#475569', fontSize: 14 }}><strong>Endereço:</strong> {[item.client_street, item.client_address_number, item.client_address_complement, item.client_neighborhood, item.client_city, item.client_state].filter(Boolean).join(', ') || 'Região informada'}</p>
+            {!item.is_unlocked && <p style={{ margin: '8px 0 0', color: '#64748b', fontSize: 12 }}>Número, complemento e parte dos contatos são ocultados até o desbloqueio.</p>}
+          </div>
+          <p style={{ color: '#64748b', fontSize: 13 }}>CEP da região: {item.postal_code || 'Não informado'}.</p>
+          {!item.is_unlocked && <button type="button" className="access-primary" style={{ marginTop: 12 }} disabled={busyId !== null} onClick={() => unlock(item)}>{busyId === item.request_id ? 'Desbloqueando...' : 'Desbloquear oportunidade — grátis no teste'}</button>}
         </article>)}
       </div>}
     </section>
