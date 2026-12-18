@@ -3563,7 +3563,14 @@ function App() {
           if (profileError) throw profileError
           accountType = profile?.account_type || null
         }
-        if (active && (accountType === 'client' || accountType === 'both')) {
+        const intendedArea = window.localStorage.getItem('servico-certo-auth-intended-area')
+        if (active && intendedArea === 'professional') {
+          window.localStorage.removeItem('servico-certo-auth-intended-area')
+          setAuthMode(null)
+          setPendingVerification(false)
+          await startProfessionalArea()
+          window.scrollTo(0, 0)
+        } else if (active && (accountType === 'client' || accountType === 'both')) {
           setAuthMode(null)
           setPendingVerification(false)
           setCurrentPage('client-portal')
@@ -3578,7 +3585,13 @@ function App() {
         console.error('Não foi possível concluir a solicitação após autenticação:', error)
         if (active) {
           const accountType = user.user_metadata?.account_type
-          if (accountType === 'client' || accountType === 'both') {
+          const intendedArea = window.localStorage.getItem('servico-certo-auth-intended-area')
+          if (intendedArea === 'professional') {
+            window.localStorage.removeItem('servico-certo-auth-intended-area')
+            setAuthMode(null)
+            setPendingVerification(false)
+            await startProfessionalArea()
+          } else if (accountType === 'client' || accountType === 'both') {
             // Mesmo se a recuperação de um rascunho falhar, o cliente pode abrir
             // o portal e consultar pedidos já registrados na conta.
             setAuthMode(null)
@@ -3904,6 +3917,7 @@ function App() {
       if (sessionError) throw sessionError;
       const user = sessionData.session?.user;
       if (!user?.id) {
+        window.localStorage.setItem('servico-certo-auth-intended-area', 'professional');
         setCurrentPage('home');
         openAuth('login', 'professional', null);
         showMessage('Entre na sua conta ou crie seu cadastro para acessar a área profissional.', 'error');
@@ -4618,6 +4632,7 @@ function App() {
         setCurrentPage('client-portal')
         window.scrollTo(0, 0)
       } else if (account === 'professional' || account === 'both') {
+        window.localStorage.removeItem('servico-certo-auth-intended-area')
         await startProfessionalArea()
       } else if (completedSignup) {
         showMessage('Cadastro concluído! Seu perfil profissional foi enviado e ficará sujeito à ativação pela plataforma.', 'success')
