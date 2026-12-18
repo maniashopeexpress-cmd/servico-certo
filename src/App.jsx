@@ -2169,6 +2169,7 @@ function ClientAccountSettings({ onBack, onContinue, activateClientRole = false 
       if (String(result.localidade || '').localeCompare('São Paulo', 'pt-BR', { sensitivity: 'base' }) !== 0 || String(result.uf || '').toUpperCase() !== 'SP') {
         throw new Error('O Serviço Certo atende, nesta fase, somente a cidade de São Paulo (capital).');
       }
+      await cacheCepCoordinates(digits)
       setCity('São Paulo');
       setState('SP');
       setStreet(result.logradouro || street);
@@ -3047,6 +3048,7 @@ function App() {
   const [clientSignupState, setClientSignupState] = useState('')
   const [clientSignupCepVerified, setClientSignupCepVerified] = useState(false)
   const [professionalCepVerified, setProfessionalCepVerified] = useState(false)
+  const [professionalRadiusKm, setProfessionalRadiusKm] = useState(10)
   const [clientSignupCepError, setClientSignupCepError] = useState('')
   const clientSignupCepLookupSequence = useRef(0)
   const [termsAccepted, setTermsAccepted] = useState(false)
@@ -3313,6 +3315,7 @@ function App() {
                 postal_code: String(professionalMeta.postal_code).replace(/\\D/g, ''),
                 city: professionalMeta.city || 'São Paulo',
                 state: professionalMeta.state || 'SP',
+                service_radius_km: Math.min(25, Math.max(1, Number(professionalMeta.service_radius_km || 10))),
               })
             if (privateInsertError) throw privateInsertError
           }
@@ -3606,6 +3609,7 @@ function App() {
       postal_code: String(metadata.postal_code || '').replace(/\\D/g, ''),
       city: metadata.city || 'São Paulo',
       state: metadata.state || 'SP',
+      service_radius_km: Math.min(25, Math.max(1, Number(metadata.service_radius_km || 10))),
     };
     const { data: existingPrivate, error: privateReadError } = await supabase.from('professional_private_profiles').select('user_id').eq('user_id', user.id).maybeSingle();
     if (privateReadError) throw privateReadError;
@@ -3909,6 +3913,7 @@ function App() {
         setRequestNotice('No momento, o Serviço Certo atende exclusivamente a cidade de São Paulo (capital). Em breve poderemos chegar a outras cidades.')
         return
       }
+      await cacheCepCoordinates(digits)
       const result = { street: String(data.logradouro || '').trim(), city, state, neighborhood: String(data.bairro || '').trim(), allowed: true }
       setRequestCepResult(result)
       setRequestStreet(result.street)
@@ -4126,6 +4131,13 @@ function App() {
     return normalizedCity === 'saopaulo' && String(state || '').trim().toUpperCase() === 'SP'
   }
 
+  async function cacheCepCoordinates(cep) {
+    const { data, error } = await supabase.functions.invoke('resolve-postal-code', { body: { cep: String(cep || '').replace(/\\D/g, '') } })
+    if (error) throw error
+    if (!data?.success) throw new Error(data?.error || 'Não foi possível localizar as coordenadas deste CEP.')
+    return true
+  }
+
   async function lookupClientSignupCep(value = postalCode) {
     const digits = String(value || '').replace(/\D/g, '')
     const lookupId = ++clientSignupCepLookupSequence.current
@@ -4139,6 +4151,7 @@ function App() {
       if (lookupId !== clientSignupCepLookupSequence.current) return
       if (result.erro) throw new Error('CEP não encontrado. Confira os números.')
       if (!isSaoPauloCapital(result.localidade, result.uf)) throw new Error('Nesta fase, o Serviço Certo atende somente a cidade de São Paulo (capital).')
+      await cacheCepCoordinates(digits)
       setStreet(result.logradouro || '')
       setNeighborhood(result.bairro || '')
       setClientSignupCity(result.localidade || '')
@@ -4166,6 +4179,7 @@ function App() {
       const result = await response.json()
       if (result.erro) throw new Error('CEP não encontrado. Confira os números.')
       if (!isSaoPauloCapital(result.localidade, result.uf)) throw new Error('Nesta fase, o Serviço Certo atende somente a cidade de São Paulo (capital).')
+      await cacheCepCoordinates(digits)
       setStreet(result.logradouro || '')
       const neighborhoodName = String(result.bairro || '').trim()
       setNeighborhood(neighborhoodName)
@@ -4261,6 +4275,7 @@ function App() {
         terms_version: '2026-12-11',
         postal_code: postalCode.replace(/\D/g, ''),
         city: account === 'client' ? (clientSignupCity || 'São Paulo') : 'São Paulo',
+      ...(account !== 'client' ? { service_radius_km: professionalRadiusKm } : {}),
         state: account === 'client' ? (clientSignupState || 'SP') : 'SP',
         street: street.trim(),
         address_number: addressNumber.trim(),
@@ -4671,6 +4686,11 @@ function App() {
                     <label>Rua / avenida<input value={street} onChange={e => setStreet(e.target.value)} autoComplete="street-address" placeholder="Nome da rua ou avenida" required/></label>
                     <div className="form-two-cols"><label>Número<input value={addressNumber} onChange={e => setAddressNumber(e.target.value)} placeholder="Número" required/></label><label>Complemento (opcional)<input value={addressComplement} onChange={e => setAddressComplement(e.target.value)} placeholder="Apto., bloco, casa..."/></label></div>
                     <div className="request-location-field"><label htmlFor="professional-neighborhood">Bairro onde mora</label><input id="professional-neighborhood" value={neighborhood} onChange={e => handleProfessionalNeighborhoodChange(e.target.value)} placeholder="Digite seu bairro" autoComplete="off" autoCapitalize="words" onBlur={handleProfessionalNeighborhoodBlur} required/>{professionalNeighborhoodSuggestions.length > 0 && <div className="request-location-suggestions" role="listbox" aria-label="Sugestões de bairros">{professionalNeighborhoodSuggestions.map(item => <button type="button" role="option" key={item.id} onMouseDown={e => e.preventDefault()} onClick={() => {setNeighborhood(item.name);setProfessionalNeighborhoodId(item.id);setProfessionalNeighborhoodSuggestions([])}}>{item.name}</button>)}</div>}<small>Digite e selecione um bairro da lista para vincular seu perfil à região correta.</small></div>
+                     <div style={{border:'1px solid #dbe7e0',borderRadius:12,padding:14,background:'#f8fcf9',display:'grid',gap:9}}>
+                       <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:12}}><strong>Raio de atendimento</strong><strong style={{fontSize:18,color:'#176b48'}}>{professionalRadiusKm} km</strong></div>
+                       <input aria-label="Raio de atendimento em quilômetros" type="range" min="1" max="25" step="1" value={professionalRadiusKm} onChange={e => setProfessionalRadiusKm(Number(e.target.value))} style={{width:'100%',accentColor:'#25845a'}}/>
+                       <small style={{color:'#64748b'}}>Você receberá oportunidades em até {professionalRadiusKm} km de distância, em linha reta. Padrão: 10 km.</small>
+                     </div>
                     <label>Código de indicação (opcional)<input value={referralCode} onChange={e => setReferralCode(e.target.value.toUpperCase().replace(/[^A-Z0-9-]/g, "").slice(0, 24))} placeholder="Código de quem indicou" autoCapitalize="characters" maxLength={24}/></label>
                   </>}
                   {professionalSignupStep === 6 && <label className="terms-accept"><input type="checkbox" checked={termsAccepted} onChange={e => setTermsAccepted(e.target.checked)} required/> <span>Confirmo que li e concordo com os <a className="terms-link" href="/termos-de-uso.html" target="_blank" rel="noreferrer">Termos de Uso</a>, o <a className="terms-link" href="/regulamento-profissional.html" target="_blank" rel="noreferrer">Regulamento do Profissional</a> e a <a className="terms-link" href="/politica-de-privacidade.html" target="_blank" rel="noreferrer">Política de Privacidade</a>.</span></label>}
