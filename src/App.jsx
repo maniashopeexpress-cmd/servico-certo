@@ -2707,7 +2707,7 @@ function ClientRequestsPortal({ onNewRequest, onEditDetails, onSwitchAccount, on
                 <p style={{margin:'0 0 12px',fontSize:13,color:'#64748b'}}>Estes profissionais visualizaram sua solicitação e liberaram o acesso para entrar em contato com você.</p>
                 <div style={{display:'grid',gap:10}}>
                   {request.unlockedProfessionals.map(professional => {
-                    const phoneDigits = String(professional.professional_phone || '').replace(/\\D/g,'')
+                    const phoneDigits = String(professional.professional_phone || '').replace(/\D/g,'')
                     const whatsappDigits = phoneDigits.startsWith('55') ? phoneDigits : '55' + phoneDigits
                     return <article key={professional.professional_id} style={{padding:14,border:'1px solid #dbe7e0',borderRadius:12,background:'#f8fcf9'}}>
                       <strong style={{display:'block',fontSize:16,color:'#16324f'}}>{professional.professional_name || 'Profissional'}</strong>
