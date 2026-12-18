@@ -3905,8 +3905,8 @@ function App() {
       const user = sessionData.session?.user;
       if (!user?.id) {
         setCurrentPage('home');
-        openAuth('login', 'client', null);
-        showMessage('Entre na sua conta para ativar a área profissional.', 'error');
+        openAuth('login', 'professional', null);
+        showMessage('Entre na sua conta ou crie seu cadastro para acessar a área profissional.', 'error');
         return;
       }
 
@@ -4617,6 +4617,8 @@ function App() {
       } else if (['client', 'both'].includes(data.user.user_metadata?.account_type) || (completedSignup && account === 'client')) {
         setCurrentPage('client-portal')
         window.scrollTo(0, 0)
+      } else if (account === 'professional' || account === 'both') {
+        await startProfessionalArea()
       } else if (completedSignup) {
         showMessage('Cadastro concluído! Seu perfil profissional foi enviado e ficará sujeito à ativação pela plataforma.', 'success')
       }
@@ -4877,7 +4879,7 @@ function App() {
         </section>
 
 
-        {!expandedCategory && !requestOpen && !authMode && <section className="professional-invite"><span>É profissional?</span><button onClick={() => {setCurrentPage('professional');window.scrollTo(0,0)}}>Conheça a área para profissionais <Icon name="arrow" size={17}/></button></section>}
+        {!expandedCategory && !requestOpen && !authMode && <section className="professional-invite"><span>É profissional?</span><button onClick={() => {startProfessionalArea();window.scrollTo(0,0)}}>Conheça a área para profissionais <Icon name="arrow" size={17}/></button></section>}
 
         <section className={`access-section ${authMode ? 'modal-host' : 'modal-hidden'}`} id="acesso">
           <div className="access-heading"><span className="section-kicker">ACESSO</span><h2>Entre na sua conta.</h2></div>
@@ -4994,7 +4996,7 @@ function App() {
       </div>}
       {!(currentPage === 'professional' && professionalAreaNotice) && <footer className="site-footer"><div className="footer-bottom"><span>© 2026 Serviço Certo. Todos os direitos reservados.</span><span>Feito para facilitar a vida.</span></div></footer>}
 
-      {currentPage === 'home' && !expandedCategory && <nav className="mobile-nav clean-mobile-nav" aria-label="Acesso rápido"><button type="button" onClick={()=>{setExpandedCategory('');if(currentPage!=='home'){setCurrentPage('home');window.setTimeout(()=>document.getElementById('categorias')?.scrollIntoView({behavior:'smooth'}),80)}else{document.getElementById('categorias')?.scrollIntoView({behavior:'smooth'})}}}><Icon name="search" size={19}/>Quero contratar</button><button type="button" onClick={()=>{setCurrentPage('professional');window.scrollTo({top:0,behavior:'smooth'})}}><Icon name="user-round" size={19}/>Quero trabalhar</button></nav>}
+      {currentPage === 'home' && !expandedCategory && <nav className="mobile-nav clean-mobile-nav" aria-label="Acesso rápido"><button type="button" onClick={()=>{setExpandedCategory('');if(currentPage!=='home'){setCurrentPage('home');window.setTimeout(()=>document.getElementById('categorias')?.scrollIntoView({behavior:'smooth'}),80)}else{document.getElementById('categorias')?.scrollIntoView({behavior:'smooth'})}}}><Icon name="search" size={19}/>Quero contratar</button><button type="button" onClick={()=>{startProfessionalArea();window.scrollTo({top:0,behavior:'smooth'})}}><Icon name="user-round" size={19}/>Quero trabalhar</button></nav>}
     </div>
   )
 }
