@@ -3276,7 +3276,13 @@ function App() {
   const [categoryMenuOpen, setCategoryMenuOpen] = useState(false)
   const [experienceMenuOpen, setExperienceMenuOpen] = useState(false)
   // Cada abertura do site começa na home. As telas internas são acessadas pela navegação.
-  const [currentPage, setCurrentPage] = useState('home')
+  const [currentPage, setCurrentPage] = useState(() => {
+    const query = new URLSearchParams(window.location.search)
+    const hash = new URLSearchParams(window.location.hash.replace(/^#/, ''))
+    return query.has('code') || query.has('token_hash') || hash.has('access_token') || hash.has('error')
+      ? 'auth-return'
+      : 'home'
+  })
   const [isAdmin, setIsAdmin] = useState(false)
   const [isAuthenticated, setIsAuthenticated] = useState(false)
   const [authSessionReady, setAuthSessionReady] = useState(false)
@@ -3596,13 +3602,15 @@ function App() {
           }
         }
 
-        // A recuperação no banco é sempre executada, independentemente do cache local.
-        // A RPC valida a identidade e associa todas as solicitações pendentes do e-mail confirmado.
-        const { error: claimError } = await supabase.rpc('claim_my_pending_service_requests')
-        if (claimError) throw claimError
+        const signupMeta = user.user_metadata || {}
+        // A associação de solicitações pendentes pertence ao fluxo do cliente.
+        // Não deve impedir a entrada de um profissional recém-cadastrado.
+        if (['client', 'both'].includes(signupMeta.account_type)) {
+          const { error: claimError } = await supabase.rpc('claim_my_pending_service_requests')
+          if (claimError) throw claimError
+        }
         // Novos cadastros de cliente guardam o endereço no metadata até a confirmação
         // do magic link. Persiste os dados privados somente se ainda não houver endereço.
-        const signupMeta = user.user_metadata || {}
         if (signupMeta.account_type === 'client' && signupMeta.postal_code && signupMeta.street && signupMeta.address_number) {
           await cacheCepCoordinates(signupMeta.postal_code)
           const { data: ownDetails, error: detailsError } = await supabase.rpc('client_get_own_details')
@@ -3702,6 +3710,13 @@ function App() {
             setAuthMode(null)
             setPendingVerification(false)
             await startProfessionalArea()
+          } else if (accountType === 'professional') {
+            // A confirmação do e-mail já autenticou o profissional.
+            // Falhas em tarefas auxiliares não devem mandá-lo de volta ao login.
+            setAuthMode(null)
+            setPendingVerification(false)
+            await startProfessionalArea()
+            window.scrollTo(0, 0)
           } else if (accountType === 'client' || accountType === 'both') {
             // Mesmo se a recuperação de um rascunho falhar, o cliente pode abrir
             // o portal e consultar pedidos já registrados na conta.
@@ -3720,7 +3735,8 @@ function App() {
       }
     }
     supabase.auth.getSession().then(({ data: { session } }) => finishMagicLinkRequest(session))
-    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
+    const { data: listener } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event !== 'INITIAL_SESSION' && event !== 'SIGNED_IN') return
       window.setTimeout(() => finishMagicLinkRequest(session), 0)
     })
     return () => {
