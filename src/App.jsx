@@ -2864,6 +2864,21 @@ function ProfessionalOpportunitiesPortal({ onSwitchAccount, onSignOut }) {
   )
 }
 
+function formatProfessionalBirthDate(value) {
+  const digits = String(value || '').replace(/\\D/g, '').slice(0, 8)
+  if (digits.length <= 2) return digits
+  if (digits.length <= 4) return digits.slice(0, 2) + '/' + digits.slice(2)
+  return digits.slice(0, 2) + '/' + digits.slice(2, 4) + '/' + digits.slice(4)
+}
+
+function professionalBirthDateToISO(value) {
+  const digits = String(value || '').replace(/\\D/g, '')
+  if (digits.length !== 8) return ''
+  const day = Number(digits.slice(0, 2)), month = Number(digits.slice(2, 4)), year = Number(digits.slice(4, 8))
+  const date = new Date(year, month - 1, day)
+  if (date.getFullYear() !== year || date.getMonth() !== month - 1 || date.getDate() !== day || date > new Date()) return ''
+  return [year, String(month).padStart(2, '0'), String(day).padStart(2, '0')].join('-')
+}
 function ProfessionalActivationForm({ services, servicesReady, onBack, onSaved }) {
   const [selectedCategory, setSelectedCategory] = useState(null)
   const [selectedServices, setSelectedServices] = useState([])
@@ -3023,28 +3038,36 @@ function ProfessionalActivationForm({ services, servicesReady, onBack, onSaved }
       const { error: saveOptionsError } = await supabase.from('professional_service_options').insert(optionRows)
       if (saveOptionsError) throw saveOptionsError
       const { data: privateProfile, error: privateProfileError } = await supabase.from('professional_private_profiles')
-        .select('user_id').eq('user_id', user.id).maybeSingle()
+        .select('user_id,street,street_number,address_complement,postal_code,city,state').eq('user_id', user.id).maybeSingle()
       if (privateProfileError) throw privateProfileError
-      if (!privateProfile) {
-        const metadata = user.user_metadata || {}
-        const address = clientAddress || { street: metadata.street, address_number: metadata.address_number, address_complement: metadata.address_complement, postal_code: metadata.postal_code, city: metadata.city || 'São Paulo', state: metadata.state || 'SP' }
-        if (!address?.street || !address?.address_number || !address?.postal_code) throw new Error('Complete primeiro seu endereço na área do cliente para ativar o perfil profissional.')
-        const cpfDigits = String(professionalCpf || metadata.cpf || '').replace(/\\D/g, '')
-        const birth = professionalBirthDate || metadata.birth_date || ''
-        if (!isValidCPF(cpfDigits)) throw new Error('Informe um CPF válido para concluir o cadastro profissional.')
-        if (!birth || Number.isNaN(new Date(`${birth}T00:00:00`).getTime())) throw new Error('Informe sua data de nascimento para concluir o cadastro profissional.')
-        const { error: insertPrivateError } = await supabase.from('professional_private_profiles').insert({
-          user_id: user.id, cpf: cpfDigits, birth_date: birth, street: address.street,
-          street_number: address.address_number, address_complement: address.address_complement || null,
-          postal_code: String(address.postal_code).replace(/\\D/g, ''), city: address.city || 'São Paulo',
-          state: address.state || 'SP', service_radius_km: serviceRadiusKm,
-        })
-        if (insertPrivateError) throw insertPrivateError
-        try { await cacheCepCoordinates(address.postal_code) } catch (geoError) { console.warn('Não foi possível atualizar a localização aproximada do CEP profissional.', geoError) }
-      } else {
-        const { error: radiusError } = await supabase.from('professional_private_profiles').update({ service_radius_km: serviceRadiusKm }).eq('user_id', user.id)
-        if (radiusError) throw radiusError
+      const metadata = user.user_metadata || {}
+      const address = {
+        street: clientAddress?.street || privateProfile?.street || metadata.street || '',
+        address_number: clientAddress?.address_number || privateProfile?.street_number || metadata.address_number || '',
+        address_complement: clientAddress?.address_complement || privateProfile?.address_complement || metadata.address_complement || '',
+        postal_code: clientAddress?.postal_code || privateProfile?.postal_code || metadata.postal_code || '',
+        city: clientAddress?.city || privateProfile?.city || metadata.city || 'São Paulo',
+        state: clientAddress?.state || privateProfile?.state || metadata.state || 'SP',
       }
+      if (!address.street || !address.address_number || !address.postal_code) throw new Error('Não conseguimos recuperar seu endereço completo da área do cliente. Confira o cadastro e tente novamente.')
+      const cpfDigits = String(professionalCpf || metadata.cpf || '').replace(/\\D/g, '')
+      const birth = professionalBirthDateToISO(professionalBirthDate || metadata.birth_date || '')
+      if (!isValidCPF(cpfDigits)) throw new Error('Informe um CPF válido para concluir o cadastro profissional.')
+      if (!birth) throw new Error('Informe uma data de nascimento válida no formato DD/MM/AAAA.')
+      const privateProfilePayload = {
+        user_id: user.id, cpf: cpfDigits, birth_date: birth, street: address.street,
+        street_number: address.address_number, address_complement: address.address_complement || null,
+        postal_code: String(address.postal_code).replace(/\\D/g, ''), city: address.city,
+        state: address.state, service_radius_km: serviceRadiusKm,
+      }
+      if (!privateProfile) {
+        const { error: insertPrivateError } = await supabase.from('professional_private_profiles').insert(privateProfilePayload)
+        if (insertPrivateError) throw insertPrivateError
+      } else {
+        const { error: updatePrivateError } = await supabase.from('professional_private_profiles').update(privateProfilePayload).eq('user_id', user.id)
+        if (updatePrivateError) throw updatePrivateError
+      }
+      try { await cacheCepCoordinates(address.postal_code) } catch (geoError) { console.warn('Não foi possível atualizar a localização aproximada do CEP profissional.', geoError) }
       onSaved('Cadastro profissional ativo. Suas profissões, serviços e raio de atendimento foram salvos na sua conta.')
     } catch (saveError) {
       setError(saveError.message || 'Não foi possível salvar suas profissões. Confira e tente novamente.')
@@ -3106,10 +3129,10 @@ function ProfessionalActivationForm({ services, servicesReady, onBack, onSaved }
           {!clientAddress && <p style={{ color: '#b45309' }}>Complete seu endereço na área do cliente antes de ativar o perfil profissional.</p>}
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(220px,1fr))', gap: 12 }}>
             <label style={{ display: 'grid', gap: 6, color: '#334155', fontWeight: 600 }}>CPF
-              <input value={professionalCpf} onChange={event => setProfessionalCpf(event.target.value)} inputMode="numeric" placeholder="000.000.000-00" autoComplete="off" />
+              <input value={professionalCpf} onChange={event => setProfessionalCpf(event.target.value.replace(/\D/g, '').slice(0, 11).replace(/(\d{3})(\d)/, '$1.$2').replace(/(\d{3})\.(\d{3})(\d)/, '$1.$2.$3').replace(/(\d{3})\.(\d{3})\.(\d{3})(\d{1,2})$/, '$1.$2.$3-$4'))} inputMode="numeric" placeholder="000.000.000-00" maxLength={14} autoComplete="off" />
             </label>
             <label style={{ display: 'grid', gap: 6, color: '#334155', fontWeight: 600 }}>Data de nascimento
-              <input type="date" value={professionalBirthDate} onChange={event => setProfessionalBirthDate(event.target.value)} />
+              <input type="text" value={professionalBirthDate} onChange={event => setProfessionalBirthDate(formatProfessionalBirthDate(event.target.value))} inputMode="numeric" placeholder="DD/MM/AAAA" maxLength={10} autoComplete="bday" />
             </label>
           </div>
           <p style={{ color: '#64748b', fontSize: 13, margin: 0 }}>CPF e data de nascimento ficam privados e não são compartilhados com clientes.</p>
