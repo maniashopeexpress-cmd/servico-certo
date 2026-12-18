@@ -3921,7 +3921,7 @@ function App() {
         setAuthMode(null);
         setMessage('');
         setMessageType('');
-        setCurrentPage('professional');
+        setCurrentPage('professional-landing');
         window.scrollTo(0, 0);
         return;
       }
