@@ -4,6 +4,14 @@ import { supabase } from './supabase'
 // Mantém os links de autenticação no ambiente de teste atual.
 const AUTH_REDIRECT_URL = window.location.origin
 
+async function cacheCepCoordinates(cep) {
+  const digits = String(cep || '').replace(/\D/g, '')
+  const { data, error } = await supabase.functions.invoke('resolve-postal-code', { body: { cep: digits } })
+  if (error) throw error
+  if (!data?.success) throw new Error(data?.error || 'Não foi possível localizar as coordenadas deste CEP.')
+  return true
+}
+
 const featuredSaoPauloNeighborhoods = [
   "Aclimação", "Água Branca", "Alto de Pinheiros", "Bela Vista", "Belém",
   "Bixiga", "Bom Retiro", "Brás", "Brooklin", "Butantã", "Cambuci",
@@ -3318,6 +3326,12 @@ function App() {
                 service_radius_km: Math.min(25, Math.max(1, Number(professionalMeta.service_radius_km || 10))),
               })
             if (privateInsertError) throw privateInsertError
+          } else {
+            const { error: radiusUpdateError } = await supabase
+              .from('professional_private_profiles')
+              .update({ service_radius_km: Math.min(25, Math.max(1, Number(professionalMeta.service_radius_km || 10))) })
+              .eq('user_id', user.id)
+            if (radiusUpdateError) throw radiusUpdateError
           }
         }
         await persistProfessionalSignupServices(user)
@@ -4129,13 +4143,6 @@ function App() {
   function isSaoPauloCapital(city, state) {
     const normalizedCity = String(city || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('pt-BR').replace(/[^a-z]/g, '')
     return normalizedCity === 'saopaulo' && String(state || '').trim().toUpperCase() === 'SP'
-  }
-
-  async function cacheCepCoordinates(cep) {
-    const { data, error } = await supabase.functions.invoke('resolve-postal-code', { body: { cep: String(cep || '').replace(/\\D/g, '') } })
-    if (error) throw error
-    if (!data?.success) throw new Error(data?.error || 'Não foi possível localizar as coordenadas deste CEP.')
-    return true
   }
 
   async function lookupClientSignupCep(value = postalCode) {
