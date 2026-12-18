@@ -2830,7 +2830,7 @@ function ProfessionalOpportunitiesPortal({ onSwitchAccount, onSignOut }) {
   }
 
   const formatDate = value => value ? new Date(value).toLocaleDateString('pt-BR') : ''
-  const phoneDigits = value => String(value || '').replace(/\\D/g, '')
+  const phoneDigits = value => String(value || '').replace(/\D/g, '')
 
   return (
     <section className="professional-page" style={{ maxWidth: 1040, margin: '0 auto', padding: '32px 20px 100px', minHeight: '70vh' }}>
@@ -2869,14 +2869,14 @@ function formatProfessionalCpf(value) {
 }
 
 function formatProfessionalBirthDate(value) {
-  const digits = String(value || '').replace(/\\D/g, '').slice(0, 8)
+  const digits = String(value || '').replace(/\D/g, '').slice(0, 8)
   if (digits.length <= 2) return digits
   if (digits.length <= 4) return digits.slice(0, 2) + '/' + digits.slice(2)
   return digits.slice(0, 2) + '/' + digits.slice(2, 4) + '/' + digits.slice(4)
 }
 
 function professionalBirthDateToISO(value) {
-  const digits = String(value || '').replace(/\\D/g, '')
+  const digits = String(value || '').replace(/\D/g, '')
   if (digits.length !== 8) return ''
   const day = Number(digits.slice(0, 2)), month = Number(digits.slice(2, 4)), year = Number(digits.slice(4, 8))
   const date = new Date(year, month - 1, day)
@@ -3062,14 +3062,14 @@ function ProfessionalActivationForm({ services, servicesReady, onBack, onSaved }
         state: clientAddress?.state || privateProfile?.state || metadata.state || 'SP',
       }
       if (!address.street || !address.address_number || !address.postal_code) throw new Error('Não conseguimos recuperar seu endereço completo da área do cliente. Confira o cadastro e tente novamente.')
-      const cpfDigits = String(professionalCpf || metadata.cpf || '').replace(/\\D/g, '')
+      const cpfDigits = String(professionalCpf || metadata.cpf || '').replace(/\D/g, '')
       const birth = professionalBirthDateToISO(professionalBirthDate || metadata.birth_date || '')
       if (!isValidCPF(cpfDigits)) throw new Error('Informe um CPF válido para concluir o cadastro profissional.')
       if (!birth) throw new Error('Informe uma data de nascimento válida no formato DD/MM/AAAA.')
       const privateProfilePayload = {
         user_id: user.id, cpf: cpfDigits, birth_date: birth, street: address.street,
         street_number: address.address_number, address_complement: address.address_complement || null,
-        postal_code: String(address.postal_code).replace(/\\D/g, ''), city: address.city,
+        postal_code: String(address.postal_code).replace(/\D/g, ''), city: address.city,
         state: address.state, service_radius_km: serviceRadiusKm,
       }
       if (!privateProfile) {
@@ -3363,8 +3363,8 @@ function App() {
       if (!saved?.postal_code || !saved?.street || !saved?.address_number) {
         const { error: saveDetailsError } = await supabase.rpc('client_update_own_details', {
           p_full_name: saved?.full_name || draft.name || '',
-          p_phone: saved?.phone || String(draft.phone || '').replace(/\\D/g, ''),
-          p_postal_code: saved?.postal_code || String(draft.postalCode).replace(/\\D/g, ''),
+          p_phone: saved?.phone || String(draft.phone || '').replace(/\D/g, ''),
+          p_postal_code: saved?.postal_code || String(draft.postalCode).replace(/\D/g, ''),
           p_city: saved?.city || draft.city || 'São Paulo',
           p_state: saved?.state || draft.state || 'SP',
           p_street: saved?.street || draft.street,
@@ -3486,12 +3486,12 @@ function App() {
               .from('professional_private_profiles')
               .insert({
                 user_id: user.id,
-                cpf: String(professionalMeta.cpf).replace(/\\D/g, ''),
+                cpf: String(professionalMeta.cpf).replace(/\D/g, ''),
                 birth_date: professionalMeta.birth_date,
                 street: professionalMeta.street,
                 street_number: professionalMeta.address_number,
                 address_complement: professionalMeta.address_complement || null,
-                postal_code: String(professionalMeta.postal_code).replace(/\\D/g, ''),
+                postal_code: String(professionalMeta.postal_code).replace(/\D/g, ''),
                 city: professionalMeta.city || 'São Paulo',
                 state: professionalMeta.state || 'SP',
                 service_radius_km: Math.min(25, Math.max(1, Number(professionalMeta.service_radius_km || 10))),
@@ -3804,12 +3804,12 @@ function App() {
 
     const privateData = {
       user_id: user.id,
-      cpf: String(metadata.cpf || '').replace(/\\D/g, ''),
+      cpf: String(metadata.cpf || '').replace(/\D/g, ''),
       birth_date: metadata.birth_date,
       street: metadata.street,
       street_number: metadata.address_number,
       address_complement: metadata.address_complement || null,
-      postal_code: String(metadata.postal_code || '').replace(/\\D/g, ''),
+      postal_code: String(metadata.postal_code || '').replace(/\D/g, ''),
       city: metadata.city || 'São Paulo',
       state: metadata.state || 'SP',
       service_radius_km: Math.min(25, Math.max(1, Number(metadata.service_radius_km || 10))),
