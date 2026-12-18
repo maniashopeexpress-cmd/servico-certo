@@ -2430,13 +2430,25 @@ function ClientRequestsPortal({ onNewRequest, onEditDetails, onSwitchAccount, on
       const { data, error: requestsError } = await supabase.rpc('client_list_own_service_requests')
       if (requestsError) throw requestsError
       const requestsWithPhotos = await Promise.all((data || []).map(async request => {
-        const { data: serviceOptionNames, error: optionsError } = await supabase.rpc('client_get_own_request_service_option_names', { p_request_id: request.id })
+        const [
+          { data: serviceOptionNames, error: optionsError },
+          { data: unlockedProfessionals, error: unlocksError },
+        ] = await Promise.all([
+          supabase.rpc('client_get_own_request_service_option_names', { p_request_id: request.id }),
+          supabase.rpc('client_list_own_request_unlocks', { p_request_id: request.id }),
+        ])
         if (optionsError) throw optionsError
+        if (unlocksError) throw unlocksError
+        const shared = {
+          ...request,
+          serviceOptionNames: serviceOptionNames || [],
+          unlockedProfessionals: unlockedProfessionals || [],
+        }
         const paths = Array.isArray(request.photo_paths) ? request.photo_paths : []
-        if (!paths.length) return { ...request, serviceOptionNames: serviceOptionNames || [], photoItems: [], photoError: '' }
+        if (!paths.length) return { ...shared, photoItems: [], photoError: '' }
         const { data: signedFiles, error: signedError } = await supabase.storage.from('service-request-photos').createSignedUrls(paths, 3600)
-        if (signedError) return { ...request, serviceOptionNames: serviceOptionNames || [], photoItems: [], photoError: 'Não foi possível carregar as fotos deste pedido.' }
-        return { ...request, serviceOptionNames: serviceOptionNames || [], photoItems: (signedFiles || []).map((file, index) => file.signedUrl ? ({ path: paths[index], url: file.signedUrl }) : null).filter(Boolean) }
+        if (signedError) return { ...shared, photoItems: [], photoError: 'Não foi possível carregar as fotos deste pedido.' }
+        return { ...shared, photoItems: (signedFiles || []).map((file, index) => file.signedUrl ? ({ path: paths[index], url: file.signedUrl }) : null).filter(Boolean) }
       }))
       setRequests(requestsWithPhotos)
     } catch (err) {
@@ -2690,6 +2702,29 @@ function ClientRequestsPortal({ onNewRequest, onEditDetails, onSwitchAccount, on
                 {request.neighborhood_name && <span>{request.neighborhood_name}</span>}
                 <span>{request.created_at ? new Date(request.created_at).toLocaleDateString('pt-BR') : ''}</span>
               </div>
+              {(request.unlockedProfessionals || []).length > 0 && <section aria-label="Profissionais que desbloquearam esta solicitação" style={{marginTop:18,paddingTop:16,borderTop:'1px solid #e2e8f0'}}>
+                <h3 style={{margin:'0 0 6px',fontSize:17,color:'#16324f'}}>Profissionais que liberaram os dados</h3>
+                <p style={{margin:'0 0 12px',fontSize:13,color:'#64748b'}}>Estes profissionais visualizaram sua solicitação e liberaram o acesso para entrar em contato com você.</p>
+                <div style={{display:'grid',gap:10}}>
+                  {request.unlockedProfessionals.map(professional => {
+                    const phoneDigits = String(professional.professional_phone || '').replace(/\\D/g,'')
+                    const whatsappDigits = phoneDigits.startsWith('55') ? phoneDigits : '55' + phoneDigits
+                    return <article key={professional.professional_id} style={{padding:14,border:'1px solid #dbe7e0',borderRadius:12,background:'#f8fcf9'}}>
+                      <strong style={{display:'block',fontSize:16,color:'#16324f'}}>{professional.professional_name || 'Profissional'}</strong>
+                      <span style={{display:'block',marginTop:2,fontSize:13,color:'#64748b'}}>{professional.profession || request.category_name} · Liberou em {professional.unlocked_at ? new Date(professional.unlocked_at).toLocaleString('pt-BR') : 'data não disponível'}</span>
+                      <div style={{display:'grid',gap:5,marginTop:10,fontSize:14,color:'#334155'}}>
+                        <span><b>Telefone:</b> {professional.professional_phone || 'Não informado'}</span>
+                        <span><b>E-mail:</b> {professional.professional_email || 'Não informado'}</span>
+                      </div>
+                      <div style={{display:'flex',gap:8,flexWrap:'wrap',marginTop:12}}>
+                        {phoneDigits && <a href={'tel:+' + (phoneDigits.startsWith('55') ? phoneDigits : '55' + phoneDigits)} style={{padding:'8px 12px',borderRadius:8,background:'#edf7f1',color:'#216342',fontWeight:700,textDecoration:'none'}}>Ligar</a>}
+                        {phoneDigits && <a href={'https://wa.me/' + whatsappDigits} target="_blank" rel="noreferrer" style={{padding:'8px 12px',borderRadius:8,background:'#e8f7ee',color:'#176b48',fontWeight:700,textDecoration:'none'}}>WhatsApp</a>}
+                        {professional.professional_email && <a href={'mailto:' + professional.professional_email} style={{padding:'8px 12px',borderRadius:8,background:'#eff6ff',color:'#1d4ed8',fontWeight:700,textDecoration:'none'}}>Enviar e-mail</a>}
+                      </div>
+                    </article>
+                  })}
+                </div>
+              </section>}
               {request.status==='pending_review' && <p style={{margin:'14px 0 0',fontSize:13,color:'#64748b'}}>Sua solicitação está sendo analisada pela equipe do Serviço Certo. Ela só será exibida aos profissionais depois da aprovação.</p>}
               {['pending_review','needs_changes','open','client_inactive'].includes(request.status) && editingRequestId !== request.id && <div style={{display:'flex',justifyContent:'flex-end',alignItems:'center',gap:10,marginTop:18,paddingTop:14,borderTop:'1px solid #e2e8f0'}}>
                 <span style={{fontSize:13,fontWeight:650,color:request.status==='client_inactive'?'#64748b':'#b91c1c'}}>{request.status==='client_inactive'?'Ativar solicitação':'Desativar solicitação'}</span>
