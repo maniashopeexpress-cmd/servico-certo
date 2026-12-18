@@ -2929,15 +2929,23 @@ function ProfessionalActivationForm({ services, servicesReady, onBack, onSaved }
           .from('professional_private_profiles').select('service_radius_km,cpf,birth_date,street,street_number,address_complement,postal_code,city,state').eq('user_id', user.id).maybeSingle()
         if (privateProfileError) throw privateProfileError
         if (privateProfile) {
-          setProfessionalCpf(privateProfile.cpf || '')
-          setProfessionalBirthDate(privateProfile.birth_date || '')
-          setClientAddress({ street: privateProfile.street, address_number: privateProfile.street_number, address_complement: privateProfile.address_complement, postal_code: privateProfile.postal_code, city: privateProfile.city, state: privateProfile.state })
-        } else {
-          const { data: clientDetails, error: clientDetailsError } = await supabase.rpc('client_get_own_details')
-          if (clientDetailsError) throw clientDetailsError
-          const details = Array.isArray(clientDetails) ? clientDetails[0] : clientDetails
-          if (details?.postal_code && details?.street && details?.address_number) setClientAddress(details)
+          setProfessionalCpf(formatProfessionalCpf(privateProfile.cpf || ''))
+          const storedBirthDate = String(privateProfile.birth_date || '')
+          setProfessionalBirthDate(storedBirthDate.includes('-') ? storedBirthDate.slice(8, 10) + '/' + storedBirthDate.slice(5, 7) + '/' + storedBirthDate.slice(0, 4) : formatProfessionalBirthDate(storedBirthDate))
         }
+        // Sempre consulta o cadastro do cliente, mesmo se houver perfil profissional parcial.
+        const { data: clientDetails, error: clientDetailsError } = await supabase.rpc('client_get_own_details')
+        if (clientDetailsError) throw clientDetailsError
+        const details = Array.isArray(clientDetails) ? clientDetails[0] : clientDetails
+        const resolvedAddress = {
+          street: details?.street || privateProfile?.street || user.user_metadata?.street || '',
+          address_number: details?.address_number || privateProfile?.street_number || user.user_metadata?.address_number || '',
+          address_complement: details?.address_complement || privateProfile?.address_complement || user.user_metadata?.address_complement || '',
+          postal_code: details?.postal_code || privateProfile?.postal_code || user.user_metadata?.postal_code || '',
+          city: details?.city || privateProfile?.city || user.user_metadata?.city || 'São Paulo',
+          state: details?.state || privateProfile?.state || user.user_metadata?.state || 'SP',
+        }
+        if (resolvedAddress.postal_code && resolvedAddress.street && resolvedAddress.address_number) setClientAddress(resolvedAddress)
         const optionIds = (savedOptions || []).map(item => Number(item.service_option_id))
         const mapped = (savedServices || []).map(item => {
           const category = availableServices.find(service => Number(service.id) === Number(item.category_id))
