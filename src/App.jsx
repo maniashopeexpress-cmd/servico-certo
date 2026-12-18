@@ -3889,7 +3889,7 @@ function App() {
         professional_id: user.id,
         category_id: categoryId,
         description: String(metadata.bio || '').trim() || null,
-        years_experience: Number(metadata.years_experience || 0),
+        years_experience: Number(selection?.years_experience ?? metadata.years_experience ?? 0),
         is_active: true,
       }, { onConflict: 'professional_id,category_id', ignoreDuplicates: true });
       if (serviceError) throw serviceError;
@@ -4122,7 +4122,7 @@ function App() {
     if (professionalSignupStep === 2 && (!email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()))) return showMessage('Informe um e-mail válido.')
     if (professionalSignupStep === 3 && !selectedCategory) return showMessage('Escolha sua profissão ou especialidade.')
     if (professionalSignupStep === 3 && selectedCategory && !getRequestServiceOptionIds(selectedCategory.name, professionalSelectedServices).length) return showMessage('Selecione ao menos um serviço para ' + selectedCategory.name + '.')
-    const invalidAdditionalSelection = additionalProfessionalSelections.find(item => !getRequestServiceOptionIds(item.category.name, item.selectedServices).length)
+    const invalidAdditionalSelection = additionalProfessionalSelections.find(item => !item.yearsExperience || !getRequestServiceOptionIds(item.category.name, item.selectedServices).length)
     if (professionalSignupStep === 3 && invalidAdditionalSelection) return showMessage('Selecione ao menos um serviço para ' + invalidAdditionalSelection.category.name + ' ou remova essa profissão.')
     if (professionalSignupStep === 3 && !yearsExperience) return showMessage('Informe seu tempo de experiência.')
     if (professionalSignupStep === 4) {
@@ -4468,7 +4468,7 @@ function App() {
         professional_id: user.id,
         category_id: categoryId,
         description: String(meta.bio || '').trim() || null,
-        years_experience: Number(meta.years_experience || 0),
+        years_experience: Number(selection?.years_experience ?? meta.years_experience ?? 0),
         is_active: true,
       }, { onConflict: 'professional_id,category_id', ignoreDuplicates: true })
       if (serviceInsertError) throw serviceInsertError
@@ -4519,7 +4519,7 @@ function App() {
     if (!email.trim()) return showMessage('Informe seu e-mail.')
     if (account !== 'client' && !selectedCategory) return showMessage('Escolha uma categoria profissional.')
     const professionalServiceOptionIds = account !== 'client' && selectedCategory ? getRequestServiceOptionIds(selectedCategory.name, professionalSelectedServices) : []
-    const allProfessionalSelections = account !== 'client' && selectedCategory ? [{ category_id: Number(selectedCategory.id), service_option_ids: professionalServiceOptionIds }, ...additionalProfessionalSelections.map(item => ({ category_id: Number(item.category.id), service_option_ids: getRequestServiceOptionIds(item.category.name, item.selectedServices) }))] : []
+    const allProfessionalSelections = account !== 'client' && selectedCategory ? [{ category_id: Number(selectedCategory.id), service_option_ids: professionalServiceOptionIds, years_experience: Number(yearsExperience) }, ...additionalProfessionalSelections.map(item => ({ category_id: Number(item.category.id), service_option_ids: getRequestServiceOptionIds(item.category.name, item.selectedServices), years_experience: Number(item.yearsExperience) }))] : []
     if (account !== 'client' && (!professionalServiceOptionIds.length || allProfessionalSelections.some(item => !item.category_id || !item.service_option_ids.length))) return showMessage('Selecione ao menos um serviço em cada profissão cadastrada.')
 
     setLoading(true)
@@ -4932,12 +4932,13 @@ function App() {
                     {selectedCategory && <div className="professional-service-selection"><div className="form-subtitle">Serviços que você realiza em {selectedCategory.name}</div><p className="form-help">Marque os serviços que você realmente atende nesta profissão.</p><ServiceOptionsPicker category={selectedCategory.name} value={professionalSelectedServices} onChange={setProfessionalSelectedServices} idPrefix="professional-service"/></div>}
                     {additionalProfessionalSelections.map((selection,index) => <div key={selection.category.id} className="professional-service-selection" style={{marginTop:16,padding:14,border:'1px solid #dbe4ea',borderRadius:12,background:'#fbfdff'}}>
                       <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:10,marginBottom:10}}><strong>{selection.category.name}</strong><button type="button" className="auth-cancel" onClick={() => setAdditionalProfessionalSelections(current => current.filter((_,i) => i !== index))} aria-label={'Remover '+selection.category.name} style={{color:'#b91c1c'}}>Remover ×</button></div>
-                      <div className="form-subtitle">Serviços que você realiza</div><p className="form-help">Selecione os serviços desta profissão.</p>
+                      <div className="form-select-field" style={{display:'grid',gap:7,position:'relative',minWidth:0,marginBottom:14}}><span className="form-field-label">Tempo de experiência em {selection.category.name}</span><select value={selection.yearsExperience} onChange={e => setAdditionalProfessionalSelections(current => current.map((item,i) => i === index ? {...item,yearsExperience:e.target.value} : item))} style={{width:'100%',padding:'12px 14px',border:'1px solid #d8dce2',borderRadius:10,background:'#fff',color:'#20242a',font:'inherit'}} required><option value="">Selecione</option><option value="0">Menos de 1 ano</option><option value="1">1 a 2 anos</option><option value="3">3 a 5 anos</option><option value="6">6 a 10 anos</option><option value="11">Mais de 10 anos</option></select></div>
+                      <div className="form-subtitle">Serviços que você realiza em {selection.category.name}</div><p className="form-help">Selecione os serviços desta profissão.</p>
                       <ServiceOptionsPicker category={selection.category.name} value={selection.selectedServices} onChange={next => setAdditionalProfessionalSelections(current => current.map((item,i) => i === index ? {...item,selectedServices:next} : item))} idPrefix={'professional-service-extra-'+selection.category.id}/>
                     </div>)}
                     <div style={{display:'grid',gap:8,marginTop:12}}>
                       <button type="button" className="auth-cancel" style={{width:'100%',border:'1px dashed #25845a',color:'#176b48',padding:12,borderRadius:10}} onClick={() => {setAdditionalCategoryMenuOpen(value => !value);setCategoryMenuOpen(false);setExperienceMenuOpen(false)}}>＋ Adicionar outra profissão ou conhecimento</button>
-                      {additionalCategoryMenuOpen && <div className="form-select-options" style={{display:'grid',gap:2,maxHeight:220,overflowY:'auto',padding:6,border:'1px solid #d8dce2',borderRadius:10,background:'#fff',boxShadow:'0 8px 24px rgba(0,0,0,.10)'}} role="listbox" aria-label="Adicionar profissão">{services.filter(s => s.active && s.dbAvailable && s.id !== selectedCategory?.id && !additionalProfessionalSelections.some(item => item.category.id === s.id)).map(s => <button type="button" key={s.id} style={{padding:'10px 12px',border:0,borderRadius:7,background:'#fff',color:'#20242a',textAlign:'left',font:'inherit'}} onClick={() => {setAdditionalProfessionalSelections(current => [...current,{category:s,selectedServices:[]}]);setAdditionalCategoryMenuOpen(false)}}>{s.name}</button>)}</div>}
+                      {additionalCategoryMenuOpen && <div className="form-select-options" style={{display:'grid',gap:2,maxHeight:220,overflowY:'auto',padding:6,border:'1px solid #d8dce2',borderRadius:10,background:'#fff',boxShadow:'0 8px 24px rgba(0,0,0,.10)'}} role="listbox" aria-label="Adicionar profissão">{services.filter(s => s.active && s.dbAvailable && s.id !== selectedCategory?.id && !additionalProfessionalSelections.some(item => item.category.id === s.id)).map(s => <button type="button" key={s.id} style={{padding:'10px 12px',border:0,borderRadius:7,background:'#fff',color:'#20242a',textAlign:'left',font:'inherit'}} onClick={() => {setAdditionalProfessionalSelections(current => [...current,{category:s,selectedServices:[],yearsExperience:''}]);setAdditionalCategoryMenuOpen(false)}}>{s.name}</button>)}</div>}
                       <small style={{color:'#64748b'}}>Você pode cadastrar uma profissão ou várias. Selecione pelo menos uma para continuar.</small>
                     </div>
                     <label>Fale um pouco sobre seu trabalho<textarea value={bio} onChange={e => setBio(e.target.value)} placeholder="Conte sua experiência, especialidades e como trabalha..." rows="4" maxLength="700"/></label>
