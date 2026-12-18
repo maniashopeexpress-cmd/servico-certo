@@ -2804,7 +2804,12 @@ function ProfessionalOpportunitiesPortal({ onSwitchAccount, onSignOut }) {
     try {
       const { data, error: rpcError } = await supabase.rpc('professional_list_available_requests')
       if (rpcError) throw rpcError
-      setItems(data || [])
+      const opportunities = await Promise.all((data || []).map(async item => {
+        const { data: firstName, error: nameError } = await supabase.rpc('professional_get_client_first_name', { p_request_id: item.request_id })
+        if (nameError) throw nameError
+        return { ...item, client_first_name: firstName || 'Cliente' }
+      }))
+      setItems(opportunities)
     } catch (err) {
       setError(err.message || 'Não foi possível carregar as oportunidades.')
     } finally {
@@ -2823,7 +2828,7 @@ function ProfessionalOpportunitiesPortal({ onSwitchAccount, onSignOut }) {
       if (rpcError) throw rpcError
       const result = Array.isArray(data) ? data[0] : data
       setItems(current => current.map(row => row.request_id === item.request_id
-        ? { ...row, ...(result || {}), is_unlocked: true }
+        ? { ...row, ...(result || {}), client_first_name: row.client_first_name, is_unlocked: true }
         : row))
       setSuccess(`Pedido #${item.request_id} desbloqueado. Os dados completos do cliente foram liberados para esta oportunidade.`)
     } catch (err) {
@@ -2861,7 +2866,7 @@ function ProfessionalOpportunitiesPortal({ onSwitchAccount, onSignOut }) {
           <p style={{ color: '#334155', whiteSpace: 'pre-wrap', lineHeight: 1.6 }}>{item.description}</p>
           {!!(item.selected_services || []).length && <p style={{ color: '#475569', fontSize: 14 }}><strong>Serviços:</strong> {item.selected_services.join(', ')}</p>}
           <div style={{ marginTop: 14, padding: 14, borderRadius: 12, background: '#f8fafc', border: '1px solid #e2e8f0' }}>
-            <strong style={{ display: 'block', color: '#16324f', marginBottom: 8 }}>Contato do cliente {item.is_unlocked ? '— liberado' : '— parcialmente protegido'}</strong>
+            <strong style={{ display: 'block', color: '#16324f', marginBottom: 8 }}>Contato de {item.client_first_name || 'Cliente'} {item.is_unlocked ? '— liberado' : '— parcialmente protegido'}</strong>
             <p style={{ margin: '5px 0', color: '#475569', fontSize: 14 }}><strong>Telefone:</strong> {item.client_phone || 'Não informado'}</p>
             <p style={{ margin: '5px 0', color: '#475569', fontSize: 14 }}><strong>E-mail:</strong> {item.client_email || 'Não informado'}</p>
             <p style={{ margin: '5px 0', color: '#475569', fontSize: 14 }}><strong>Endereço:</strong> {[item.client_street, item.client_address_number, item.client_address_complement, item.client_neighborhood, item.client_city, item.client_state].filter(Boolean).join(', ') || 'Região informada'}</p>
