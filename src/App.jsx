@@ -3893,7 +3893,7 @@ function App() {
         is_active: true,
       }, { onConflict: 'professional_id,category_id', ignoreDuplicates: true });
       if (serviceError) throw serviceError;
-      const { error: activateServiceError } = await supabase.from('professional_services').update({ is_active: true }).eq('professional_id', user.id).eq('category_id', categoryId);
+      const { error: activateServiceError } = await supabase.from('professional_services').update({ is_active: true, years_experience: Number(selection?.years_experience ?? metadata.years_experience ?? 0) }).eq('professional_id', user.id).eq('category_id', categoryId);
       if (activateServiceError) throw activateServiceError;
       const { data: existingOptions, error: optionsReadError } = await supabase.from('professional_service_options')
         .select('service_option_id').eq('professional_id', user.id).in('service_option_id', optionIds);
@@ -4472,7 +4472,7 @@ function App() {
         is_active: true,
       }, { onConflict: 'professional_id,category_id', ignoreDuplicates: true })
       if (serviceInsertError) throw serviceInsertError
-      const { error: activateServiceError } = await supabase.from('professional_services').update({ is_active: true }).eq('professional_id', user.id).eq('category_id', categoryId)
+      const { error: activateServiceError } = await supabase.from('professional_services').update({ is_active: true, years_experience: Number(selection?.years_experience ?? metadata.years_experience ?? 0) }).eq('professional_id', user.id).eq('category_id', categoryId)
       if (activateServiceError) throw activateServiceError
       const { data: existingOptions, error: optionsReadError } = await supabase
         .from('professional_service_options')
