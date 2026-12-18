@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { supabase } from './supabase'
 
 // Mantém os links de autenticação no ambiente de teste atual.
-const AUTH_REDIRECT_URL = 'https://servico-certo-git-teste-ajustes-portal-cli-075ee2-servico-certo.vercel.app/'
+const AUTH_REDIRECT_URL = window.location.origin
 
 const featuredSaoPauloNeighborhoods = [
   "Aclimação", "Água Branca", "Alto de Pinheiros", "Bela Vista", "Belém",
@@ -2108,7 +2108,7 @@ async function deletePendingRequestPhotos(key) {
 
 
 
-function ClientAccountSettings({ onBack }) {
+function ClientAccountSettings({ onBack, onContinue, activateClientRole = false }) {
   const [details, setDetails] = useState(null);
   const [fullName, setFullName] = useState('');
   const [phone, setPhone] = useState('');
@@ -2125,6 +2125,7 @@ function ClientAccountSettings({ onBack }) {
   const [notice, setNotice] = useState('');
   const [cepError, setCepError] = useState('');
   const [cepVerified, setCepVerified] = useState(false);
+  const [savedSuccessfully, setSavedSuccessfully] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -2201,6 +2202,10 @@ function ClientAccountSettings({ onBack }) {
         p_neighborhood: neighborhood.trim() || null,
       });
       if (error) throw error;
+      if (activateClientRole) {
+        const { error: roleError } = await supabase.from('profiles').update({ account_type: 'both' }).eq('id', sessionData.session.user.id);
+        if (roleError) throw new Error('Seus dados foram salvos, mas não foi possível ativar a área do cliente: ' + roleError.message);
+      }
       let emailNotice = '';
       if (email.trim().toLowerCase() !== (sessionData.session.user.email || details?.email || '').toLowerCase()) {
         const { error: emailError } = await supabase.auth.updateUser({ email: email.trim() });
@@ -2208,6 +2213,7 @@ function ClientAccountSettings({ onBack }) {
         emailNotice = ' Enviamos uma confirmação para o novo e-mail. Ele só será alterado após a confirmação.';
       }
       setDetails(current => ({ ...current, full_name: fullName.trim(), phone: phone.trim(), postal_code: postalCode.replace(/\D/g, ''), city, state, street: street.trim(), address_number: addressNumber.trim(), address_complement: addressComplement.trim(), neighborhood: neighborhood.trim() }));
+      setSavedSuccessfully(true);
       setNotice('Seus dados foram atualizados.' + emailNotice);
     } catch (error) {
       setNotice(error.message || 'Não foi possível salvar seus dados.');
@@ -2240,6 +2246,7 @@ function ClientAccountSettings({ onBack }) {
       <label>Bairro<input value={neighborhood} onChange={e=>setNeighborhood(e.target.value)}/></label>
       {notice && <div className="request-notice" role="status">{notice}</div>}
       <button className="request-submit" type="submit" disabled={saving}>{saving?'Salvando...':'Salvar meus dados'}</button>
+      {savedSuccessfully && onContinue && <button type="button" className="access-primary" style={{width:'100%',marginTop:10}} onClick={onContinue}>Continuar para escolher um serviço</button>}
     </form>}
   </section>;
 }
@@ -2398,6 +2405,7 @@ function ClientRequestsPortal({ onNewRequest, onEditDetails, onSwitchAccount, on
   const [editSelectedServices, setEditSelectedServices] = useState([])
   const [requestActionBusy, setRequestActionBusy] = useState(false)
   const [requestActionError, setRequestActionError] = useState('')
+  const [activeArea, setActiveArea] = useState('client')
 
   async function loadRequests() {
     setLoading(true)
@@ -2584,14 +2592,23 @@ function ClientRequestsPortal({ onNewRequest, onEditDetails, onSwitchAccount, on
   }
 
   return (
-    <section style={{maxWidth:1040,margin:'0 auto',padding:'44px 20px 100px',minHeight:'65vh'}}>
-      <span className="section-kicker">PORTAL DO CLIENTE</span>
-      <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:16,flexWrap:'wrap',margin:'10px 0 28px'}}>
-        <div><h1 style={{fontSize:'clamp(2rem,5vw,3rem)',margin:'0 0 8px'}}>Meus pedidos</h1><p style={{color:'#64748b',margin:0}}>Acompanhe suas solicitações e o andamento de cada uma.</p></div>
-        <div style={{display:'flex',gap:10,flexWrap:'wrap'}}>
+    <section className={"client-portal-shell " + (activeArea === "professional" ? "professional-area" : "")} style={{maxWidth:1040,margin:'0 auto',padding:'24px 20px 100px',minHeight:'65vh'}}>
+      <div className="portal-area-switcher" aria-label="Alternar área">
+        <button type="button" className={"portal-area-tab " + (activeArea === "client" ? "is-current" : "")} onClick={() => setActiveArea("client")} aria-current={activeArea === "client" ? "page" : undefined}>
+          <span className="portal-area-icon" aria-hidden="true">⌂</span>
+          <span className="portal-area-copy"><strong>Área do cliente</strong><small>{activeArea === "client" ? "Você está aqui" : "Acessar"}</small></span>
+        </button>
+        <button type="button" className={"portal-area-tab " + (activeArea === "professional" ? "is-current" : "")} onClick={() => setActiveArea("professional")} aria-current={activeArea === "professional" ? "page" : undefined}>
+          <span className="portal-area-icon" aria-hidden="true">▣</span>
+          <span className="portal-area-copy"><strong>Área profissional</strong><small>{activeArea === "professional" ? "Você está aqui" : "Acessar"}</small></span>
+        </button>
+      </div>
+      {activeArea === "professional" ? <div className="auth-message portal-area-prompt" role="status"><strong>Você também presta serviços?</strong><p>Cadastre-se para oferecer seus serviços no Serviço Certo.</p><button className="access-primary" onClick={onSwitchAccount}>Cadastrar como profissional</button></div> : <>
+      <div className="client-portal-heading">
+        <div><span className="section-kicker">PORTAL DO CLIENTE</span><h1>Meus pedidos</h1><p>Acompanhe suas solicitações e o andamento de cada uma.</p></div>
+        <div className="client-portal-actions">
           <button className="access-primary" onClick={onNewRequest}>Solicitar serviço</button>
           <button className="auth-cancel" onClick={onEditDetails}>Meus dados</button>
-          <button className="auth-cancel" onClick={onSwitchAccount}>Trocar de conta</button>
           <button className="auth-cancel" onClick={onSignOut}>Sair</button>
         </div>
       </div>
@@ -2605,9 +2622,12 @@ function ClientRequestsPortal({ onNewRequest, onEditDetails, onSwitchAccount, on
         <div style={{display:'grid',gap:14}}>
           {requests.map(request => (
             <article key={request.id} style={{padding:22,border:'1px solid #e2e8f0',borderRadius:16,background:'#fff',filter:request.status==='client_inactive'?'grayscale(1)':'none',opacity:request.status==='client_inactive'?.78:1,transition:'filter .2s, opacity .2s'}}>
-              <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:12,flexWrap:'nowrap'}}>
-                <span className="section-kicker" style={{minWidth:0}}>{request.category_name || 'Solicitação'}</span>
-                <span style={{display:'inline-flex',flexShrink:0,padding:'7px 11px',borderRadius:99,background:request.status==='pending_review'?'#fff7e6':'#edf7f1',color:request.status==='pending_review'?'#8a5a00':'#216342',fontWeight:700,fontSize:13,whiteSpace:'nowrap'}}>{statusLabels[request.status] || 'Em acompanhamento'}</span>
+              <div className="request-card-topline">
+                <span className="section-kicker request-card-category">{request.category_name || 'Solicitação'}</span>
+                <div className="request-card-status-actions">
+                  <span className="request-status-pill" style={{background:request.status==='pending_review'?'#fff7e6':'#edf7f1',color:request.status==='pending_review'?'#8a5a00':'#216342'}}>{statusLabels[request.status] || 'Em acompanhamento'}</span>
+                  {['pending_review','needs_changes','open'].includes(request.status) && editingRequestId !== request.id && <button type="button" className="request-edit-button" onClick={() => startEditingRequest(request)}>✎ Editar solicitação</button>}
+                </div>
               </div>
               {request.serviceOptionNames?.length > 0 && <div style={{fontSize:14,color:'#475569',fontWeight:600,marginTop:5,marginBottom:2}}>{request.serviceOptionNames.join(' · ')}</div>}
               {editingRequestId === request.id ? <div style={{display:'grid',gap:10,margin:'12px 0'}}>
@@ -2627,9 +2647,6 @@ function ClientRequestsPortal({ onNewRequest, onEditDetails, onSwitchAccount, on
               </div> : <>
                 {request.description && !/^\s*\(?\s*#{1,6}\s*.+?\s*[—-]\s*.+?\s*\)?\s*$/u.test(request.description.trim()) && <p style={{color:'#475569',margin:'8px 0 14px'}}>{request.description}</p>}
               </>}
-              {['pending_review','needs_changes','open'].includes(request.status) && editingRequestId !== request.id && <div style={{display:'flex',justifyContent:'flex-end',gap:8,flexWrap:'wrap',margin:'10px 0'}}>
-                <button type="button" className="auth-cancel" onClick={() => startEditingRequest(request)} style={{display:'inline-flex',alignItems:'center',justifyContent:'center',gap:7,background:'#fff7d6',borderColor:'#eab308',color:'#854d0e'}}>✎ Editar</button>
-              </div>}
               {request.status === 'client_inactive' && <p style={{margin:'12px 0',fontSize:13,color:'#64748b'}}>Solicitação desativada. Ela não aparece para novos profissionais. Ao ativar, será enviada novamente para análise antes de voltar à distribuição.</p>}
               {request.photoItems?.length > 0 && <div style={{display:'flex',gap:12,flexWrap:'wrap',margin:'12px 0'}}>
                 {request.photoItems.map((photo,index) => <div key={photo.path} style={{position:'relative',width:104,height:104}}>
@@ -2672,6 +2689,7 @@ function ClientRequestsPortal({ onNewRequest, onEditDetails, onSwitchAccount, on
           ))}
         </div>
       )}
+      </>}
     </section>
   )
 }
@@ -2760,7 +2778,206 @@ function ClientPortalDemo() {
  </section>
 }
 
-export default function App() {
+function ProfessionalActivationForm({ services, servicesReady, onBack, onSaved }) {
+  const [selectedCategory, setSelectedCategory] = useState(null)
+  const [selectedServices, setSelectedServices] = useState([])
+  const [additionalSelections, setAdditionalSelections] = useState([])
+  const [categoryMenuOpen, setCategoryMenuOpen] = useState(false)
+  const [additionalMenuOpen, setAdditionalMenuOpen] = useState(false)
+  const [loading, setLoading] = useState(true)
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    let active = true
+    let timedOut = false
+    let timeoutId = null
+    async function loadProfessionalSelections() {
+      if (!servicesReady) return
+      setLoading(true)
+      setError('')
+      timeoutId = window.setTimeout(() => {
+        timedOut = true
+        if (active) {
+          setError('O carregamento das profissões demorou mais que o esperado. Volte à área do cliente e tente novamente.')
+          setLoading(false)
+        }
+      }, 15000)
+      try {
+        const availableServices = (services || []).filter(service => service.active && service.dbAvailable)
+        if (!availableServices.length) throw new Error('Não foi possível carregar a lista de profissões. Volte à área do cliente e tente novamente.')
+        const { data: sessionData, error: sessionError } = await supabase.auth.getSession()
+        if (sessionError) throw sessionError
+        const user = sessionData.session?.user
+        if (!user?.id) throw new Error('Sua sessão expirou. Entre novamente para continuar.')
+        const { data: profile, error: profileError } = await supabase
+          .from('profiles').select('account_type').eq('id', user.id).maybeSingle()
+        if (profileError) throw profileError
+        if (!profile) throw new Error('Não encontramos seu cadastro principal. Entre novamente e tente outra vez.')
+        const { data: savedServices, error: servicesError } = await supabase
+          .from('professional_services').select('category_id').eq('professional_id', user.id)
+        if (servicesError) throw servicesError
+        const { data: savedOptions, error: optionsError } = await supabase
+          .from('professional_service_options').select('service_option_id').eq('professional_id', user.id)
+        if (optionsError) throw optionsError
+        const optionIds = (savedOptions || []).map(item => Number(item.service_option_id))
+        const mapped = (savedServices || []).map(item => {
+          const category = availableServices.find(service => Number(service.id) === Number(item.category_id))
+          if (!category) return null
+          const categoryOptions = optionIds.filter(id => getRequestServiceOptionIds(category.name, getRequestServiceSelectionLabels(category.name, [id])).includes(id))
+          return {
+            category,
+            selectedServices: getRequestServiceSelectionLabels(category.name, categoryOptions),
+          }
+        }).filter(Boolean)
+        if (!active || timedOut) return
+        setSelectedCategory(mapped[0]?.category || null)
+        setSelectedServices(mapped[0]?.selectedServices || [])
+        setAdditionalSelections(mapped.slice(1).map(item => ({ category: item.category, selectedServices: item.selectedServices })))
+      } catch (loadError) {
+        if (active && !timedOut) setError(loadError.message || 'Não foi possível carregar suas profissões.')
+      } finally {
+        if (timeoutId) window.clearTimeout(timeoutId)
+        if (active) setLoading(false)
+      }
+    }
+    loadProfessionalSelections()
+    return () => {
+      active = false
+      if (timeoutId) window.clearTimeout(timeoutId)
+    }
+  }, [services, servicesReady])
+
+  async function saveSelections(event) {
+    event.preventDefault()
+    setError('')
+    const selections = selectedCategory
+      ? [{ category: selectedCategory, selectedServices }, ...additionalSelections]
+      : additionalSelections
+    if (!selections.length) {
+      setError('Selecione pelo menos uma profissão ou conhecimento.')
+      return
+    }
+    const payload = selections.map(item => ({
+      category_id: Number(item.category.id),
+      service_option_ids: getRequestServiceOptionIds(item.category.name, item.selectedServices),
+    }))
+    if (payload.some(item => !item.category_id || !item.service_option_ids.length)) {
+      setError('Selecione ao menos um serviço em cada profissão.')
+      return
+    }
+
+    setSaving(true)
+    try {
+      const { data: sessionData, error: sessionError } = await supabase.auth.getSession()
+      if (sessionError) throw sessionError
+      const user = sessionData.session?.user
+      if (!user?.id) throw new Error('Sua sessão expirou. Entre novamente para continuar.')
+
+      const { data: profile, error: profileError } = await supabase
+        .from('profiles').select('account_type').eq('id', user.id).maybeSingle()
+      if (profileError) throw profileError
+      if (!profile) throw new Error('Não encontramos seu cadastro principal.')
+      if (profile.account_type === 'client') {
+        const { error: roleError } = await supabase.from('profiles')
+          .update({ account_type: 'both' }).eq('id', user.id)
+        if (roleError) throw roleError
+      }
+
+      const { data: existingServices, error: existingError } = await supabase
+        .from('professional_services').select('category_id').eq('professional_id', user.id)
+      if (existingError) throw existingError
+      const selectedIds = payload.map(item => item.category_id)
+      const removedIds = (existingServices || [])
+        .map(item => Number(item.category_id)).filter(id => !selectedIds.includes(id))
+
+      const { error: clearOptionsError } = await supabase.from('professional_service_options')
+        .delete().eq('professional_id', user.id)
+      if (clearOptionsError) throw clearOptionsError
+
+      for (const item of payload) {
+        const { error: serviceError } = await supabase.from('professional_services').upsert({
+          professional_id: user.id,
+          category_id: item.category_id,
+          is_active: false,
+        }, { onConflict: 'professional_id,category_id', ignoreDuplicates: true })
+        if (serviceError) throw serviceError
+      }
+
+      for (const categoryId of removedIds) {
+        const { error: removeServiceError } = await supabase.from('professional_services')
+          .delete().eq('professional_id', user.id).eq('category_id', categoryId)
+        if (removeServiceError) throw removeServiceError
+      }
+
+      const optionRows = payload.flatMap(item => item.service_option_ids.map(service_option_id => ({
+        professional_id: user.id,
+        service_option_id,
+      })))
+      const { error: saveOptionsError } = await supabase.from('professional_service_options').insert(optionRows)
+      if (saveOptionsError) throw saveOptionsError
+
+      onSaved('Profissões e serviços salvos na sua conta. Seu perfil profissional ficará sujeito à análise da plataforma.')
+    } catch (saveError) {
+      setError(saveError.message || 'Não foi possível salvar suas profissões. Confira e tente novamente.')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  const availableCategories = (services || []).filter(service =>
+    service.active && service.dbAvailable &&
+    service.id !== selectedCategory?.id &&
+    !additionalSelections.some(item => item.category.id === service.id)
+  )
+
+  return (
+    <section className="professional-page" style={{ minHeight: '70vh', padding: '36px 20px 80px' }}>
+      <div style={{ maxWidth: 760, margin: '0 auto', background: '#fff', border: '1px solid #e2e8f0', borderRadius: 20, padding: 'clamp(20px,4vw,36px)', boxShadow: '0 12px 36px rgba(15,23,42,.06)' }}>
+        <button type="button" className="auth-cancel" onClick={(event) => { event.preventDefault(); event.stopPropagation(); if (typeof onBack === 'function') onBack(); }} style={{ marginBottom: 22, cursor: 'pointer', pointerEvents: 'auto' }}>← Voltar à área do cliente</button>
+        <span className="section-kicker">ÁREA PROFISSIONAL</span>
+        <h1 style={{ margin: '10px 0 8px', fontSize: 'clamp(1.8rem,4vw,2.5rem)', color: '#16324f' }}>Selecione o que você faz</h1>
+        <p style={{ color: '#64748b', margin: '0 0 24px' }}>Selecione suas profissões e conhecimentos. Seus dados pessoais e seu endereço já estão vinculados à sua conta.</p>
+        {loading ? <p role="status">Carregando suas profissões...</p> : <form onSubmit={saveSelections} style={{ display: 'grid', gap: 18 }}>
+          <div className="form-select-field" style={{ display: 'grid', gap: 8, position: 'relative' }}>
+            <span className="form-field-label">Profissão / especialidade</span>
+            <button type="button" className="form-select-trigger" style={{ width: '100%', display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 14px', border: '1px solid #d8dce2', borderRadius: 10, background: '#fff', color: '#20242a', textAlign: 'left', font: 'inherit' }} aria-expanded={categoryMenuOpen} onClick={() => setCategoryMenuOpen(value => !value)}>
+              {selectedCategory?.name || 'Selecione sua profissão'} <span aria-hidden="true">⌄</span>
+            </button>
+            {categoryMenuOpen && <div className="form-select-options" role="listbox" aria-label="Profissões" style={{ display: 'grid', gap: 2, maxHeight: 220, overflowY: 'auto', padding: 6, border: '1px solid #d8dce2', borderRadius: 10, background: '#fff', boxShadow: '0 8px 24px rgba(0,0,0,.10)', zIndex: 5 }}>
+              {(services || []).filter(service => service.active && service.dbAvailable).map(service => <button type="button" role="option" aria-selected={selectedCategory?.id === service.id} key={service.id} onClick={() => { setSelectedCategory(service); setSelectedServices([]); setCategoryMenuOpen(false) }} style={{ padding: '10px 12px', border: 0, borderRadius: 7, background: '#fff', color: '#20242a', textAlign: 'left', font: 'inherit' }}>{service.name}</button>)}
+            </div>}
+          </div>
+          {selectedCategory && <div className="professional-service-selection">
+            <div className="form-subtitle">Serviços que você realiza em {selectedCategory.name}</div>
+            <p className="form-help">Marque os serviços que você realmente atende nesta profissão.</p>
+            <ServiceOptionsPicker category={selectedCategory.name} value={selectedServices} onChange={setSelectedServices} idPrefix="professional-activation-service"/>
+          </div>}
+          {additionalSelections.map((selection, index) => <div key={selection.category.id} className="professional-service-selection" style={{ marginTop: 4, padding: 14, border: '1px solid #dbe4ea', borderRadius: 12, background: '#fbfdff' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, marginBottom: 10 }}>
+              <strong>{selection.category.name}</strong>
+              <button type="button" className="auth-cancel" onClick={() => setAdditionalSelections(current => current.filter((_, i) => i !== index))} style={{ color: '#b91c1c' }}>Remover ×</button>
+            </div>
+            <div className="form-subtitle">Serviços que você realiza</div>
+            <p className="form-help">Selecione os serviços desta profissão.</p>
+            <ServiceOptionsPicker category={selection.category.name} value={selection.selectedServices} onChange={next => setAdditionalSelections(current => current.map((item, i) => i === index ? { ...item, selectedServices: next } : item))} idPrefix={'professional-activation-extra-' + selection.category.id}/>
+          </div>)}
+          <div style={{ display: 'grid', gap: 8 }}>
+            <button type="button" className="auth-cancel" style={{ width: '100%', border: '1px dashed #25845a', color: '#176b48', padding: 12, borderRadius: 10 }} onClick={() => { setAdditionalMenuOpen(value => !value); setCategoryMenuOpen(false) }}>＋ Adicionar outra profissão ou conhecimento</button>
+            {additionalMenuOpen && <div className="form-select-options" role="listbox" aria-label="Adicionar profissão" style={{ display: 'grid', gap: 2, maxHeight: 220, overflowY: 'auto', padding: 6, border: '1px solid #d8dce2', borderRadius: 10, background: '#fff', boxShadow: '0 8px 24px rgba(0,0,0,.10)' }}>
+              {availableCategories.map(service => <button type="button" role="option" key={service.id} onClick={() => { setAdditionalSelections(current => [...current, { category: service, selectedServices: [] }]); setAdditionalMenuOpen(false) }} style={{ padding: '10px 12px', border: 0, borderRadius: 7, background: '#fff', color: '#20242a', textAlign: 'left', font: 'inherit' }}>{service.name}</button>)}
+              {!availableCategories.length && <small style={{ padding: 10, color: '#64748b' }}>Todas as profissões disponíveis já foram adicionadas.</small>}
+            </div>}
+          </div>
+          {error && <div className="auth-message error" role="alert">{error}</div>}
+          <button className="access-primary" type="submit" disabled={saving || !selectedCategory && !additionalSelections.length}>{saving ? 'Salvando...' : 'Salvar profissões e serviços'}</button>
+        </form>}
+      </div>
+    </section>
+  )
+}
+
+function App() {
   useEffect(() => {
     const viewport = window.visualViewport
     const updateViewportHeight = () => {
@@ -2786,35 +3003,18 @@ export default function App() {
     }
   }, [])
   const [selectedCategory, setSelectedCategory] = useState(null)
+  const [additionalProfessionalSelections, setAdditionalProfessionalSelections] = useState([])
+  const [additionalCategoryMenuOpen, setAdditionalCategoryMenuOpen] = useState(false)
   const [categoryMenuOpen, setCategoryMenuOpen] = useState(false)
   const [experienceMenuOpen, setExperienceMenuOpen] = useState(false)
-  const [currentPage, setCurrentPage] = useState(() => {
-    // Evita mostrar a home enquanto o Supabase processa o retorno do link de e-mail.
-    const query = new URLSearchParams(window.location.search)
-    const hash = new URLSearchParams(window.location.hash.replace(/^#/, ''))
-    const isAuthCallback =
-      query.has('code') ||
-      query.has('token_hash') ||
-      hash.has('access_token') ||
-      hash.has('refresh_token') ||
-      ['signup', 'magiclink', 'recovery'].includes(hash.get('type'))
-    if (isAuthCallback) return 'auth-return'
-    try {
-      const savedPage = sessionStorage.getItem('servico-certo-current-page')
-      return savedPage || 'home'
-    } catch {
-      return 'home'
-    }
-  })
-
-  useEffect(() => {
-    try {
-      sessionStorage.setItem('servico-certo-current-page', currentPage)
-    } catch (error) {
-      console.warn('Não foi possível preservar a tela atual nesta sessão:', error)
-    }
-  }, [currentPage])
+  // Cada abertura do site começa na home. As telas internas são acessadas pela navegação.
+  const [currentPage, setCurrentPage] = useState('home')
   const [isAdmin, setIsAdmin] = useState(false)
+  const [isAuthenticated, setIsAuthenticated] = useState(false)
+  const [authSessionReady, setAuthSessionReady] = useState(false)
+  const [professionalAreaNotice, setProfessionalAreaNotice] = useState('')
+  const [showClientAreaPrompt, setShowClientAreaPrompt] = useState(false)
+  const [clientDetailsReturnPage, setClientDetailsReturnPage] = useState('client-portal')
   const [adminRequests, setAdminRequests] = useState([])
   const [selectedAdminRequestIds, setSelectedAdminRequestIds] = useState([])
   const [adminRequestView, setAdminRequestView] = useState('active')
@@ -2853,6 +3053,7 @@ export default function App() {
   const [professionalNeighborhoodId, setProfessionalNeighborhoodId] = useState(null)
   const [professionalNeighborhoodSuggestions, setProfessionalNeighborhoodSuggestions] = useState([])
   const [services, setServices] = useState(defaultServices)
+  const [servicesReady, setServicesReady] = useState(false)
   const [bio, setBio] = useState('')
   const [yearsExperience, setYearsExperience] = useState('')
   const [avatarFile, setAvatarFile] = useState(null)
@@ -3113,6 +3314,7 @@ export default function App() {
             if (privateInsertError) throw privateInsertError
           }
         }
+        await persistProfessionalSignupServices(user)
 
         // O tipo da conta já vem no metadata da sessão. Usamos esse dado primeiro
         // para evitar bloquear o retorno quando o SELECT de profiles estiver sem GRANT.
@@ -3166,6 +3368,21 @@ export default function App() {
       active = false
       listener.subscription.unsubscribe()
     }
+  }, [])
+
+  useEffect(() => {
+    let alive = true
+    supabase.auth.getSession().then(({ data }) => {
+      if (!alive) return
+      setIsAuthenticated(Boolean(data.session?.user))
+      setAuthSessionReady(true)
+    })
+    const { data: authListener } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (!alive) return
+      setIsAuthenticated(Boolean(session?.user))
+      setAuthSessionReady(true)
+    })
+    return () => { alive = false; authListener.subscription.unsubscribe() }
   }, [])
 
   useEffect(() => {
@@ -3306,6 +3523,133 @@ export default function App() {
     setMessageType('')
   }
 
+  async function persistProfessionalUpgrade(user, metadata) {
+    if (!user?.id) throw new Error('Sua sessão expirou. Entre novamente para continuar.');
+    const { data: currentProfile, error: profileReadError } = await supabase.from('profiles').select('account_type').eq('id', user.id).maybeSingle();
+    if (profileReadError) throw profileReadError;
+    if (!currentProfile) throw new Error('Não encontramos seu perfil principal. Entre novamente e tente outra vez.');
+
+    const privateData = {
+      user_id: user.id,
+      cpf: String(metadata.cpf || '').replace(/\\D/g, ''),
+      birth_date: metadata.birth_date,
+      street: metadata.street,
+      street_number: metadata.address_number,
+      address_complement: metadata.address_complement || null,
+      postal_code: String(metadata.postal_code || '').replace(/\\D/g, ''),
+      city: metadata.city || 'São Paulo',
+      state: metadata.state || 'SP',
+    };
+    const { data: existingPrivate, error: privateReadError } = await supabase.from('professional_private_profiles').select('user_id').eq('user_id', user.id).maybeSingle();
+    if (privateReadError) throw privateReadError;
+    const privateWrite = existingPrivate
+      ? await supabase.from('professional_private_profiles').update(privateData).eq('user_id', user.id)
+      : await supabase.from('professional_private_profiles').insert(privateData);
+    if (privateWrite.error) throw privateWrite.error;
+
+    const { error: roleError } = await supabase.from('profiles').update({ account_type: 'both' }).eq('id', user.id);
+    if (roleError) throw roleError;
+
+    const selections = Array.isArray(metadata.professional_services) ? metadata.professional_services : [];
+    for (const selection of selections) {
+      const categoryId = Number(selection?.category_id || 0);
+      const optionIds = [...new Set((selection?.service_option_ids || []).map(Number).filter(Number.isFinite))];
+      if (!categoryId || !optionIds.length) continue;
+      const { error: serviceError } = await supabase.from('professional_services').upsert({
+        professional_id: user.id,
+        category_id: categoryId,
+        description: String(metadata.bio || '').trim() || null,
+        years_experience: Number(metadata.years_experience || 0),
+        is_active: false,
+      }, { onConflict: 'professional_id,category_id', ignoreDuplicates: true });
+      if (serviceError) throw serviceError;
+      const { data: existingOptions, error: optionsReadError } = await supabase.from('professional_service_options')
+        .select('service_option_id').eq('professional_id', user.id).in('service_option_id', optionIds);
+      if (optionsReadError) throw optionsReadError;
+      const existingIds = new Set((existingOptions || []).map(item => Number(item.service_option_id)));
+      const missingIds = optionIds.filter(id => !existingIds.has(id));
+      if (missingIds.length) {
+        const { error: optionsError } = await supabase.from('professional_service_options').insert(
+          missingIds.map(service_option_id => ({ professional_id: user.id, service_option_id }))
+        );
+        if (optionsError) throw optionsError;
+      }
+    }
+  }
+
+  async function startProfessionalArea() {
+    setProfessionalAreaNotice('');
+    try {
+      const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+      if (sessionError) throw sessionError;
+      const user = sessionData.session?.user;
+      if (!user?.id) {
+        setCurrentPage('home');
+        openAuth('login', 'client', null);
+        showMessage('Entre na sua conta para ativar a área profissional.', 'error');
+        return;
+      }
+
+      // Não reabrir o formulário de ativação quando já existe um cadastro profissional enviado.
+      const { data: savedServices, error: servicesError } = await supabase
+        .from('professional_services')
+        .select('category_id,is_active')
+        .eq('professional_id', user.id);
+      if (servicesError) throw servicesError;
+
+      if ((savedServices || []).length > 0) {
+        const isApproved = savedServices.some(item => item.is_active === true);
+        setProfessionalAreaNotice(
+          isApproved
+            ? 'Seu cadastro profissional foi aprovado. A área de oportunidades será disponibilizada nesta etapa do Serviço Certo.'
+            : 'Seu cadastro profissional está em análise pela plataforma. Você poderá acessar a área profissional assim que a equipe concluir a moderação.'
+        );
+        setAuthMode(null);
+        setCurrentPage('professional');
+        window.scrollTo(0, 0);
+        return;
+      }
+
+      setAuthMode(null);
+      setCurrentPage('professional-setup');
+      window.scrollTo(0, 0);
+    } catch (error) {
+      setProfessionalAreaNotice(error.message || 'Não foi possível abrir a área profissional.');
+      setCurrentPage('professional');
+    }
+  }
+
+  async function startClientAreaFromProfessional() {
+    setProfessionalAreaNotice('');
+    try {
+      const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+      if (sessionError) throw sessionError;
+      const user = sessionData.session?.user;
+      if (!user?.id) {
+        setProfessionalAreaNotice('Entre na sua conta para acessar a área do cliente.');
+        setCurrentPage('home');
+        openAuth('login', 'client', null);
+        return;
+      }
+      const { error: roleError } = await supabase.from('profiles').update({ account_type: 'both' }).eq('id', user.id);
+      if (roleError) throw roleError;
+      const { data: detailsData, error: detailsError } = await supabase.rpc('client_get_own_details');
+      if (detailsError) throw detailsError;
+      const details = Array.isArray(detailsData) ? detailsData[0] : detailsData;
+      const hasClientDetails = Boolean(details?.full_name && details?.phone && details?.postal_code && details?.street && details?.address_number);
+      if (hasClientDetails) {
+        setCurrentPage('client-request');
+      } else {
+        setClientDetailsReturnPage('professional');
+        setCurrentPage('client-details');
+      }
+      window.scrollTo(0, 0);
+    } catch (error) {
+      setProfessionalAreaNotice(error.message || 'Não foi possível abrir a área do cliente.');
+      setCurrentPage('professional');
+    }
+  }
+
   function openServiceRequest(category = '', preserveSelections = false, selectionConfirmed = false) {
     setRequestTermsAccepted(false)
     setRequestSelectionConfirmed(selectionConfirmed)
@@ -3322,14 +3666,26 @@ export default function App() {
   useEffect(() => {
     let active = true
     async function loadServiceCategories() {
-      const { data, error } = await supabase.from('service_categories').select('id, name, launch_available, is_active').eq('is_active', true).order('name')
-      if (error) { console.error('Não foi possível carregar as categorias:', error); return }
-      if (active && data) {
+      try {
+        const query = supabase.from('service_categories').select('id, name, launch_available, is_active').eq('is_active', true).order('name')
+        const timeout = new Promise((_, reject) => window.setTimeout(() => reject(new Error('A consulta de profissões demorou mais que o esperado.')), 12000))
+        const { data, error } = await Promise.race([query, timeout])
+        if (error) throw error
+        const rows = Array.isArray(data) ? data : []
         const normalize = value => (value || '').normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLocaleLowerCase('pt-BR').replace(/[^a-z0-9]/g, '')
-        setServices(defaultServices.map(service => {
-          const match = data.find(item => normalize(item.name) === normalize(service.name) || (service.id === 2 && normalize(item.name).includes('arcondicionado')))
-          return { ...service, id: match?.id ?? service.id, dbAvailable: Boolean(match), active: true }
-        }))
+        const mapped = defaultServices.map(service => {
+          const match = rows.find(item => normalize(item.name) === normalize(service.name) ||
+            (service.id === 2 && normalize(item.name).includes('arcondicionado')) ||
+            (service.name === 'Marceneiro e montador de móveis' && normalize(item.name).includes('marceneiroemontador')))
+          return { ...service, id: match?.id ?? service.id, dbAvailable: Boolean(match), active: Boolean(match && match.launch_available && match.is_active) }
+        })
+        if (active) setServices(mapped)
+      } catch (error) {
+        console.error('Não foi possível carregar as categorias:', error)
+        if (active) setServices(defaultServices.map(service => ({ ...service, dbAvailable: false, active: false })))
+      } finally {
+        // A tela de ativação nunca deve ficar presa no estado de carregamento.
+        if (active) setServicesReady(true)
       }
     }
     loadServiceCategories()
@@ -3429,6 +3785,9 @@ export default function App() {
     if (professionalSignupStep === 1 && !fullName.trim()) return showMessage('Informe seu nome.')
     if (professionalSignupStep === 2 && (!email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()))) return showMessage('Informe um e-mail válido.')
     if (professionalSignupStep === 3 && !selectedCategory) return showMessage('Escolha sua profissão ou especialidade.')
+    if (professionalSignupStep === 3 && selectedCategory && !getRequestServiceOptionIds(selectedCategory.name, professionalSelectedServices).length) return showMessage('Selecione ao menos um serviço para ' + selectedCategory.name + '.')
+    const invalidAdditionalSelection = additionalProfessionalSelections.find(item => !getRequestServiceOptionIds(item.category.name, item.selectedServices).length)
+    if (professionalSignupStep === 3 && invalidAdditionalSelection) return showMessage('Selecione ao menos um serviço para ' + invalidAdditionalSelection.category.name + ' ou remova essa profissão.')
     if (professionalSignupStep === 3 && !yearsExperience) return showMessage('Informe seu tempo de experiência.')
     if (professionalSignupStep === 4) {
       const born = birthDate ? new Date(birthDate + 'T00:00:00') : null
@@ -3438,7 +3797,7 @@ export default function App() {
       if (!isValidCPF(cpf)) return showMessage('CPF inválido. Confira os números informados.')
     }
     if (professionalSignupStep === 5) {
-      if (!professionalCepVerified || !street.trim() || !addressNumber.trim() || postalCode.replace(/\D/g, '').length !== 8) return showMessage('Consulte e valide um CEP de São Paulo, confira a rua e preencha o número do endereço.')
+      if (!professionalCepVerified || !street.trim() || !addressNumber.trim() || postalCode.replace(/\D/g, '').length !== 8) return showMessage('Confira os dados obrigatórios do endereço.')
       if (!neighborhood.trim() || !professionalNeighborhoodId) return showMessage('Digite e selecione seu bairro na lista.')
     }
     if (professionalSignupStep === 6) {
@@ -3752,6 +4111,44 @@ export default function App() {
     }
   }
 
+  async function persistProfessionalSignupServices(user) {
+    const meta = user?.user_metadata || {}
+    if (!user?.id || !['professional', 'both'].includes(meta.account_type)) return
+    const selections = Array.isArray(meta.professional_services) ? meta.professional_services : []
+    const primaryCategoryId = Number(meta.service_category_id || 0)
+    for (const selection of selections) {
+      const categoryId = Number(selection?.category_id || 0)
+      const optionIds = [...new Set((selection?.service_option_ids || []).map(Number).filter(Number.isFinite))]
+      if (!categoryId || !optionIds.length) continue
+      // A primeira profissão e seus serviços já são criados pelo trigger handle_new_user.
+      if (categoryId === primaryCategoryId) continue
+      // A tabela não permite SELECT de serviços ainda inativos pelo próprio profissional.
+      // O UNIQUE (professional_id, category_id) e ignoreDuplicates tornam a gravação idempotente.
+      const { error: serviceInsertError } = await supabase.from('professional_services').upsert({
+        professional_id: user.id,
+        category_id: categoryId,
+        description: String(meta.bio || '').trim() || null,
+        years_experience: Number(meta.years_experience || 0),
+        is_active: false,
+      }, { onConflict: 'professional_id,category_id', ignoreDuplicates: true })
+      if (serviceInsertError) throw serviceInsertError
+      const { data: existingOptions, error: optionsReadError } = await supabase
+        .from('professional_service_options')
+        .select('service_option_id')
+        .eq('professional_id', user.id)
+        .in('service_option_id', optionIds)
+      if (optionsReadError) throw optionsReadError
+      const existingIds = new Set((existingOptions || []).map(item => Number(item.service_option_id)))
+      const missingIds = optionIds.filter(id => !existingIds.has(id))
+      if (missingIds.length) {
+        const { error: optionsInsertError } = await supabase.from('professional_service_options').insert(
+          missingIds.map(service_option_id => ({ professional_id: user.id, service_option_id }))
+        )
+        if (optionsInsertError) throw optionsInsertError
+      }
+    }
+  }
+
   async function handleSignup(event) {
     event.preventDefault()
     setMessage('')
@@ -3779,7 +4176,8 @@ export default function App() {
     if (!email.trim()) return showMessage('Informe seu e-mail.')
     if (account !== 'client' && !selectedCategory) return showMessage('Escolha uma categoria profissional.')
     const professionalServiceOptionIds = account !== 'client' && selectedCategory ? getRequestServiceOptionIds(selectedCategory.name, professionalSelectedServices) : []
-    if (account !== 'client' && !professionalServiceOptionIds.length) return showMessage('Selecione ao menos um serviço que você realiza.')
+    const allProfessionalSelections = account !== 'client' && selectedCategory ? [{ category_id: Number(selectedCategory.id), service_option_ids: professionalServiceOptionIds }, ...additionalProfessionalSelections.map(item => ({ category_id: Number(item.category.id), service_option_ids: getRequestServiceOptionIds(item.category.name, item.selectedServices) }))] : []
+    if (account !== 'client' && (!professionalServiceOptionIds.length || allProfessionalSelections.some(item => !item.category_id || !item.service_option_ids.length))) return showMessage('Selecione ao menos um serviço em cada profissão cadastrada.')
 
     setLoading(true)
     try {
@@ -3806,7 +4204,20 @@ export default function App() {
           birth_date: birthDate,
           ...(selectedCategory ? { service_category_id: String(selectedCategory.id) } : {}),
           service_option_ids: professionalServiceOptionIds,
+          professional_services: allProfessionalSelections,
         } : {}),
+      }
+      const { data: activeSession, error: activeSessionError } = await supabase.auth.getSession();
+      if (activeSessionError) throw activeSessionError;
+      const activeUser = activeSession.session?.user;
+      if (account !== 'client' && activeUser?.id && activeUser.email?.toLowerCase() === email.trim().toLowerCase()) {
+        await persistProfessionalUpgrade(activeUser, metadata);
+        setAuthMode(null);
+        setPendingVerification(false);
+        setProfessionalAreaNotice('Cadastro profissional recebido. Suas profissões e serviços foram registrados na mesma conta; o perfil ficará sujeito à ativação pela plataforma.');
+        setCurrentPage('professional');
+        window.scrollTo(0, 0);
+        return;
       }
       const { error } = await supabase.auth.signInWithOtp({
         email: email.trim(),
@@ -3861,6 +4272,7 @@ export default function App() {
         })
         if (profileSaveError) throw new Error('Seu e-mail foi confirmado, mas não conseguimos salvar o endereço do cadastro: ' + profileSaveError.message)
       }
+      if (completedSignup && ['professional', 'both'].includes(data.user.user_metadata?.account_type)) await persistProfessionalSignupServices(data.user)
       setPendingVerification(false)
       setOtp('')
       const { data: adminAccess, error: adminCheckError } = await supabase.rpc('is_current_user_admin')
@@ -3935,7 +4347,7 @@ export default function App() {
   }
 
   return (
-    <div className={`app-shell ${currentPage === 'professional' ? 'professional-mode' : ''}`} id="inicio">
+    <div className={`app-shell ${['professional', 'professional-setup'].includes(currentPage) ? 'professional-mode' : ''}`} id="inicio">
       {currentPage !== 'auth-return' && <header className="site-header">
         <a className="brand" href="#inicio" aria-label="Serviço Certo, início" onClick={event => { event.preventDefault(); setCurrentPage('home'); setAuthMode(null); setRequestOpen(false); setExpandedCategory(''); window.scrollTo({top:0,behavior:'smooth'}); }}>
           <span className="brand-mark"><Icon name="check" size={19} strokeWidth={2.5}/></span>
@@ -3946,12 +4358,14 @@ export default function App() {
         </nav>
         <div className="header-actions">
           {isAdmin && <button className="nav-link" onClick={() => { setCurrentPage('admin'); loadAdminRequests(); window.scrollTo(0,0) }}>Administração</button>}
-          <button className="clean-client-login" onClick={() => openAuth('login','client',null)}>Entrar</button>
+          {authSessionReady && (isAuthenticated
+            ? <button className="clean-client-login" onClick={() => { setCurrentPage('client-portal'); setAuthMode(null); window.scrollTo(0,0); }}>Área do cliente</button>
+            : <button className="clean-client-login" onClick={() => openAuth('login','client',null)}>Entrar</button>)}
         </div>
       </header>}
 
       <main>
-        {currentPage === 'auth-return' ? <section role="status" aria-live="polite" style={{minHeight:'75vh',display:'grid',placeContent:'center',textAlign:'center',padding:24,color:'#334155'}}><div style={{width:34,height:34,border:'3px solid #e2e8f0',borderTopColor:'#2563eb',borderRadius:'50%',margin:'0 auto 18px',animation:'sc-auth-spin .8s linear infinite'}}/><h1 style={{fontSize:22,margin:'0 0 8px'}}>Confirmando seu acesso</h1><p style={{margin:0,color:'#64748b'}}>Estamos abrindo seus pedidos com segurança...</p><style>{'@keyframes sc-auth-spin{to{transform:rotate(360deg)}}'}</style></section> : currentPage === 'client-portal' ? <ClientRequestsPortal onNewRequest={() => {setCurrentPage('client-request');window.scrollTo(0,0)}} onEditDetails={() => {setCurrentPage('client-details');window.scrollTo(0,0)}} onSwitchAccount={async () => {await supabase.auth.signOut();setEmail('');setIsAdmin(false);setCurrentPage('home');openAuth('login','client',null);window.scrollTo(0,0)}} onSignOut={async () => {await supabase.auth.signOut();setEmail('');setCurrentPage('home');setIsAdmin(false);window.scrollTo(0,0)}}/> : currentPage === 'client-request' ? <ClientRequestForm services={services} onBack={() => setCurrentPage('client-portal')} onEditDetails={() => setCurrentPage('client-details')} onDone={() => {setCurrentPage('client-portal');window.scrollTo(0,0)}}/> : currentPage === 'client-details' ? <ClientAccountSettings onBack={() => setCurrentPage('client-portal')}/> : currentPage === 'client-demo' ? <ClientPortalDemo/> : currentPage === 'admin' ? <section className="admin-page" style={{maxWidth:1080,margin:'0 auto',padding:'56px 24px 100px',minHeight:'70vh'}}>
+        {currentPage === 'auth-return' ? <section role="status" aria-live="polite" style={{minHeight:'75vh',display:'grid',placeContent:'center',textAlign:'center',padding:24,color:'#334155'}}><div style={{width:34,height:34,border:'3px solid #e2e8f0',borderTopColor:'#2563eb',borderRadius:'50%',margin:'0 auto 18px',animation:'sc-auth-spin .8s linear infinite'}}/><h1 style={{fontSize:22,margin:'0 0 8px'}}>Confirmando seu acesso</h1><p style={{margin:0,color:'#64748b'}}>Estamos abrindo seus pedidos com segurança...</p><style>{'@keyframes sc-auth-spin{to{transform:rotate(360deg)}}'}</style></section> : currentPage === 'client-portal' ? <ClientRequestsPortal onNewRequest={() => {setCurrentPage('client-request');window.scrollTo(0,0)}} onEditDetails={() => {setCurrentPage('client-details');window.scrollTo(0,0)}} onSwitchAccount={startProfessionalArea} onSignOut={async () => {await supabase.auth.signOut();setEmail('');setCurrentPage('home');setIsAdmin(false);window.scrollTo(0,0)}}/> : currentPage === 'professional-setup' ? <ProfessionalActivationForm services={services} servicesReady={servicesReady} onBack={() => { setCurrentPage('client-portal'); window.scrollTo(0, 0) }} onSaved={notice => { setProfessionalAreaNotice(notice); setCurrentPage('professional'); window.scrollTo(0, 0) }}/> : currentPage === 'client-request' ? <ClientRequestForm services={services} onBack={() => setCurrentPage('client-portal')} onEditDetails={() => setCurrentPage('client-details')} onDone={() => {setCurrentPage('client-portal');window.scrollTo(0,0)}}/> : currentPage === 'client-details' ? <ClientAccountSettings onBack={() => setCurrentPage(clientDetailsReturnPage)} activateClientRole={clientDetailsReturnPage === 'professional'} onContinue={() => {setCurrentPage('client-request');window.scrollTo(0,0)}}/> : currentPage === 'client-demo' ? <ClientPortalDemo/> : currentPage === 'admin' ? <section className="admin-page" style={{maxWidth:1080,margin:'0 auto',padding:'56px 24px 100px',minHeight:'70vh'}}>
           <span className="section-kicker">PAINEL RESTRITO</span>
           <h1 style={{fontSize:'clamp(2rem, 5vw, 3.4rem)',margin:'12px 0'}}>Moderação de solicitações</h1>
           <p style={{color:'#64748b',marginBottom:24}}>Os pedidos ficam privados até sua aprovação. Aqui você controla o que será publicado para os profissionais.</p>
@@ -4164,7 +4578,17 @@ export default function App() {
                   {professionalSignupStep === 3 && <>
                     <div className="form-select-field" style={{display:'grid',gap:7,position:'relative',minWidth:0}}><span className="form-field-label">Profissão / especialidade</span><button type="button" className="form-select-trigger" style={{width:'100%',display:'flex',justifyContent:'space-between',alignItems:'center',padding:'12px 14px',border:'1px solid #d8dce2',borderRadius:10,background:'#fff',color:'#20242a',textAlign:'left',font:'inherit'}} aria-expanded={categoryMenuOpen} onClick={() => {setCategoryMenuOpen(v => !v);setExperienceMenuOpen(false)}}>{selectedCategory?.name || 'Selecione sua especialidade'} <span aria-hidden="true">⌄</span></button>{categoryMenuOpen && <div className="form-select-options" style={{display:'grid',gap:2,maxHeight:220,overflowY:'auto',padding:6,border:'1px solid #d8dce2',borderRadius:10,background:'#fff',boxShadow:'0 8px 24px rgba(0,0,0,.10)',zIndex:5}} role="listbox" aria-label="Especialidades">{services.filter(s => s.active && s.dbAvailable).map(s => <button type="button" style={{padding:'10px 12px',border:0,borderRadius:7,background:'#fff',color:'#20242a',textAlign:'left',font:'inherit'}} role="option" aria-selected={selectedCategory?.id === s.id} key={s.id} onClick={() => {setSelectedCategory(s);setCategoryMenuOpen(false)}}>{s.name}</button>)}</div>}</div>
                     <div className="form-select-field" style={{display:'grid',gap:7,position:'relative',minWidth:0}}><span className="form-field-label">Tempo de experiência</span><button type="button" className="form-select-trigger" style={{width:'100%',display:'flex',justifyContent:'space-between',alignItems:'center',padding:'12px 14px',border:'1px solid #d8dce2',borderRadius:10,background:'#fff',color:'#20242a',textAlign:'left',font:'inherit'}} aria-expanded={experienceMenuOpen} onClick={() => {setExperienceMenuOpen(v => !v);setCategoryMenuOpen(false)}}>{({'0':'Menos de 1 ano','1':'1 a 2 anos','3':'3 a 5 anos','6':'6 a 10 anos','11':'Mais de 10 anos'})[yearsExperience] || 'Selecione'} <span aria-hidden="true">⌄</span></button>{experienceMenuOpen && <div className="form-select-options" style={{display:'grid',gap:2,maxHeight:220,overflowY:'auto',padding:6,border:'1px solid #d8dce2',borderRadius:10,background:'#fff',boxShadow:'0 8px 24px rgba(0,0,0,.10)',zIndex:5}} role="listbox" aria-label="Tempo de experiência">{[['0','Menos de 1 ano'],['1','1 a 2 anos'],['3','3 a 5 anos'],['6','6 a 10 anos'],['11','Mais de 10 anos']].map(([value,label]) => <button type="button" style={{padding:'10px 12px',border:0,borderRadius:7,background:'#fff',color:'#20242a',textAlign:'left',font:'inherit'}} role="option" aria-selected={yearsExperience === value} key={value} onClick={() => {setYearsExperience(value);setExperienceMenuOpen(false)}}>{label}</button>)}</div>}</div>
-                    {selectedCategory && <div className="professional-service-selection"><div className="form-subtitle">Serviços que você realiza</div><p className="form-help">Marque somente os serviços que você realmente atende. Você poderá selecionar mais de uma opção.</p><ServiceOptionsPicker category={selectedCategory.name} value={professionalSelectedServices} onChange={setProfessionalSelectedServices} idPrefix="professional-service"/></div>}
+                    {selectedCategory && <div className="professional-service-selection"><div className="form-subtitle">Serviços que você realiza em {selectedCategory.name}</div><p className="form-help">Marque os serviços que você realmente atende nesta profissão.</p><ServiceOptionsPicker category={selectedCategory.name} value={professionalSelectedServices} onChange={setProfessionalSelectedServices} idPrefix="professional-service"/></div>}
+                    {additionalProfessionalSelections.map((selection,index) => <div key={selection.category.id} className="professional-service-selection" style={{marginTop:16,padding:14,border:'1px solid #dbe4ea',borderRadius:12,background:'#fbfdff'}}>
+                      <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:10,marginBottom:10}}><strong>{selection.category.name}</strong><button type="button" className="auth-cancel" onClick={() => setAdditionalProfessionalSelections(current => current.filter((_,i) => i !== index))} aria-label={'Remover '+selection.category.name} style={{color:'#b91c1c'}}>Remover ×</button></div>
+                      <div className="form-subtitle">Serviços que você realiza</div><p className="form-help">Selecione os serviços desta profissão.</p>
+                      <ServiceOptionsPicker category={selection.category.name} value={selection.selectedServices} onChange={next => setAdditionalProfessionalSelections(current => current.map((item,i) => i === index ? {...item,selectedServices:next} : item))} idPrefix={'professional-service-extra-'+selection.category.id}/>
+                    </div>)}
+                    <div style={{display:'grid',gap:8,marginTop:12}}>
+                      <button type="button" className="auth-cancel" style={{width:'100%',border:'1px dashed #25845a',color:'#176b48',padding:12,borderRadius:10}} onClick={() => {setAdditionalCategoryMenuOpen(value => !value);setCategoryMenuOpen(false);setExperienceMenuOpen(false)}}>＋ Adicionar outra profissão ou conhecimento</button>
+                      {additionalCategoryMenuOpen && <div className="form-select-options" style={{display:'grid',gap:2,maxHeight:220,overflowY:'auto',padding:6,border:'1px solid #d8dce2',borderRadius:10,background:'#fff',boxShadow:'0 8px 24px rgba(0,0,0,.10)'}} role="listbox" aria-label="Adicionar profissão">{services.filter(s => s.active && s.dbAvailable && s.id !== selectedCategory?.id && !additionalProfessionalSelections.some(item => item.category.id === s.id)).map(s => <button type="button" key={s.id} style={{padding:'10px 12px',border:0,borderRadius:7,background:'#fff',color:'#20242a',textAlign:'left',font:'inherit'}} onClick={() => {setAdditionalProfessionalSelections(current => [...current,{category:s,selectedServices:[]}]);setAdditionalCategoryMenuOpen(false)}}>{s.name}</button>)}</div>}
+                      <small style={{color:'#64748b'}}>Você pode cadastrar uma profissão ou várias. Selecione pelo menos uma para continuar.</small>
+                    </div>
                     <label>Fale um pouco sobre seu trabalho<textarea value={bio} onChange={e => setBio(e.target.value)} placeholder="Conte sua experiência, especialidades e como trabalha..." rows="4" maxLength="700"/></label>
                   </>}
                   {professionalSignupStep === 4 && <><label>Data de nascimento<input type="date" value={birthDate} onChange={e => setBirthDate(e.target.value)} max={new Date().toISOString().slice(0,10)} required/></label><label>CPF<input inputMode="numeric" value={cpf} onChange={e => setCpf(e.target.value.replace(/\D/g,'').slice(0,11).replace(/(\d{3})(\d)/,'$1.$2').replace(/(\d{3})\.(\d{3})(\d)/,'$1.$2.$3').replace(/(\d{3})\.(\d{3})\.(\d{3})(\d{1,2})$/,'$1.$2.$3-$4'))} placeholder="000.000.000-00" maxLength={14} required/></label></>}
@@ -4209,16 +4633,20 @@ export default function App() {
             </div></div></div>}
           </div>
         </section>
-        </> : <section className="professional-page">
-          <div className="pro-page-hero"><div className="pro-headline-equal"><h1>Cansado de pagar caro</h1><h1>por clientes?</h1></div><p><strong>Também somos profissionais.</strong> Sabemos dos desafios de quem trabalha por conta própria.</p><p>Preços justos. Oportunidades reais.</p><button onClick={() => {setCurrentPage('home');openAuth('signup','professional',null)}}>Quero me cadastrar <Icon name="arrow" size={18}/></button><small>Desbloqueios grátis durante os testes. Cresça com a gente!</small></div>
+        </> : professionalAreaNotice ? <section className="professional-page" style={{minHeight:'65vh',display:'grid',placeItems:'start center',padding:'48px 20px'}}>
+          <div className="auth-message success" role="status" style={{width:'100%',maxWidth:720,margin:'0 auto',textAlign:'center'}}>{professionalAreaNotice}</div>
+        </section> : <section className="professional-page">
+          <div className="pro-page-hero"><button type="button" className="auth-cancel" onClick={() => setShowClientAreaPrompt(value => !value)} style={{marginBottom:18}}>Área do cliente</button>{showClientAreaPrompt && <div className="auth-message" role="status" style={{maxWidth:720,margin:'0 auto 18px'}}><strong>Você também precisa contratar serviços?</strong><p style={{margin:'6px 0 12px'}}>Clique aqui para escolher o serviço e solicitar um orçamento.</p><button type="button" className="access-primary" onClick={startClientAreaFromProfessional}>Escolher um serviço</button></div>}<div className="pro-headline-equal"><h1>Cansado de pagar caro</h1><h1>por clientes?</h1></div><p><strong>Também somos profissionais.</strong> Sabemos dos desafios de quem trabalha por conta própria.</p><p>Preços justos. Oportunidades reais.</p><button onClick={() => {setCurrentPage('home');openAuth('signup','professional',null)}}>Quero me cadastrar <Icon name="arrow" size={18}/></button><small>Desbloqueios grátis durante os testes. Cresça com a gente!</small></div>
           <div className="pro-benefits"><article><span>01</span><h3>Oportunidades compatíveis</h3><p>Receba pedidos relacionados à sua especialidade e região.</p></article><article><span>02</span><h3>Pedidos moderados</h3><p>A equipe analisa as solicitações antes da distribuição.</p></article><article><span>03</span><h3>Contato direto</h3><p>Desbloqueie o contato e negocie diretamente com o cliente por WhatsApp ou telefone.</p></article></div>
           <div className="pro-page-bottom"><h2>Encontre oportunidades.<br/><em>Organize seus atendimentos.</em></h2><button onClick={() => {setCurrentPage('home');window.scrollTo(0,0);openAuth('signup','professional',null)}}>Sou profissional — fazer cadastro <Icon name="arrow" size={18}/></button></div>
         </section>}
       </main>
 
-      <footer className="site-footer"><div className="footer-bottom"><span>© 2026 Serviço Certo. Todos os direitos reservados.</span><span>Feito para facilitar a vida.</span></div></footer>
+      {!(currentPage === 'professional' && professionalAreaNotice) && <footer className="site-footer"><div className="footer-bottom"><span>© 2026 Serviço Certo. Todos os direitos reservados.</span><span>Feito para facilitar a vida.</span></div></footer>}
 
       {currentPage === 'home' && !expandedCategory && <nav className="mobile-nav clean-mobile-nav" aria-label="Acesso rápido"><button type="button" onClick={()=>{setExpandedCategory('');if(currentPage!=='home'){setCurrentPage('home');window.setTimeout(()=>document.getElementById('categorias')?.scrollIntoView({behavior:'smooth'}),80)}else{document.getElementById('categorias')?.scrollIntoView({behavior:'smooth'})}}}><Icon name="search" size={19}/>Quero contratar</button><button type="button" onClick={()=>{setCurrentPage('professional');window.scrollTo({top:0,behavior:'smooth'})}}><Icon name="user-round" size={19}/>Quero trabalhar</button></nav>}
     </div>
   )
 }
+
+export default App
