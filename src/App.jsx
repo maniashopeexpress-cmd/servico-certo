@@ -3791,9 +3791,13 @@ function App() {
           window.scrollTo(0, 0)
         } else if (active) {
           // Nunca deixar a tela intermediária girando indefinidamente.
+          // A confirmação do link não deve abrir o modal automaticamente.
+          // Mantemos a pessoa na home; ela pode tocar em Entrar quando quiser.
           setCurrentPage('home')
-          setAuthMode('login')
-          showMessage('Seu acesso foi confirmado, mas não conseguimos identificar o tipo da conta. Entre novamente ou fale com o suporte.', 'error')
+          setAuthMode(null)
+          setPendingVerification(false)
+          setMessage('')
+          setMessageType('')
         }
       } catch (error) {
         console.error('Não foi possível concluir a solicitação após autenticação:', error)
@@ -3820,9 +3824,12 @@ function App() {
             setCurrentPage('client-portal')
             window.scrollTo(0, 0)
           } else {
+            // Falhas auxiliares no retorno não devem prender a home no modal.
             setCurrentPage('home')
-            setAuthMode('login')
-            showMessage('Seu acesso foi confirmado, mas houve uma falha ao concluir a entrada. Tente entrar novamente.', 'error')
+            setAuthMode(null)
+            setPendingVerification(false)
+            setMessage('')
+            setMessageType('')
           }
         }
       } finally {
@@ -4937,7 +4944,7 @@ function App() {
         </nav>
         <div className="header-actions">
           {isAdmin && <button className="nav-link" onClick={() => { setCurrentPage('admin'); loadAdminRequests(); window.scrollTo(0,0) }}>Administração</button>}
-          {authSessionReady && !isAuthenticated && <button className="clean-client-login" onClick={() => openAuth('login','client',null)}>Entrar</button>}
+          {currentPage === 'home' && <button className="clean-client-login" onClick={() => openAuth('login','client',null)}>Entrar</button>}
         </div>
       </header>}
 
