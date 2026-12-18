@@ -4568,19 +4568,23 @@ function App() {
   async function lookupProfessionalSignupCep(value = postalCode) {
     const digits = String(value || '').replace(/\D/g, '')
     if (digits.length !== 8) { setProfessionalCepVerified(false); setClientSignupCepError('Digite um CEP com 8 números.'); return }
-    setClientSignupCepError('')
+    setClientSignupCepError('Consultando CEP...')
     try {
       const response = await fetch('https://viacep.com.br/ws/' + digits + '/json/')
       if (!response.ok) throw new Error('Não foi possível consultar o CEP agora.')
       const result = await response.json()
       if (result.erro) throw new Error('CEP não encontrado. Confira os números.')
       if (!isSaoPauloCapital(result.localidade, result.uf)) throw new Error('Nesta fase, o Serviço Certo atende somente a cidade de São Paulo (capital).')
+
+      const neighborhoodName = String(result.bairro || '').trim()
+      setStreet(result.logradouro || '')
       setNeighborhood(neighborhoodName)
       const normalize = value => String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('pt-BR').trim()
       const matchedNeighborhood = neighborhoods.find(item => normalize(item.name) === normalize(neighborhoodName))
       setProfessionalNeighborhoodId(matchedNeighborhood?.id || null)
       setProfessionalNeighborhoodSuggestions([])
       setProfessionalCepVerified(true)
+      setClientSignupCepError('')
     } catch (error) {
       setProfessionalCepVerified(false)
       setClientSignupCepError(error.message || 'Não foi possível validar o CEP.')
