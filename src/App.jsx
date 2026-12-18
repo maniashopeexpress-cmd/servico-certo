@@ -2852,15 +2852,53 @@ function ProfessionalOpportunitiesPortal({ onEditDetails, onSignOut, onSwitchToC
     setLoading(true)
     setError('')
     try {
-      const { data: authData } = await supabase.auth.getUser()
+      const { data: authData, error: authError } = await supabase.auth.getUser()
+      if (authError) throw authError
       const currentUser = authData?.user
-      if (currentUser?.id) {
-        const { data: profile } = await supabase.from('profiles').select('full_name').eq('id', currentUser.id).maybeSingle()
-        setProfessionalName(profile?.full_name || currentUser.user_metadata?.full_name || currentUser.user_metadata?.name || 'Profissional')
-        const { data: privateProfile, error: privateError } = await supabase.from('professional_private_profiles').select('service_radius_km').eq('user_id', currentUser.id).maybeSingle()
-        if (privateError) throw privateError
-        if (privateProfile?.service_radius_km) setServiceRadiusKm(Math.min(100, Math.max(1, Number(privateProfile.service_radius_km))))
+      if (!currentUser?.id) throw new Error('Sua sessão expirou. Entre novamente para consultar oportunidades.')
+      const { data: profile, error: profileError } = await supabase.from('profiles').select('full_name').eq('id', currentUser.id).maybeSingle()
+      if (profileError) throw profileError
+      setProfessionalName(profile?.full_name || currentUser.user_metadata?.full_name || currentUser.user_metadata?.name || 'Profissional')
+
+      let { data: privateProfile, error: privateError } = await supabase.from('professional_private_profiles')
+        .select('service_radius_km').eq('user_id', currentUser.id).maybeSingle()
+      if (privateError) throw privateError
+
+      // Recupera automaticamente o perfil privado se o cadastro inicial deixou
+      // os dados apenas no metadata do Auth. A tabela é protegida por RLS e
+      // permite que cada profissional grave somente o próprio user_id.
+      if (!privateProfile) {
+        const metadata = currentUser.user_metadata || {}
+        const cpf = String(metadata.cpf || '').replace(/\\D/g, '')
+        const birthDate = String(metadata.birth_date || '')
+        const postalCode = String(metadata.postal_code || '').replace(/\\D/g, '')
+        const street = String(metadata.street || '').trim()
+        const streetNumber = String(metadata.address_number || '').trim()
+        if (cpf.length !== 11 || !birthDate || !/^\\d{4}-\\d{2}-\\d{2}$/.test(birthDate) ||
+            !street || !streetNumber || postalCode.length !== 8) {
+          throw new Error('Seu cadastro tem profissão, mas faltam dados obrigatórios do endereço ou cadastro privado. Abra “Meus dados” e salve novamente para concluir a configuração.')
+        }
+        const privatePayload = {
+          user_id: currentUser.id,
+          cpf,
+          birth_date: birthDate,
+          street,
+          street_number: streetNumber,
+          address_complement: metadata.address_complement || null,
+          postal_code: postalCode,
+          city: metadata.city || 'São Paulo',
+          state: String(metadata.state || 'SP').toUpperCase(),
+          service_radius_km: Math.min(25, Math.max(1, Number(metadata.service_radius_km || 10))),
+        }
+        const { error: insertPrivateError } = await supabase.from('professional_private_profiles').insert(privatePayload)
+        if (insertPrivateError) throw insertPrivateError
+        privateProfile = { service_radius_km: privatePayload.service_radius_km }
+        try { await cacheCepCoordinates(postalCode) } catch (geoError) {
+          console.warn('Não foi possível atualizar a geolocalização do CEP durante a recuperação do perfil profissional.', geoError)
+        }
       }
+      if (privateProfile?.service_radius_km) setServiceRadiusKm(Math.min(100, Math.max(1, Number(privateProfile.service_radius_km))))
+
       const { data, error: rpcError } = await supabase.rpc('professional_list_available_requests')
       if (rpcError) throw rpcError
       const opportunities = await Promise.all((data || []).map(async item => {
@@ -3694,7 +3732,9 @@ function App() {
         if (['professional', 'both'].includes(professionalMeta.account_type)
           && professionalMeta.cpf && professionalMeta.birth_date
           && professionalMeta.street && professionalMeta.address_number && professionalMeta.postal_code) {
-          await cacheCepCoordinates(professionalMeta.postal_code)
+          try { await cacheCepCoordinates(professionalMeta.postal_code) } catch (geoError) {
+            console.warn('Não foi possível atualizar a geolocalização do CEP; a gravação dos dados privados continuará.', geoError)
+          }
           const { data: privateProfile, error: privateReadError } = await supabase
             .from('professional_private_profiles')
             .select('user_id')
