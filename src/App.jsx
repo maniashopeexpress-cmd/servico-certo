@@ -2203,7 +2203,7 @@ function ClientAccountSettings({ onBack, onContinue, activateClientRole = false 
       });
       if (error) throw error;
       if (activateClientRole) {
-        const { error: roleError } = await supabase.from('profiles').update({ account_type: 'both' }).eq('id', sessionData.session.user.id);
+        const { error: roleError } = await supabase.from('profiles').update({ account_type: 'both', is_active: true }).eq('id', sessionData.session.user.id);
         if (roleError) throw new Error('Seus dados foram salvos, mas não foi possível ativar a área do cliente: ' + roleError.message);
       }
       let emailNotice = '';
@@ -2811,7 +2811,7 @@ function ProfessionalActivationForm({ services, servicesReady, onBack, onSaved }
         const user = sessionData.session?.user
         if (!user?.id) throw new Error('Sua sessão expirou. Entre novamente para continuar.')
         const { data: profile, error: profileError } = await supabase
-          .from('profiles').select('account_type').eq('id', user.id).maybeSingle()
+          .from('profiles').select('account_type,is_active').eq('id', user.id).maybeSingle()
         if (profileError) throw profileError
         if (!profile) throw new Error('Não encontramos seu cadastro principal. Entre novamente e tente outra vez.')
         const { data: savedServices, error: servicesError } = await supabase
@@ -2880,7 +2880,7 @@ function ProfessionalActivationForm({ services, servicesReady, onBack, onSaved }
       if (!profile) throw new Error('Não encontramos seu cadastro principal.')
       if (profile.account_type === 'client') {
         const { error: roleError } = await supabase.from('profiles')
-          .update({ account_type: 'both' }).eq('id', user.id)
+          .update({ account_type: 'both', is_active: true }).eq('id', user.id)
         if (roleError) throw roleError
       }
 
@@ -2902,6 +2902,8 @@ function ProfessionalActivationForm({ services, servicesReady, onBack, onSaved }
           is_active: true,
         }, { onConflict: 'professional_id,category_id', ignoreDuplicates: true })
         if (serviceError) throw serviceError
+        const { error: activateServiceError } = await supabase.from('professional_services').update({ is_active: true }).eq('professional_id', user.id).eq('category_id', item.category_id)
+        if (activateServiceError) throw activateServiceError
       }
 
       for (const categoryId of removedIds) {
@@ -2917,7 +2919,7 @@ function ProfessionalActivationForm({ services, servicesReady, onBack, onSaved }
       const { error: saveOptionsError } = await supabase.from('professional_service_options').insert(optionRows)
       if (saveOptionsError) throw saveOptionsError
 
-      onSaved('Profissões e serviços salvos na sua conta. Seu perfil profissional ficará sujeito à análise da plataforma.')
+      onSaved('Cadastro profissional ativo. Suas profissões e serviços foram salvos na sua conta.')
     } catch (saveError) {
       setError(saveError.message || 'Não foi possível salvar suas profissões. Confira e tente novamente.')
     } finally {
@@ -3584,7 +3586,7 @@ function App() {
       : await supabase.from('professional_private_profiles').insert(privateData);
     if (privateWrite.error) throw privateWrite.error;
 
-    const { error: roleError } = await supabase.from('profiles').update({ account_type: 'both' }).eq('id', user.id);
+    const { error: roleError } = await supabase.from('profiles').update({ account_type: 'both', is_active: true }).eq('id', user.id);
     if (roleError) throw roleError;
 
     const selections = Array.isArray(metadata.professional_services) ? metadata.professional_services : [];
@@ -3600,6 +3602,8 @@ function App() {
         is_active: true,
       }, { onConflict: 'professional_id,category_id', ignoreDuplicates: true });
       if (serviceError) throw serviceError;
+      const { error: activateServiceError } = await supabase.from('professional_services').update({ is_active: true }).eq('professional_id', user.id).eq('category_id', categoryId);
+      if (activateServiceError) throw activateServiceError;
       const { data: existingOptions, error: optionsReadError } = await supabase.from('professional_service_options')
         .select('service_option_id').eq('professional_id', user.id).in('service_option_id', optionIds);
       if (optionsReadError) throw optionsReadError;
@@ -3639,7 +3643,7 @@ function App() {
         setProfessionalAreaNotice(
           isApproved
             ? 'Seu cadastro profissional foi aprovado. A área de oportunidades será disponibilizada nesta etapa do Serviço Certo.'
-            : 'Seu cadastro profissional está em análise pela plataforma. Você poderá acessar a área profissional assim que a equipe concluir a moderação.'
+            : 'Seu cadastro profissional está ativo. A área de oportunidades será disponibilizada nesta etapa do Serviço Certo.'
         );
         setAuthMode(null);
         setCurrentPage('professional');
@@ -3668,7 +3672,7 @@ function App() {
         openAuth('login', 'client', null);
         return;
       }
-      const { error: roleError } = await supabase.from('profiles').update({ account_type: 'both' }).eq('id', user.id);
+      const { error: roleError } = await supabase.from('profiles').update({ account_type: 'both', is_active: true }).eq('id', user.id);
       if (roleError) throw roleError;
       const { data: detailsData, error: detailsError } = await supabase.rpc('client_get_own_details');
       if (detailsError) throw detailsError;
@@ -4169,6 +4173,8 @@ function App() {
         is_active: true,
       }, { onConflict: 'professional_id,category_id', ignoreDuplicates: true })
       if (serviceInsertError) throw serviceInsertError
+      const { error: activateServiceError } = await supabase.from('professional_services').update({ is_active: true }).eq('professional_id', user.id).eq('category_id', categoryId)
+      if (activateServiceError) throw activateServiceError
       const { data: existingOptions, error: optionsReadError } = await supabase
         .from('professional_service_options')
         .select('service_option_id')
