@@ -2460,6 +2460,18 @@ function ClientRequestsPortal({ onNewRequest, onEditDetails, onSwitchAccount, on
 
   useEffect(() => { loadRequests() }, [])
 
+  useEffect(() => {
+    const refreshWhenVisible = () => {
+      if (document.visibilityState === 'visible') loadRequests()
+    }
+    window.addEventListener('focus', refreshWhenVisible)
+    document.addEventListener('visibilitychange', refreshWhenVisible)
+    return () => {
+      window.removeEventListener('focus', refreshWhenVisible)
+      document.removeEventListener('visibilitychange', refreshWhenVisible)
+    }
+  }, [])
+
   async function removeRequestPhoto(request, photo) {
     setPhotoToRemove(null)
     setRequests(current => current.map(item => item.id === request.id ? { ...item, photoRemoving: photo.path } : item))
