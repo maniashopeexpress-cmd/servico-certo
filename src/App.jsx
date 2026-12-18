@@ -3582,12 +3582,34 @@ function App() {
     try {
       const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
       if (sessionError) throw sessionError;
-      if (!sessionData.session?.user?.id) {
+      const user = sessionData.session?.user;
+      if (!user?.id) {
         setCurrentPage('home');
         openAuth('login', 'client', null);
         showMessage('Entre na sua conta para ativar a área profissional.', 'error');
         return;
       }
+
+      // Não reabrir o formulário de ativação quando já existe um cadastro profissional enviado.
+      const { data: savedServices, error: servicesError } = await supabase
+        .from('professional_services')
+        .select('category_id,is_active')
+        .eq('professional_id', user.id);
+      if (servicesError) throw servicesError;
+
+      if ((savedServices || []).length > 0) {
+        const isApproved = savedServices.some(item => item.is_active === true);
+        setProfessionalAreaNotice(
+          isApproved
+            ? 'Seu cadastro profissional foi aprovado. A área de oportunidades será disponibilizada nesta etapa do Serviço Certo.'
+            : 'Seu cadastro profissional está em análise pela plataforma. Você poderá acessar a área profissional assim que a equipe concluir a moderação.'
+        );
+        setAuthMode(null);
+        setCurrentPage('professional');
+        window.scrollTo(0, 0);
+        return;
+      }
+
       setAuthMode(null);
       setCurrentPage('professional-setup');
       window.scrollTo(0, 0);
