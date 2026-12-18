@@ -3027,10 +3027,14 @@ function ProfessionalActivationForm({ services, servicesReady, onBack, onSaved }
           const storedBirthDate = String(privateProfile.birth_date || '')
           setProfessionalBirthDate(storedBirthDate.includes('-') ? storedBirthDate.slice(8, 10) + '/' + storedBirthDate.slice(5, 7) + '/' + storedBirthDate.slice(0, 4) : formatProfessionalBirthDate(storedBirthDate))
         }
-        // Sempre consulta o cadastro do cliente, mesmo se houver perfil profissional parcial.
-        const { data: clientDetails, error: clientDetailsError } = await supabase.rpc('client_get_own_details')
-        if (clientDetailsError) throw clientDetailsError
-        const details = Array.isArray(clientDetails) ? clientDetails[0] : clientDetails
+        // A RPC de detalhes do cliente é restrita a contas client/both.
+        // Contas exclusivamente profissionais recuperam o endereço do perfil profissional ou metadata.
+        let details = null
+        if (profile.account_type === 'client' || profile.account_type === 'both') {
+          const { data: clientDetails, error: clientDetailsError } = await supabase.rpc('client_get_own_details')
+          if (clientDetailsError) throw clientDetailsError
+          details = Array.isArray(clientDetails) ? clientDetails[0] : clientDetails
+        }
         const resolvedAddress = {
           street: details?.street || privateProfile?.street || user.user_metadata?.street || '',
           address_number: details?.address_number || privateProfile?.street_number || user.user_metadata?.address_number || '',
