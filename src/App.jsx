@@ -2864,6 +2864,10 @@ function ProfessionalOpportunitiesPortal({ onSwitchAccount, onSignOut }) {
   )
 }
 
+function formatProfessionalCpf(value) {
+  return String(value || '').replace(/\D/g, '').slice(0, 11).replace(/(\d{3})(\d)/, '$1.$2').replace(/(\d{3})\.(\d{3})(\d)/, '$1.$2.$3').replace(/(\d{3})\.(\d{3})\.(\d{3})(\d{1,2})$/, '$1.$2.$3-$4')
+}
+
 function formatProfessionalBirthDate(value) {
   const digits = String(value || '').replace(/\\D/g, '').slice(0, 8)
   if (digits.length <= 2) return digits
@@ -3137,7 +3141,7 @@ function ProfessionalActivationForm({ services, servicesReady, onBack, onSaved }
           {!clientAddress && <p style={{ color: '#b45309' }}>Complete seu endereço na área do cliente antes de ativar o perfil profissional.</p>}
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(220px,1fr))', gap: 12 }}>
             <label style={{ display: 'grid', gap: 6, color: '#334155', fontWeight: 600 }}>CPF
-              <input value={professionalCpf} onChange={event => setProfessionalCpf(event.target.value.replace(/\D/g, '').slice(0, 11).replace(/(\d{3})(\d)/, '$1.$2').replace(/(\d{3})\.(\d{3})(\d)/, '$1.$2.$3').replace(/(\d{3})\.(\d{3})\.(\d{3})(\d{1,2})$/, '$1.$2.$3-$4'))} inputMode="numeric" placeholder="000.000.000-00" maxLength={14} autoComplete="off" />
+              <input value={professionalCpf} onChange={event => setProfessionalCpf(formatProfessionalCpf(event.target.value))} inputMode="numeric" placeholder="000.000.000-00" maxLength={14} autoComplete="off" />
             </label>
             <label style={{ display: 'grid', gap: 6, color: '#334155', fontWeight: 600 }}>Data de nascimento
               <input type="text" value={professionalBirthDate} onChange={event => setProfessionalBirthDate(formatProfessionalBirthDate(event.target.value))} inputMode="numeric" placeholder="DD/MM/AAAA" maxLength={10} autoComplete="bday" />
