@@ -3048,6 +3048,7 @@ function App() {
   const [adminRequestView, setAdminRequestView] = useState('active')
   const [adminLoading, setAdminLoading] = useState(false)
   const [adminError, setAdminError] = useState('')
+  const [adminSuccess, setAdminSuccess] = useState('')
   const [pendingModeration, setPendingModeration] = useState(null)
   const [account, setAccount] = useState('client')
   const [authMode, setAuthMode] = useState(null)
@@ -3573,21 +3574,38 @@ function App() {
 
   async function confirmPendingModeration() {
     if (!pendingModeration || adminLoading) return
+    const requestIds = [...pendingModeration.requestIds]
     setAdminLoading(true)
     setAdminError('')
-    const failures = []
-    for (const requestId of pendingModeration.requestIds) {
-      const { error } = await supabase.rpc('admin_moderate_service_request', {
-        p_request_id: requestId, p_action: 'publish', p_reason: null,
+    setAdminSuccess('')
+    try {
+      for (const requestId of requestIds) {
+        const { error } = await supabase.rpc('admin_moderate_service_request', {
+          p_request_id: requestId, p_action: 'publish', p_reason: null,
+        })
+        if (error) throw new Error(`Pedido #${requestId}: ${error.message}`)
+      }
+
+      // Confirma no banco, pela listagem administrativa, antes de informar sucesso.
+      const { data: verifiedRequests, error: verifyError } = await supabase.rpc('admin_list_service_requests')
+      if (verifyError) throw new Error(`A publicação foi solicitada, mas não foi possível confirmar o status: ${verifyError.message}`)
+      const notPublished = requestIds.filter(id => {
+        const request = (verifiedRequests || []).find(item => Number(item.id) === Number(id))
+        return !request || request.status !== 'open'
       })
-      if (error) failures.push(`#${requestId}: ${error.message}`)
+      if (notPublished.length) throw new Error(`O banco não confirmou a publicação do(s) pedido(s) ${notPublished.map(id => `#${id}`).join(', ')}. Nenhum sucesso foi exibido.`)
+
+      setPendingModeration(null)
+      if (requestIds.length > 1) setSelectedAdminRequestIds([])
+      await loadAdminRequests()
+      setAdminSuccess(requestIds.length === 1
+        ? `Pedido #${requestIds[0]} publicado e confirmado.`
+        : `${requestIds.length} pedidos publicados e confirmados.`)
+    } catch (error) {
+      setAdminError(error?.message || 'Não foi possível concluir a publicação. Tente novamente.')
+    } finally {
+      setAdminLoading(false)
     }
-    const wasBulk = pendingModeration.requestIds.length > 1
-    setPendingModeration(null)
-    if (wasBulk) setSelectedAdminRequestIds([])
-    await loadAdminRequests()
-    if (failures.length) setAdminError(`Não foi possível publicar todos os pedidos: ${failures.join(' · ')}`)
-    setAdminLoading(false)
   }
 
   async function deleteAdminRequest(request) {
@@ -4502,6 +4520,7 @@ function App() {
             <button className="nav-link" style={{color:'#b91c1c'}} onClick={bulkDeleteAdminRequests} disabled={adminLoading || selectedAdminRequestIds.length===0}>Excluir selecionados</button>
           </div>}
           {adminError && <div className="auth-message error" role="alert">{adminError}</div>}
+          {adminSuccess && <div role="status" style={{padding:'11px 14px',marginBottom:14,borderRadius:10,background:'#eaf6ef',color:'#17633d',fontWeight:600}}>{adminSuccess}</div>}
           {adminLoading && adminRequests.length===0 ? <p>Carregando solicitações...</p> : adminRequests.filter(request=>adminRequestView==='archived'?request.status==='archived':adminRequestView==='inactive'?request.status==='client_inactive':request.status!=='archived'&&request.status!=='client_inactive').length===0 ? <div style={{padding:24,border:'1px solid #e2e8f0',borderRadius:16}}>{adminRequestView==='archived'?'Nenhum pedido arquivado.':adminRequestView==='inactive'?'Nenhum pedido desativado.':'Nenhum pedido ativo no momento.'}</div> : <div style={{display:'grid',gap:16}}>
             {adminRequests.filter(request=>adminRequestView==='archived'?request.status==='archived':adminRequestView==='inactive'?request.status==='client_inactive':request.status!=='archived'&&request.status!=='client_inactive').map(request=><article key={request.id} style={{padding:22,border:'1px solid #e2e8f0',borderRadius:18,background:'#fff',boxShadow:'0 8px 24px rgba(15,23,42,.05)'}}>
               <div style={{display:'flex',justifyContent:'space-between',gap:12,flexWrap:'wrap',alignItems:'center'}}>
