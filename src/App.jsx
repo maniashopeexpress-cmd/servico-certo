@@ -2309,7 +2309,7 @@ function ClientRequestForm({ services, onBack, onEditDetails, onDone }) {
     event.preventDefault();
     setNotice('');
     if (!categoryId || !category) { setNotice('Selecione a profissão ou especialidade.'); return; }
-    if (!description.trim()) { setNotice('Descreva sua solicitação para ajudar o profissional a entender o que precisa ser feito.'); return; }
+    if (description.trim().split(/\s+/).filter(Boolean).length < 2) { setNotice('Conte brevemente o que precisa ser feito, com pelo menos duas palavras.'); return; }
     const optionIds = getRequestServiceOptionIds(category, selectedServices);
     if (!optionIds.length) { setNotice('Selecione ao menos um tipo de serviço específico.'); return; }
     setBusy(true);
@@ -2385,7 +2385,7 @@ function ClientRequestForm({ services, onBack, onEditDetails, onDone }) {
     {loadingDetails ? <p role="status">Carregando seu cadastro...</p> : <form className="request-form" onSubmit={submit}>
       <label>Profissão / especialidade<select value={categoryId} onChange={e=>selectCategory(e.target.value)} required><option value="">Selecione uma categoria</option>{availableServices.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
       {category && <div className="category-service-catalog"><h4>Tipo de serviço</h4><p>Selecione o que você precisa.</p><ServiceOptionsPicker category={category} value={selectedServices} onChange={setSelectedServices} idPrefix="client-auth-service"/></div>}
-      <label>Descreva sua solicitação<textarea value={description} onChange={e=>setDescription(e.target.value)} placeholder="Conte os detalhes do serviço que precisa" rows="4" maxLength="1200" required/></label>
+      <label>Breve relato do serviço<textarea value={description} onChange={e=>setDescription(e.target.value)} placeholder="Conte brevemente o que precisa ser feito" rows="4" maxLength="1200" required minLength="3"/></label>
       <div className="request-upload">
         <b>Fotos do serviço <small>(opcional)</small></b>
         <small>Até 5 imagens, com no máximo 5 MB cada. JPG, PNG, WebP e HEIC/HEIF.</small>
@@ -4208,6 +4208,11 @@ function App() {
       setRequestNotice('Informe um endereço de e-mail válido.')
       return
     }
+    const descriptionWords = requestDescription.trim().split(/\s+/).filter(Boolean)
+    if (descriptionWords.length < 2) {
+      setRequestNotice('Conte brevemente o que precisa ser feito, com pelo menos duas palavras.')
+      return
+    }
     if (!requestTermsAccepted) {
       setRequestNotice('Leia e aceite os Termos de Uso e a Política de Privacidade para continuar.')
       return
@@ -4221,12 +4226,16 @@ function App() {
       return
     }
     const phoneDigits = getPhoneDigits(requestPhone)
-    if (phoneDigits && (validAreaCodes.length !== 67 || phoneNumberRules.length !== 134)) {
+    if (!phoneDigits) {
+      setRequestNotice('Informe seu telefone para que o profissional possa entrar em contato.')
+      return
+    }
+    if (validAreaCodes.length !== 67 || phoneNumberRules.length !== 134) {
       setRequestNotice('Não foi possível carregar as regras de validação do telefone. Aguarde um instante e tente novamente.')
       return
     }
     const phoneValidationError = getBrazilianPhoneError(requestPhone, validAreaCodes, phoneNumberRules, true)
-    if (phoneDigits && phoneValidationError) {
+    if (phoneValidationError) {
       setRequestPhoneError(phoneValidationError)
       setRequestNotice(phoneValidationError)
       return
@@ -4244,10 +4253,10 @@ function App() {
       submissionKey: window.crypto?.randomUUID ? window.crypto.randomUUID() : `${Date.now()}-${Math.random().toString(16).slice(2)}`,
       categoryId: selectedService.id,
       category: requestCategory || 'Serviço geral',
-      description: requestDescription.trim() || 'Sem descrição adicional.',
+      description: requestDescription.trim(),
       name: requestName.trim(),
       email: requestEmail.trim(),
-      phone: phoneDigits ? formatPhone(phoneDigits) : '',
+      phone: formatPhone(phoneDigits),
       location: requestAddress.trim(),
       street: requestStreet.trim(),
       addressNumber: requestAddressNumber.trim(),
@@ -4280,7 +4289,7 @@ function App() {
         p_city: draft.city,
         p_state: draft.state,
         p_title: draft.category + ' — ' + draft.location,
-        p_description: draft.description?.trim() || 'Sem descrição adicional.',
+        p_description: draft.description.trim(),
         p_client_name: draft.name,
         p_client_email: draft.email,
         p_client_phone: draft.phone,
@@ -4461,6 +4470,7 @@ function App() {
     event.preventDefault()
     setMessage('')
     if (!fullName.trim()) return showMessage('Informe seu nome.')
+    if (account === 'client' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) return showMessage('Informe um e-mail válido para acessar sua conta.')
     if (validAreaCodes.length !== 67 || phoneNumberRules.length !== 134) return showMessage('Não foi possível carregar as regras oficiais de telefone. Aguarde um instante e tente novamente.')
     const phoneValidationError = getBrazilianPhoneError(phone, validAreaCodes, phoneNumberRules, true)
     if (phoneValidationError) {
@@ -4764,8 +4774,9 @@ function App() {
                     <ServiceOptionsPicker category={requestCategory} value={requestSelectedServices} onChange={setRequestSelectedServices} idPrefix="request-service"/>
                   </div>}
                 </>}
-                <label>Se necessário, descreva sua solicitação
-                  <textarea value={requestDescription} onChange={e => setRequestDescription(e.target.value)} placeholder="Conte algum detalhe que possa ajudar o profissional" rows="4" maxLength="1200"/>
+                <label>Breve relato do serviço
+                  <textarea value={requestDescription} onChange={e => setRequestDescription(e.target.value)} placeholder="Conte brevemente o que precisa ser feito" rows="4" maxLength="1200" required minLength="3"/>
+                  <small>Um breve relato com pelo menos duas palavras já é suficiente.</small>
                 </label>
                 <div className="request-upload">
                   <b>Fotos do serviço <small>(opcional)</small></b>
@@ -4785,7 +4796,7 @@ function App() {
                 </div>
                 <div className="request-two-cols">
                   <label>Nome<input type="text" name="request-person-label" value={requestName} onChange={e => setRequestName(e.target.value)} placeholder="Digite seu nome" autoComplete="off" required/></label>
-                  <label>Telefone<input type="text" inputMode="text" name="request-phone-local" value={requestPhone} onChange={e => handleRequestPhoneChange(e.target.value)} placeholder="(11) 99999-9999" maxLength="20" autoComplete="tel" autoCapitalize="off" spellCheck={false} aria-invalid={Boolean(requestPhoneError)} aria-describedby="request-phone-help"/></label>{requestPhoneError && <small id="request-phone-help" role="alert" style={{color:'var(--danger, #c62828)'}}>{requestPhoneError}</small>}
+                  <label>Telefone<input type="tel" inputMode="tel" name="request-phone-local" value={requestPhone} onChange={e => handleRequestPhoneChange(e.target.value)} placeholder="(11) 99999-9999" maxLength="20" autoComplete="tel" autoCapitalize="off" spellCheck={false} aria-invalid={Boolean(requestPhoneError)} aria-describedby="request-phone-help" required/></label>{requestPhoneError && <small id="request-phone-help" role="alert" style={{color:'var(--danger, #c62828)'}}>{requestPhoneError}</small>}
                 </div>
                 <div className="request-location-field request-cep-field">
                   <label htmlFor="request-cep">CEP</label>
