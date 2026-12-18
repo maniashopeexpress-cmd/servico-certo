@@ -2864,6 +2864,18 @@ function ProfessionalOpportunitiesPortal({ onSwitchAccount, onSignOut }) {
   )
 }
 
+function isValidCPF(value) {
+  const digits = String(value || '').replace(/\D/g, '')
+  if (digits.length !== 11 || /^(\d)\1{10}$/.test(digits)) return false
+  const calc = length => {
+    let sum = 0
+    for (let i = 0; i < length; i++) sum += Number(digits[i]) * (length + 1 - i)
+    const rest = (sum * 10) % 11
+    return rest === 10 ? 0 : rest
+  }
+  return calc(9) === Number(digits[9]) && calc(10) === Number(digits[10])
+}
+
 function formatProfessionalCpf(value) {
   return String(value || '').replace(/\D/g, '').slice(0, 11).replace(/(\d{3})(\d)/, '$1.$2').replace(/(\d{3})\.(\d{3})(\d)/, '$1.$2.$3').replace(/(\d{3})\.(\d{3})\.(\d{3})(\d{1,2})$/, '$1.$2.$3-$4')
 }
@@ -3141,10 +3153,10 @@ function ProfessionalActivationForm({ services, servicesReady, onBack, onSaved }
           {!clientAddress && <p style={{ color: '#b45309' }}>Complete seu endereço na área do cliente antes de ativar o perfil profissional.</p>}
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(220px,1fr))', gap: 12 }}>
             <label style={{ display: 'grid', gap: 6, color: '#334155', fontWeight: 600 }}>CPF
-              <input value={professionalCpf} onChange={event => setProfessionalCpf(formatProfessionalCpf(event.target.value))} inputMode="numeric" placeholder="000.000.000-00" maxLength={14} autoComplete="off" />
+              <input className="professional-personal-input" value={professionalCpf} onChange={event => setProfessionalCpf(formatProfessionalCpf(event.target.value))} inputMode="numeric" placeholder="000.000.000-00" maxLength={14} autoComplete="off" />
             </label>
             <label style={{ display: 'grid', gap: 6, color: '#334155', fontWeight: 600 }}>Data de nascimento
-              <input type="text" value={professionalBirthDate} onChange={event => setProfessionalBirthDate(formatProfessionalBirthDate(event.target.value))} inputMode="numeric" placeholder="DD/MM/AAAA" maxLength={10} autoComplete="bday" />
+              <input className="professional-personal-input" type="text" value={professionalBirthDate} onChange={event => setProfessionalBirthDate(formatProfessionalBirthDate(event.target.value))} inputMode="numeric" placeholder="DD/MM/AAAA" maxLength={10} autoComplete="bday" />
             </label>
           </div>
           <p style={{ color: '#64748b', fontSize: 13, margin: 0 }}>CPF e data de nascimento ficam privados e não são compartilhados com clientes.</p>
