@@ -3022,6 +3022,7 @@ function App() {
   const [adminRequestView, setAdminRequestView] = useState('active')
   const [adminLoading, setAdminLoading] = useState(false)
   const [adminError, setAdminError] = useState('')
+  const [pendingModeration, setPendingModeration] = useState(null)
   const [account, setAccount] = useState('client')
   const [authMode, setAuthMode] = useState(null)
   const [fullName, setFullName] = useState('')
@@ -3465,6 +3466,10 @@ function App() {
       : null
     if (action === 'request_changes' && !reason?.trim()) return
     const label = labels[action] || action
+    if (action === 'publish') {
+      setPendingModeration({ action, requestIds: eligible.map(request => request.id), message: `Deseja realmente aprovar e publicar ${eligible.length} pedido(s) selecionado(s)?` })
+      return
+    }
     if (!window.confirm(`Confirma ${label} em ${eligible.length} pedido(s) selecionado(s)?`)) return
     setAdminLoading(true)
     setAdminError('')
@@ -3517,12 +3522,35 @@ function App() {
     const needsReason = ['reject', 'request_changes'].includes(action)
     const reason = needsReason ? window.prompt(`Motivo para ${labels[action]} (obrigatório):`) : null
     if (needsReason && !reason?.trim()) return
+    if (action === 'publish') {
+      setPendingModeration({ action, requestIds: [requestId], message: `Deseja realmente aprovar e publicar o pedido nº ${requestId}?` })
+      return
+    }
     if (!window.confirm(`Confirma ${labels[action]} o pedido #${requestId}?`)) return
     const { error } = await supabase.rpc('admin_moderate_service_request', {
       p_request_id: requestId, p_action: action, p_reason: reason || null,
     })
     if (error) { setAdminError(`Não foi possível atualizar o pedido: ${error.message}`); return }
     await loadAdminRequests()
+  }
+
+  async function confirmPendingModeration() {
+    if (!pendingModeration || adminLoading) return
+    setAdminLoading(true)
+    setAdminError('')
+    const failures = []
+    for (const requestId of pendingModeration.requestIds) {
+      const { error } = await supabase.rpc('admin_moderate_service_request', {
+        p_request_id: requestId, p_action: 'publish', p_reason: null,
+      })
+      if (error) failures.push(`#${requestId}: ${error.message}`)
+    }
+    const wasBulk = pendingModeration.requestIds.length > 1
+    setPendingModeration(null)
+    if (wasBulk) setSelectedAdminRequestIds([])
+    await loadAdminRequests()
+    if (failures.length) setAdminError(`Não foi possível publicar todos os pedidos: ${failures.join(' · ')}`)
+    setAdminLoading(false)
   }
 
   async function deleteAdminRequest(request) {
@@ -4686,6 +4714,17 @@ function App() {
         </section>}
       </main>
 
+      {pendingModeration && <div role="presentation" onMouseDown={event => { if (event.target === event.currentTarget && !adminLoading) setPendingModeration(null) }} style={{position:'fixed',inset:0,zIndex:10000,background:'rgba(15,23,42,.48)',display:'grid',placeItems:'center',padding:20}}>
+        <section role="dialog" aria-modal="true" aria-labelledby="publish-confirm-title" style={{width:'min(100%,420px)',background:'#fff',borderRadius:18,padding:'24px 22px',boxShadow:'0 24px 70px rgba(15,23,42,.24)'}}>
+          <div style={{width:42,height:42,borderRadius:12,background:'#eaf6ef',color:'#18794e',display:'grid',placeItems:'center',fontSize:22,marginBottom:14}}>✓</div>
+          <h2 id="publish-confirm-title" style={{fontSize:20,lineHeight:1.3,margin:'0 0 9px',color:'#17212b'}}>Confirmar publicação</h2>
+          <p style={{margin:'0 0 22px',color:'#526171',lineHeight:1.55}}>{pendingModeration.message} O pedido ficará disponível aos profissionais compatíveis.</p>
+          <div style={{display:'flex',justifyContent:'flex-end',gap:10,flexWrap:'wrap'}}>
+            <button type="button" className="auth-cancel" disabled={adminLoading} onClick={() => setPendingModeration(null)}>Cancelar</button>
+            <button type="button" className="access-primary" disabled={adminLoading} onClick={confirmPendingModeration}>{adminLoading ? 'Publicando...' : 'Sim, publicar'}</button>
+          </div>
+        </section>
+      </div>}
       {!(currentPage === 'professional' && professionalAreaNotice) && <footer className="site-footer"><div className="footer-bottom"><span>© 2026 Serviço Certo. Todos os direitos reservados.</span><span>Feito para facilitar a vida.</span></div></footer>}
 
       {currentPage === 'home' && !expandedCategory && <nav className="mobile-nav clean-mobile-nav" aria-label="Acesso rápido"><button type="button" onClick={()=>{setExpandedCategory('');if(currentPage!=='home'){setCurrentPage('home');window.setTimeout(()=>document.getElementById('categorias')?.scrollIntoView({behavior:'smooth'}),80)}else{document.getElementById('categorias')?.scrollIntoView({behavior:'smooth'})}}}><Icon name="search" size={19}/>Quero contratar</button><button type="button" onClick={()=>{setCurrentPage('professional');window.scrollTo({top:0,behavior:'smooth'})}}><Icon name="user-round" size={19}/>Quero trabalhar</button></nav>}
