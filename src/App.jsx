@@ -2845,6 +2845,8 @@ function ProfessionalOpportunitiesPortal({ onEditDetails, onSignOut }) {
   const [error, setError] = useState('')
   const [success, setSuccess] = useState('')
   const [professionalName, setProfessionalName] = useState('Profissional')
+  const [serviceRadiusKm, setServiceRadiusKm] = useState(10)
+  const [savingRadius, setSavingRadius] = useState(false)
 
   async function loadOpportunities() {
     setLoading(true)
@@ -2855,6 +2857,9 @@ function ProfessionalOpportunitiesPortal({ onEditDetails, onSignOut }) {
       if (currentUser?.id) {
         const { data: profile } = await supabase.from('profiles').select('full_name').eq('id', currentUser.id).maybeSingle()
         setProfessionalName(profile?.full_name || currentUser.user_metadata?.full_name || currentUser.user_metadata?.name || 'Profissional')
+        const { data: privateProfile, error: privateError } = await supabase.from('professional_private_profiles').select('service_radius_km').eq('user_id', currentUser.id).maybeSingle()
+        if (privateError) throw privateError
+        if (privateProfile?.service_radius_km) setServiceRadiusKm(Math.min(100, Math.max(1, Number(privateProfile.service_radius_km))))
       }
       const { data, error: rpcError } = await supabase.rpc('professional_list_available_requests')
       if (rpcError) throw rpcError
@@ -2872,6 +2877,25 @@ function ProfessionalOpportunitiesPortal({ onEditDetails, onSignOut }) {
   }
 
   useEffect(() => { loadOpportunities() }, [])
+
+  async function refreshWithRadius() {
+    setSavingRadius(true)
+    setError('')
+    try {
+      const { data: authData, error: authError } = await supabase.auth.getUser()
+      if (authError) throw authError
+      const user = authData?.user
+      if (!user?.id) throw new Error('Sua sessão expirou. Entre novamente.')
+      const { error: updateError } = await supabase.from('professional_private_profiles')
+        .update({ service_radius_km: serviceRadiusKm }).eq('user_id', user.id)
+      if (updateError) throw updateError
+      await loadOpportunities()
+    } catch (err) {
+      setError(err.message || 'Não foi possível atualizar o raio de atendimento.')
+    } finally {
+      setSavingRadius(false)
+    }
+  }
 
   async function unlock(item) {
     setBusyId(item.request_id)
@@ -2900,14 +2924,22 @@ function ProfessionalOpportunitiesPortal({ onEditDetails, onSignOut }) {
       <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, alignItems: 'center', flexWrap: 'wrap', marginBottom: 24 }}>
         <div><span className="section-kicker">ÁREA PROFISSIONAL</span><h1 style={{ margin: '8px 0', color: '#16324f', fontSize: 'clamp(1.8rem,4vw,2.5rem)' }}>Oportunidades na sua região</h1><p style={{ color: '#64748b', margin: 0 }}>Veja os pedidos compatíveis com seus serviços e escolha quais deseja desbloquear.</p></div>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-          <button type="button" className="nav-link" onClick={onEditDetails}>Meus dados</button>
-          <button type="button" className="nav-link" onClick={onSignOut}>Sair da conta</button>
+          <button type="button" className="auth-cancel" onClick={onEditDetails}>Meus dados</button>
+          <button type="button" className="auth-cancel" onClick={onSignOut}>Sair</button>
         </div>
       </div>
-      <div style={{ display: 'flex', gap: 12, alignItems: 'center', marginBottom: 18, flexWrap: 'wrap' }}>
-        <button type="button" className="access-primary" onClick={loadOpportunities} disabled={loading}>{loading ? 'Atualizando...' : 'Atualizar oportunidades'}</button>
-        <span style={{ color: '#64748b', fontSize: 14 }}>{items.length} oportunidade(s) compatível(is)</span>
-        <span style={{ color: '#64748b', fontSize: 13 }}>Desbloqueios gratuitos durante os testes.</span>
+      <div style={{ border: '1px solid #e2e8f0', borderRadius: 14, padding: 16, marginBottom: 18, background: '#fff', display: 'grid', gap: 10 }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+          <strong style={{ color: '#16324f' }}>Distância do seu endereço</strong>
+          <strong style={{ color: '#176b48', fontSize: 18 }}>{serviceRadiusKm} km</strong>
+        </div>
+        <input aria-label="Distância máxima para receber oportunidades em quilômetros" type="range" min="1" max="100" step="1" value={serviceRadiusKm} onChange={event => setServiceRadiusKm(Number(event.target.value))} style={{ width: '100%', accentColor: '#25845a' }}/>
+        <small style={{ color: '#64748b' }}>Aumente a distância para buscar oportunidades mais longe do seu endereço.</small>
+        <div style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
+          <button type="button" className="access-primary" onClick={refreshWithRadius} disabled={loading || savingRadius}>{savingRadius || loading ? 'Atualizando...' : 'Atualizar oportunidades'}</button>
+          <span style={{ color: '#64748b', fontSize: 14 }}>{items.length} oportunidade(s) compatível(is)</span>
+          <span style={{ color: '#64748b', fontSize: 13 }}>Desbloqueios gratuitos durante os testes.</span>
+        </div>
       </div>
       {error && <div role="alert" style={{ padding: 14, borderRadius: 12, background: '#fff1f2', color: '#9f1239', marginBottom: 16 }}>{error}</div>}
       {success && <div role="status" style={{ padding: 14, borderRadius: 12, background: '#ecfdf5', color: '#166534', marginBottom: 16 }}>{success}</div>}
