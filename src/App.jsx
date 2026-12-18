@@ -2838,7 +2838,7 @@ function ClientPortalDemo() {
  </section>
 }
 
-function ProfessionalOpportunitiesPortal({ onEditDetails, onSignOut }) {
+function ProfessionalOpportunitiesPortal({ onEditDetails, onSignOut, onSwitchToClient }) {
   const [items, setItems] = useState([])
   const [loading, setLoading] = useState(true)
   const [busyId, setBusyId] = useState(null)
@@ -2920,7 +2920,17 @@ function ProfessionalOpportunitiesPortal({ onEditDetails, onSignOut }) {
   const phoneDigits = value => String(value || '').replace(/\D/g, '')
 
   return (
-    <section className="professional-page" style={{ maxWidth: 1040, margin: '0 auto', padding: '32px 20px 100px', minHeight: '70vh' }}>
+    <section className="professional-page" style={{ maxWidth: 1040, margin: '0 auto', padding: '24px 20px 100px', minHeight: '70vh' }}>
+      <div className="portal-area-switcher" aria-label="Alternar área">
+        <button type="button" className="portal-area-tab" onClick={onSwitchToClient}>
+          <span className="portal-area-icon" aria-hidden="true">⌂</span>
+          <span className="portal-area-copy"><strong>Área do cliente</strong><small>Acessar</small></span>
+        </button>
+        <button type="button" className="portal-area-tab is-current" aria-current="page">
+          <span className="portal-area-icon" aria-hidden="true">▣</span>
+          <span className="portal-area-copy"><strong>Área profissional</strong><small>Você está aqui</small></span>
+        </button>
+      </div>
       <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, alignItems: 'center', flexWrap: 'wrap', marginBottom: 24 }}>
         <div><span className="section-kicker">ÁREA PROFISSIONAL</span><h1 style={{ margin: '8px 0', color: '#16324f', fontSize: 'clamp(1.8rem,4vw,2.5rem)' }}>Oportunidades na sua região</h1><p style={{ color: '#64748b', margin: 0 }}>Veja os pedidos compatíveis com seus serviços e escolha quais deseja desbloquear.</p></div>
         <div className="client-portal-actions">
@@ -4878,14 +4888,12 @@ function App() {
         </nav>
         <div className="header-actions">
           {isAdmin && <button className="nav-link" onClick={() => { setCurrentPage('admin'); loadAdminRequests(); window.scrollTo(0,0) }}>Administração</button>}
-          {authSessionReady && (isAuthenticated
-            ? <button className="clean-client-login" onClick={() => { setCurrentPage('client-portal'); setAuthMode(null); window.scrollTo(0,0); }}>Área do cliente</button>
-            : <button className="clean-client-login" onClick={() => openAuth('login','client',null)}>Entrar</button>)}
+          {authSessionReady && !isAuthenticated && <button className="clean-client-login" onClick={() => openAuth('login','client',null)}>Entrar</button>}
         </div>
       </header>}
 
       <main>
-        {currentPage === 'auth-return' ? <section role="status" aria-live="polite" style={{minHeight:'75vh',display:'grid',placeContent:'center',textAlign:'center',padding:24,color:'#334155'}}><div style={{width:34,height:34,border:'3px solid #e2e8f0',borderTopColor:'#2563eb',borderRadius:'50%',margin:'0 auto 18px',animation:'sc-auth-spin .8s linear infinite'}}/><h1 style={{fontSize:22,margin:'0 0 8px'}}>Confirmando seu acesso</h1><p style={{margin:0,color:'#64748b'}}>Estamos abrindo seus pedidos com segurança...</p><style>{'@keyframes sc-auth-spin{to{transform:rotate(360deg)}}'}</style></section> : currentPage === 'client-portal' ? <ClientRequestsPortal onNewRequest={() => {setCurrentPage('client-request');window.scrollTo(0,0)}} onEditDetails={() => {setCurrentPage('client-details');window.scrollTo(0,0)}} onSwitchAccount={startProfessionalArea} onSignOut={async () => {await supabase.auth.signOut();setEmail('');setCurrentPage('home');setIsAdmin(false);window.scrollTo(0,0)}}/> : currentPage === 'professional' ? <ProfessionalOpportunitiesPortal onEditDetails={() => { setCurrentPage('professional-setup'); window.scrollTo(0,0) }} onSignOut={async () => { await supabase.auth.signOut(); setEmail(''); setCurrentPage('home'); setIsAdmin(false); window.scrollTo(0,0) }}/> : currentPage === 'professional-setup' ? <ProfessionalActivationForm services={services} servicesReady={servicesReady} onBack={() => { setCurrentPage('professional'); window.scrollTo(0, 0) }} onSaved={() => { setProfessionalAreaNotice(''); setCurrentPage('professional'); window.scrollTo(0, 0) }}/> : currentPage === 'client-request' ? <ClientRequestForm services={services} onBack={() => setCurrentPage('client-portal')} onEditDetails={() => setCurrentPage('client-details')} onDone={() => {setCurrentPage('client-portal');window.scrollTo(0,0)}}/> : currentPage === 'client-details' ? <ClientAccountSettings onBack={() => setCurrentPage(clientDetailsReturnPage)} activateClientRole={clientDetailsReturnPage === 'professional'} onContinue={() => {setCurrentPage('client-request');window.scrollTo(0,0)}}/> : currentPage === 'client-demo' ? <ClientPortalDemo/> : currentPage === 'admin' ? <section className="admin-page" style={{maxWidth:1080,margin:'0 auto',padding:'56px 24px 100px',minHeight:'70vh'}}>
+        {currentPage === 'auth-return' ? <section role="status" aria-live="polite" style={{minHeight:'75vh',display:'grid',placeContent:'center',textAlign:'center',padding:24,color:'#334155'}}><div style={{width:34,height:34,border:'3px solid #e2e8f0',borderTopColor:'#2563eb',borderRadius:'50%',margin:'0 auto 18px',animation:'sc-auth-spin .8s linear infinite'}}/><h1 style={{fontSize:22,margin:'0 0 8px'}}>Confirmando seu acesso</h1><p style={{margin:0,color:'#64748b'}}>Estamos abrindo seus pedidos com segurança...</p><style>{'@keyframes sc-auth-spin{to{transform:rotate(360deg)}}'}</style></section> : currentPage === 'client-portal' ? <ClientRequestsPortal onNewRequest={() => {setCurrentPage('client-request');window.scrollTo(0,0)}} onEditDetails={() => {setCurrentPage('client-details');window.scrollTo(0,0)}} onSwitchAccount={startProfessionalArea} onSignOut={async () => {await supabase.auth.signOut();setEmail('');setCurrentPage('home');setIsAdmin(false);window.scrollTo(0,0)}}/> : currentPage === 'professional' ? <ProfessionalOpportunitiesPortal onSwitchToClient={() => { setCurrentPage('client-portal'); setAuthMode(null); window.scrollTo(0,0) }} onEditDetails={() => { setCurrentPage('professional-setup'); window.scrollTo(0,0) }} onSignOut={async () => { await supabase.auth.signOut(); setEmail(''); setCurrentPage('home'); setIsAdmin(false); window.scrollTo(0,0) }}/> : currentPage === 'professional-setup' ? <ProfessionalActivationForm services={services} servicesReady={servicesReady} onBack={() => { setCurrentPage('professional'); window.scrollTo(0, 0) }} onSaved={() => { setProfessionalAreaNotice(''); setCurrentPage('professional'); window.scrollTo(0, 0) }}/> : currentPage === 'client-request' ? <ClientRequestForm services={services} onBack={() => setCurrentPage('client-portal')} onEditDetails={() => setCurrentPage('client-details')} onDone={() => {setCurrentPage('client-portal');window.scrollTo(0,0)}}/> : currentPage === 'client-details' ? <ClientAccountSettings onBack={() => setCurrentPage(clientDetailsReturnPage)} activateClientRole={clientDetailsReturnPage === 'professional'} onContinue={() => {setCurrentPage('client-request');window.scrollTo(0,0)}}/> : currentPage === 'client-demo' ? <ClientPortalDemo/> : currentPage === 'admin' ? <section className="admin-page" style={{maxWidth:1080,margin:'0 auto',padding:'56px 24px 100px',minHeight:'70vh'}}>
           <span className="section-kicker">PAINEL RESTRITO</span>
           <h1 style={{fontSize:'clamp(2rem, 5vw, 3.4rem)',margin:'12px 0'}}>Moderação de solicitações</h1>
           <p style={{color:'#64748b',marginBottom:24}}>Os pedidos ficam privados até sua aprovação. Aqui você controla o que será publicado para os profissionais.</p>
