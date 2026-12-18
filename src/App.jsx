@@ -2787,6 +2787,84 @@ function ClientPortalDemo() {
  </section>
 }
 
+function ProfessionalOpportunitiesPortal({ onSwitchAccount, onSignOut }) {
+  const [items, setItems] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [busyId, setBusyId] = useState(null)
+  const [error, setError] = useState('')
+  const [success, setSuccess] = useState('')
+
+  async function loadOpportunities() {
+    setLoading(true)
+    setError('')
+    try {
+      const { data, error: rpcError } = await supabase.rpc('professional_list_available_requests')
+      if (rpcError) throw rpcError
+      setItems(data || [])
+    } catch (err) {
+      setError(err.message || 'Não foi possível carregar as oportunidades.')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  useEffect(() => { loadOpportunities() }, [])
+
+  async function unlock(item) {
+    setBusyId(item.request_id)
+    setError('')
+    setSuccess('')
+    try {
+      const { data, error: rpcError } = await supabase.rpc('professional_unlock_request', { p_request_id: item.request_id })
+      if (rpcError) throw rpcError
+      const result = Array.isArray(data) ? data[0] : data
+      if (!result?.client_phone) throw new Error('O desbloqueio não retornou o contato do cliente. Atualize a lista e tente novamente.')
+      setItems(current => current.map(row => row.request_id === item.request_id
+        ? { ...row, is_unlocked: true, client_phone: result.client_phone }
+        : row))
+      setSuccess(`Pedido #${item.request_id} desbloqueado. Contato liberado.`)
+    } catch (err) {
+      setError(err.message || 'Não foi possível desbloquear esta oportunidade.')
+    } finally {
+      setBusyId(null)
+    }
+  }
+
+  const formatDate = value => value ? new Date(value).toLocaleDateString('pt-BR') : ''
+  const phoneDigits = value => String(value || '').replace(/\\D/g, '')
+
+  return (
+    <section className="professional-page" style={{ maxWidth: 1040, margin: '0 auto', padding: '32px 20px 100px', minHeight: '70vh' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, alignItems: 'center', flexWrap: 'wrap', marginBottom: 24 }}>
+        <div><span className="section-kicker">ÁREA PROFISSIONAL</span><h1 style={{ margin: '8px 0', color: '#16324f', fontSize: 'clamp(1.8rem,4vw,2.5rem)' }}>Oportunidades na sua região</h1><p style={{ color: '#64748b', margin: 0 }}>Veja os pedidos compatíveis com seus serviços e escolha quais deseja desbloquear.</p></div>
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+          <button type="button" className="nav-link" onClick={onSwitchAccount}>Área do cliente</button>
+          <button type="button" className="nav-link" onClick={onSignOut}>Sair</button>
+        </div>
+      </div>
+      <div style={{ display: 'flex', gap: 12, alignItems: 'center', marginBottom: 18, flexWrap: 'wrap' }}>
+        <button type="button" className="access-primary" onClick={loadOpportunities} disabled={loading}>{loading ? 'Atualizando...' : 'Atualizar oportunidades'}</button>
+        <span style={{ color: '#64748b', fontSize: 14 }}>{items.length} oportunidade(s) compatível(is)</span>
+        <span style={{ color: '#64748b', fontSize: 13 }}>Desbloqueios gratuitos durante os testes.</span>
+      </div>
+      {error && <div role="alert" style={{ padding: 14, borderRadius: 12, background: '#fff1f2', color: '#9f1239', marginBottom: 16 }}>{error}</div>}
+      {success && <div role="status" style={{ padding: 14, borderRadius: 12, background: '#ecfdf5', color: '#166534', marginBottom: 16 }}>{success}</div>}
+      {loading ? <p>Carregando oportunidades...</p> : items.length === 0 ? <div style={{ padding: 28, border: '1px solid #e2e8f0', borderRadius: 16, textAlign: 'center', background: '#fff' }}><h2 style={{ marginTop: 0, color: '#16324f' }}>Nenhuma oportunidade disponível agora</h2><p style={{ color: '#64748b', marginBottom: 0 }}>Quando um pedido compatível com sua profissão e região for publicado, ele aparecerá aqui.</p></div> : <div style={{ display: 'grid', gap: 16 }}>
+        {items.map(item => <article key={item.request_id} style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 16, padding: '20px', boxShadow: '0 6px 18px rgba(15,23,42,.04)' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', alignItems: 'start' }}>
+            <div><span style={{ color: '#2563eb', fontWeight: 700, fontSize: 13 }}>{item.category_name}</span><h2 style={{ margin: '6px 0', color: '#16324f', fontSize: 20 }}>{item.title || 'Solicitação de serviço'}</h2><p style={{ margin: 0, color: '#64748b', fontSize: 13 }}>Pedido #{item.request_id} · {formatDate(item.created_at)} · {item.neighborhood_name || 'Região informada'} · {item.distance_km} km</p></div>
+            {item.is_unlocked && <span style={{ color: '#166534', fontWeight: 700 }}>Desbloqueado</span>}
+          </div>
+          <p style={{ color: '#334155', whiteSpace: 'pre-wrap', lineHeight: 1.6 }}>{item.description}</p>
+          {!!(item.selected_services || []).length && <p style={{ color: '#475569', fontSize: 14 }}><strong>Serviços:</strong> {item.selected_services.join(', ')}</p>}
+          <p style={{ color: '#64748b', fontSize: 13 }}>CEP da região: {item.postal_code || 'Não informado'}. O endereço completo e os dados de contato ficam protegidos até o desbloqueio.</p>
+          {item.is_unlocked ? <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}><strong>Telefone do cliente: {item.client_phone}</strong>{phoneDigits(item.client_phone) && <a className="access-primary" href={`https://wa.me/55${phoneDigits(item.client_phone)}`} target="_blank" rel="noreferrer" style={{ textDecoration: 'none' }}>Abrir WhatsApp</a>}</div> : <button type="button" className="access-primary" disabled={busyId !== null} onClick={() => unlock(item)}>{busyId === item.request_id ? 'Desbloqueando...' : 'Desbloquear oportunidade — grátis no teste'}</button>}
+        </article>)}
+      </div>}
+    </section>
+  )
+}
+
 function ProfessionalActivationForm({ services, servicesReady, onBack, onSaved }) {
   const [selectedCategory, setSelectedCategory] = useState(null)
   const [selectedServices, setSelectedServices] = useState([])
@@ -3730,13 +3808,7 @@ function App() {
         catch (geoError) { console.warn('Não foi possível atualizar a localização aproximada do CEP profissional.', geoError); }
       }
 
-      if ((savedServices || []).length > 0) {
-        const isApproved = savedServices.some(item => item.is_active === true);
-        setProfessionalAreaNotice(
-          isApproved
-            ? 'Seu cadastro profissional foi aprovado. A área de oportunidades será disponibilizada nesta etapa do Serviço Certo.'
-            : 'Seu cadastro profissional está ativo. A área de oportunidades será disponibilizada nesta etapa do Serviço Certo.'
-        );
+      if ((savedServices || []).some(item => item.is_active === true) && privateAddress?.postal_code) {
         setAuthMode(null);
         setCurrentPage('professional');
         window.scrollTo(0, 0);
@@ -4495,7 +4567,7 @@ function App() {
       </header>}
 
       <main>
-        {currentPage === 'auth-return' ? <section role="status" aria-live="polite" style={{minHeight:'75vh',display:'grid',placeContent:'center',textAlign:'center',padding:24,color:'#334155'}}><div style={{width:34,height:34,border:'3px solid #e2e8f0',borderTopColor:'#2563eb',borderRadius:'50%',margin:'0 auto 18px',animation:'sc-auth-spin .8s linear infinite'}}/><h1 style={{fontSize:22,margin:'0 0 8px'}}>Confirmando seu acesso</h1><p style={{margin:0,color:'#64748b'}}>Estamos abrindo seus pedidos com segurança...</p><style>{'@keyframes sc-auth-spin{to{transform:rotate(360deg)}}'}</style></section> : currentPage === 'client-portal' ? <ClientRequestsPortal onNewRequest={() => {setCurrentPage('client-request');window.scrollTo(0,0)}} onEditDetails={() => {setCurrentPage('client-details');window.scrollTo(0,0)}} onSwitchAccount={startProfessionalArea} onSignOut={async () => {await supabase.auth.signOut();setEmail('');setCurrentPage('home');setIsAdmin(false);window.scrollTo(0,0)}}/> : currentPage === 'professional-setup' ? <ProfessionalActivationForm services={services} servicesReady={servicesReady} onBack={() => { setCurrentPage('client-portal'); window.scrollTo(0, 0) }} onSaved={notice => { setProfessionalAreaNotice(notice); setCurrentPage('professional'); window.scrollTo(0, 0) }}/> : currentPage === 'client-request' ? <ClientRequestForm services={services} onBack={() => setCurrentPage('client-portal')} onEditDetails={() => setCurrentPage('client-details')} onDone={() => {setCurrentPage('client-portal');window.scrollTo(0,0)}}/> : currentPage === 'client-details' ? <ClientAccountSettings onBack={() => setCurrentPage(clientDetailsReturnPage)} activateClientRole={clientDetailsReturnPage === 'professional'} onContinue={() => {setCurrentPage('client-request');window.scrollTo(0,0)}}/> : currentPage === 'client-demo' ? <ClientPortalDemo/> : currentPage === 'admin' ? <section className="admin-page" style={{maxWidth:1080,margin:'0 auto',padding:'56px 24px 100px',minHeight:'70vh'}}>
+        {currentPage === 'auth-return' ? <section role="status" aria-live="polite" style={{minHeight:'75vh',display:'grid',placeContent:'center',textAlign:'center',padding:24,color:'#334155'}}><div style={{width:34,height:34,border:'3px solid #e2e8f0',borderTopColor:'#2563eb',borderRadius:'50%',margin:'0 auto 18px',animation:'sc-auth-spin .8s linear infinite'}}/><h1 style={{fontSize:22,margin:'0 0 8px'}}>Confirmando seu acesso</h1><p style={{margin:0,color:'#64748b'}}>Estamos abrindo seus pedidos com segurança...</p><style>{'@keyframes sc-auth-spin{to{transform:rotate(360deg)}}'}</style></section> : currentPage === 'client-portal' ? <ClientRequestsPortal onNewRequest={() => {setCurrentPage('client-request');window.scrollTo(0,0)}} onEditDetails={() => {setCurrentPage('client-details');window.scrollTo(0,0)}} onSwitchAccount={startProfessionalArea} onSignOut={async () => {await supabase.auth.signOut();setEmail('');setCurrentPage('home');setIsAdmin(false);window.scrollTo(0,0)}}/> : currentPage === 'professional' ? <ProfessionalOpportunitiesPortal onSwitchAccount={startClientAreaFromProfessional} onSignOut={async () => { await supabase.auth.signOut(); setEmail(''); setCurrentPage('home'); setIsAdmin(false); window.scrollTo(0,0) }}/> : currentPage === 'professional-setup' ? <ProfessionalActivationForm services={services} servicesReady={servicesReady} onBack={() => { setCurrentPage('client-portal'); window.scrollTo(0, 0) }} onSaved={notice => { setProfessionalAreaNotice(notice); setCurrentPage('professional'); window.scrollTo(0, 0) }}/> : currentPage === 'client-request' ? <ClientRequestForm services={services} onBack={() => setCurrentPage('client-portal')} onEditDetails={() => setCurrentPage('client-details')} onDone={() => {setCurrentPage('client-portal');window.scrollTo(0,0)}}/> : currentPage === 'client-details' ? <ClientAccountSettings onBack={() => setCurrentPage(clientDetailsReturnPage)} activateClientRole={clientDetailsReturnPage === 'professional'} onContinue={() => {setCurrentPage('client-request');window.scrollTo(0,0)}}/> : currentPage === 'client-demo' ? <ClientPortalDemo/> : currentPage === 'admin' ? <section className="admin-page" style={{maxWidth:1080,margin:'0 auto',padding:'56px 24px 100px',minHeight:'70vh'}}>
           <span className="section-kicker">PAINEL RESTRITO</span>
           <h1 style={{fontSize:'clamp(2rem, 5vw, 3.4rem)',margin:'12px 0'}}>Moderação de solicitações</h1>
           <p style={{color:'#64748b',marginBottom:24}}>Os pedidos ficam privados até sua aprovação. Aqui você controla o que será publicado para os profissionais.</p>
