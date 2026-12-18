@@ -2923,18 +2923,18 @@ function ProfessionalOpportunitiesPortal({ onEditDetails, onSignOut }) {
     <section className="professional-page" style={{ maxWidth: 1040, margin: '0 auto', padding: '32px 20px 100px', minHeight: '70vh' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, alignItems: 'center', flexWrap: 'wrap', marginBottom: 24 }}>
         <div><span className="section-kicker">ÁREA PROFISSIONAL</span><h1 style={{ margin: '8px 0', color: '#16324f', fontSize: 'clamp(1.8rem,4vw,2.5rem)' }}>Oportunidades na sua região</h1><p style={{ color: '#64748b', margin: 0 }}>Veja os pedidos compatíveis com seus serviços e escolha quais deseja desbloquear.</p></div>
-        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+        <div className="client-portal-actions">
           <button type="button" className="auth-cancel" onClick={onEditDetails}>Meus dados</button>
           <button type="button" className="auth-cancel" onClick={onSignOut}>Sair</button>
         </div>
       </div>
       <div style={{ border: '1px solid #e2e8f0', borderRadius: 14, padding: 16, marginBottom: 18, background: '#fff', display: 'grid', gap: 10 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
-          <strong style={{ color: '#16324f' }}>Distância do seu endereço</strong>
+          <strong style={{ color: '#16324f' }}>Distância máxima da busca</strong>
           <strong style={{ color: '#176b48', fontSize: 18 }}>{serviceRadiusKm} km</strong>
         </div>
-        <input aria-label="Distância máxima para receber oportunidades em quilômetros" type="range" min="1" max="100" step="1" value={serviceRadiusKm} onChange={event => setServiceRadiusKm(Number(event.target.value))} style={{ width: '100%', accentColor: '#25845a' }}/>
-        <small style={{ color: '#64748b' }}>Aumente a distância para buscar oportunidades mais longe do seu endereço.</small>
+        <input aria-label="Distância máxima para buscar oportunidades a partir do seu endereço" type="range" min="1" max="100" step="1" value={serviceRadiusKm} onChange={event => setServiceRadiusKm(Number(event.target.value))} style={{ width: '100%', minHeight: 28, accentColor: '#25845a', cursor: 'pointer' }}/>
+        <small style={{ color: '#64748b' }}>Se não encontrar oportunidades, aumente a distância e toque em “Atualizar oportunidades” para refazer a busca. A distância é medida em linha reta a partir do seu endereço.</small>
         <div style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
           <button type="button" className="access-primary" onClick={refreshWithRadius} disabled={loading || savingRadius}>{savingRadius || loading ? 'Atualizando...' : 'Atualizar oportunidades'}</button>
           <span style={{ color: '#64748b', fontSize: 14 }}>{items.length} oportunidade(s) compatível(is)</span>
