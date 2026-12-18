@@ -2795,6 +2795,7 @@ function ProfessionalActivationForm({ services, servicesReady, onBack, onSaved }
   const [additionalMenuOpen, setAdditionalMenuOpen] = useState(false)
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
+  const [serviceRadiusKm, setServiceRadiusKm] = useState(10)
   const [error, setError] = useState('')
 
   useEffect(() => {
@@ -2829,6 +2830,9 @@ function ProfessionalActivationForm({ services, servicesReady, onBack, onSaved }
         const { data: savedOptions, error: optionsError } = await supabase
           .from('professional_service_options').select('service_option_id').eq('professional_id', user.id)
         if (optionsError) throw optionsError
+        const { data: privateProfile, error: privateProfileError } = await supabase
+          .from('professional_private_profiles').select('service_radius_km').eq('user_id', user.id).maybeSingle()
+        if (privateProfileError) throw privateProfileError
         const optionIds = (savedOptions || []).map(item => Number(item.service_option_id))
         const mapped = (savedServices || []).map(item => {
           const category = availableServices.find(service => Number(service.id) === Number(item.category_id))
@@ -2843,6 +2847,7 @@ function ProfessionalActivationForm({ services, servicesReady, onBack, onSaved }
         setSelectedCategory(mapped[0]?.category || null)
         setSelectedServices(mapped[0]?.selectedServices || [])
         setAdditionalSelections(mapped.slice(1).map(item => ({ category: item.category, selectedServices: item.selectedServices })))
+        setServiceRadiusKm(Math.min(25, Math.max(1, Number(privateProfile?.service_radius_km || 10))))
       } catch (loadError) {
         if (active && !timedOut) setError(loadError.message || 'Não foi possível carregar suas profissões.')
       } finally {
@@ -2927,8 +2932,15 @@ function ProfessionalActivationForm({ services, servicesReady, onBack, onSaved }
       })))
       const { error: saveOptionsError } = await supabase.from('professional_service_options').insert(optionRows)
       if (saveOptionsError) throw saveOptionsError
+      const { data: privateProfile, error: privateProfileError } = await supabase.from('professional_private_profiles')
+        .select('user_id').eq('user_id', user.id).maybeSingle()
+      if (privateProfileError) throw privateProfileError
+      if (!privateProfile) throw new Error('Não encontramos seu endereço profissional para salvar o raio de atendimento.')
+      const { error: radiusError } = await supabase.from('professional_private_profiles')
+        .update({ service_radius_km: serviceRadiusKm }).eq('user_id', user.id)
+      if (radiusError) throw radiusError
 
-      onSaved('Cadastro profissional ativo. Suas profissões e serviços foram salvos na sua conta.')
+      onSaved('Cadastro profissional ativo. Suas profissões, serviços e raio de atendimento foram salvos na sua conta.')
     } catch (saveError) {
       setError(saveError.message || 'Não foi possível salvar suas profissões. Confira e tente novamente.')
     } finally {
@@ -2980,8 +2992,13 @@ function ProfessionalActivationForm({ services, servicesReady, onBack, onSaved }
               {!availableCategories.length && <small style={{ padding: 10, color: '#64748b' }}>Todas as profissões disponíveis já foram adicionadas.</small>}
             </div>}
           </div>
+          <div style={{border:'1px solid #dbe7e0',borderRadius:12,padding:14,background:'#f8fcf9',display:'grid',gap:9}}>
+            <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:12}}><strong>Raio de atendimento</strong><strong style={{fontSize:18,color:'#176b48'}}>{serviceRadiusKm} km</strong></div>
+            <input aria-label="Raio de atendimento em quilômetros" type="range" min="1" max="25" step="1" value={serviceRadiusKm} onChange={e => setServiceRadiusKm(Number(e.target.value))} style={{width:'100%',accentColor:'#25845a'}}/>
+            <small style={{color:'#64748b'}}>Oportunidades em até {serviceRadiusKm} km, em linha reta. Padrão: 10 km.</small>
+          </div>
           {error && <div className="auth-message error" role="alert">{error}</div>}
-          <button className="access-primary" type="submit" disabled={saving || !selectedCategory && !additionalSelections.length}>{saving ? 'Salvando...' : 'Salvar profissões e serviços'}</button>
+          <button className="access-primary" type="submit" disabled={saving || !selectedCategory && !additionalSelections.length}>{saving ? 'Salvando...' : 'Salvar profissões, serviços e raio'}</button>
         </form>}
       </div>
     </section>
@@ -4734,6 +4751,7 @@ function App() {
         </section>
         </> : professionalAreaNotice ? <section className="professional-page" style={{minHeight:'65vh',display:'grid',placeItems:'start center',padding:'48px 20px'}}>
           <div className="auth-message success" role="status" style={{width:'100%',maxWidth:720,margin:'0 auto',textAlign:'center'}}>{professionalAreaNotice}</div>
+          <button type="button" className="access-primary" style={{marginTop:16}} onClick={() => {setCurrentPage('professional-setup');window.scrollTo(0,0)}}>Configurar profissões e raio de atendimento</button>
         </section> : <section className="professional-page">
           <div className="pro-page-hero"><button type="button" className="auth-cancel" onClick={() => setShowClientAreaPrompt(value => !value)} style={{marginBottom:18}}>Área do cliente</button>{showClientAreaPrompt && <div className="auth-message" role="status" style={{maxWidth:720,margin:'0 auto 18px'}}><strong>Você também precisa contratar serviços?</strong><p style={{margin:'6px 0 12px'}}>Clique aqui para escolher o serviço e solicitar um orçamento.</p><button type="button" className="access-primary" onClick={startClientAreaFromProfessional}>Escolher um serviço</button></div>}<div className="pro-headline-equal"><h1>Cansado de pagar caro</h1><h1>por clientes?</h1></div><p><strong>Também somos profissionais.</strong> Sabemos dos desafios de quem trabalha por conta própria.</p><p>Preços justos. Oportunidades reais.</p><button onClick={() => {setCurrentPage('home');openAuth('signup','professional',null)}}>Quero me cadastrar <Icon name="arrow" size={18}/></button><small>Desbloqueios grátis durante os testes. Cresça com a gente!</small></div>
           <div className="pro-benefits"><article><span>01</span><h3>Oportunidades compatíveis</h3><p>Receba pedidos relacionados à sua especialidade e região.</p></article><article><span>02</span><h3>Pedidos moderados</h3><p>A equipe analisa as solicitações antes da distribuição.</p></article><article><span>03</span><h3>Contato direto</h3><p>Desbloqueie o contato e negocie diretamente com o cliente por WhatsApp ou telefone.</p></article></div>
