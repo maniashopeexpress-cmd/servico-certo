@@ -2931,6 +2931,11 @@ function ProfessionalOpportunitiesPortal({ onEditDetails, onSignOut, onSwitchToC
           <span className="portal-area-copy"><strong>Área profissional</strong><small>Você está aqui</small></span>
         </button>
       </div>
+      <div className="auth-message portal-area-prompt" style={{ margin: '0 0 24px' }}>
+        <strong>Além de profissional, você também precisa de algum serviço?</strong>
+        <p>Você também pode contratar serviços pelo Serviço Certo.</p>
+        <button type="button" className="access-primary" onClick={onSwitchToClient}>Acessar área do cliente</button>
+      </div>
       <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, alignItems: 'center', flexWrap: 'wrap', marginBottom: 24 }}>
         <div><span className="section-kicker">ÁREA PROFISSIONAL</span><h1 style={{ margin: '8px 0', color: '#16324f', fontSize: 'clamp(1.8rem,4vw,2.5rem)' }}>Oportunidades na sua região</h1><p style={{ color: '#64748b', margin: 0 }}>Veja os pedidos compatíveis com seus serviços e escolha quais deseja desbloquear.</p></div>
         <div className="client-portal-actions">
