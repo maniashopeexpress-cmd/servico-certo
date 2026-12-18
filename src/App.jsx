@@ -4126,10 +4126,11 @@ function App() {
     if (professionalSignupStep === 3 && invalidAdditionalSelection) return showMessage('Selecione ao menos um serviço para ' + invalidAdditionalSelection.category.name + ' ou remova essa profissão.')
     if (professionalSignupStep === 3 && !yearsExperience) return showMessage('Informe seu tempo de experiência.')
     if (professionalSignupStep === 4) {
-      const born = birthDate ? new Date(birthDate + 'T00:00:00') : null
+      const birthISO = professionalBirthDateToISO(birthDate)
+      const born = birthISO ? new Date(birthISO + 'T00:00:00') : null
       const today = new Date()
       const age = born ? today.getFullYear() - born.getFullYear() - (today < new Date(today.getFullYear(), born.getMonth(), born.getDate()) ? 1 : 0) : 0
-      if (!born || Number.isNaN(born.getTime()) || age < 18 || born > today) return showMessage('Informe uma data de nascimento válida. É necessário ter pelo menos 18 anos.')
+      if (!born || Number.isNaN(born.getTime()) || age < 18 || born > today) return showMessage('Informe uma data de nascimento válida no formato DD/MM/AAAA. É necessário ter pelo menos 18 anos.')
       if (!isValidCPF(cpf)) return showMessage('CPF inválido. Confira os números informados.')
     }
     if (professionalSignupStep === 5) {
@@ -4505,7 +4506,8 @@ function App() {
     setPhoneError('')
     const phoneDigits = getPhoneDigits(phone)
     if (phoneDigits.length !== 11) return showMessage('Informe um celular válido com DDD.')
-    const born = birthDate ? new Date(`${birthDate}T00:00:00`) : null
+    const birthISO = professionalBirthDateToISO(birthDate)
+    const born = birthISO ? new Date(birthISO + 'T00:00:00') : null
     const today = new Date()
     const calculatedAge = born ? today.getFullYear() - born.getFullYear() - (today < new Date(today.getFullYear(), born.getMonth(), born.getDate()) ? 1 : 0) : 0
     if (account !== 'client' && (!born || Number.isNaN(born.getTime()) || calculatedAge < 18 || born > today)) return showMessage('Informe uma data de nascimento válida. É necessário ter pelo menos 18 anos.')
@@ -4545,7 +4547,7 @@ function App() {
           bio: bio.trim(),
           years_experience: String(yearsExperience),
           cpf: cpf.replace(/\D/g, ''),
-          birth_date: birthDate,
+          birth_date: birthISO,
           ...(selectedCategory ? { service_category_id: String(selectedCategory.id) } : {}),
           service_option_ids: professionalServiceOptionIds,
           professional_services: allProfessionalSelections,
@@ -4941,9 +4943,11 @@ function App() {
                       {additionalCategoryMenuOpen && <div className="form-select-options" style={{display:'grid',gap:2,maxHeight:220,overflowY:'auto',padding:6,border:'1px solid #d8dce2',borderRadius:10,background:'#fff',boxShadow:'0 8px 24px rgba(0,0,0,.10)'}} role="listbox" aria-label="Adicionar profissão">{services.filter(s => s.active && s.dbAvailable && s.id !== selectedCategory?.id && !additionalProfessionalSelections.some(item => item.category.id === s.id)).map(s => <button type="button" key={s.id} style={{padding:'10px 12px',border:0,borderRadius:7,background:'#fff',color:'#20242a',textAlign:'left',font:'inherit'}} onClick={() => {setAdditionalProfessionalSelections(current => [...current,{category:s,selectedServices:[],yearsExperience:''}]);setAdditionalCategoryMenuOpen(false)}}>{s.name}</button>)}</div>}
                       <small style={{color:'#64748b'}}>Você pode cadastrar uma profissão ou várias. Selecione pelo menos uma para continuar.</small>
                     </div>
-                    <label>Fale um pouco sobre seu trabalho<textarea value={bio} onChange={e => setBio(e.target.value)} placeholder="Conte sua experiência, especialidades e como trabalha..." rows="4" maxLength="700"/></label>
                   </>}
-                  {professionalSignupStep === 4 && <><label>Data de nascimento<input type="date" value={birthDate} onChange={e => setBirthDate(e.target.value)} max={new Date().toISOString().slice(0,10)} required/></label><label>CPF<input inputMode="numeric" value={cpf} onChange={e => setCpf(e.target.value.replace(/\D/g,'').slice(0,11).replace(/(\d{3})(\d)/,'$1.$2').replace(/(\d{3})\.(\d{3})(\d)/,'$1.$2.$3').replace(/(\d{3})\.(\d{3})\.(\d{3})(\d{1,2})$/,'$1.$2.$3-$4'))} placeholder="000.000.000-00" maxLength={14} required/></label></>}
+                  {professionalSignupStep === 4 && <>
+                    <label>Data de nascimento<input className="professional-personal-input" type="text" inputMode="numeric" value={birthDate} onChange={e => setBirthDate(formatProfessionalBirthDate(e.target.value))} placeholder="DD/MM/AAAA" maxLength={10} autoComplete="bday" required/></label>
+                    <label>CPF<input className="professional-personal-input" type="text" inputMode="numeric" value={cpf} onChange={e => setCpf(formatProfessionalCpf(e.target.value))} placeholder="000.000.000-00" maxLength={14} autoComplete="off" required/></label>
+                  </>}
                   {professionalSignupStep === 5 && <>
                     <label>CEP<input inputMode="numeric" value={postalCode} onChange={e => {setPostalCode(e.target.value.replace(/\D/g,'').slice(0,8).replace(/(\d{5})(\d)/,'$1-$2'));setProfessionalCepVerified(false);setClientSignupCepError('')}} onBlur={e => {if(e.target.value.replace(/\D/g,'').length===8) lookupProfessionalSignupCep(e.target.value)}} placeholder="00000-000" maxLength={9} required/></label>
                     <button type="button" className="auth-cancel" onClick={() => lookupProfessionalSignupCep()} disabled={loading}>Consultar CEP</button>
