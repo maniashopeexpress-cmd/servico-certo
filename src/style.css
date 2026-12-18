@@ -1803,3 +1803,7 @@ html,body,.app-shell{background:#fff;color:#252a2b;color-scheme:light}
 #root .site-header .brand{gap:0;flex-shrink:0}
 #root .site-header .brand-logo{display:block;width:184px;height:auto;max-height:58px;object-fit:contain}
 @media(max-width:700px){#root .site-header .brand-logo{width:148px;max-height:48px}}
+
+.professional-personal-input{width:100%;min-height:50px;padding:12px 15px;border:1px solid #dfe3dc;border-radius:12px;background:#fff;color:var(--ink);font:inherit;font-size:16px;line-height:1.35;outline:none;box-shadow:0 1px 2px #17251b08;transition:border-color .18s ease,box-shadow .18s ease}
+.professional-personal-input::placeholder{color:#a0aaa2;letter-spacing:.01em}
+.professional-personal-input:focus{border-color:var(--orange);box-shadow:0 0 0 3px #e96b3218}
