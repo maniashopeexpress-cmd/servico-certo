@@ -3918,9 +3918,11 @@ function App() {
       const user = sessionData.session?.user;
       if (!user?.id) {
         window.localStorage.setItem('servico-certo-auth-intended-area', 'professional');
-        setCurrentPage('home');
-        openAuth('login', 'professional', null);
-        showMessage('Entre na sua conta ou crie seu cadastro para acessar a área profissional.', 'error');
+        setAuthMode(null);
+        setMessage('');
+        setMessageType('');
+        setCurrentPage('professional');
+        window.scrollTo(0, 0);
         return;
       }
 
