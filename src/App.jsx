@@ -2874,6 +2874,9 @@ function ProfessionalActivationForm({ services, servicesReady, onBack, onSaved }
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [serviceRadiusKm, setServiceRadiusKm] = useState(10)
+  const [professionalCpf, setProfessionalCpf] = useState('')
+  const [professionalBirthDate, setProfessionalBirthDate] = useState('')
+  const [clientAddress, setClientAddress] = useState(null)
   const [error, setError] = useState('')
 
   useEffect(() => {
@@ -2909,8 +2912,18 @@ function ProfessionalActivationForm({ services, servicesReady, onBack, onSaved }
           .from('professional_service_options').select('service_option_id').eq('professional_id', user.id)
         if (optionsError) throw optionsError
         const { data: privateProfile, error: privateProfileError } = await supabase
-          .from('professional_private_profiles').select('service_radius_km').eq('user_id', user.id).maybeSingle()
+          .from('professional_private_profiles').select('service_radius_km,cpf,birth_date,street,street_number,address_complement,postal_code,city,state').eq('user_id', user.id).maybeSingle()
         if (privateProfileError) throw privateProfileError
+        if (privateProfile) {
+          setProfessionalCpf(privateProfile.cpf || '')
+          setProfessionalBirthDate(privateProfile.birth_date || '')
+          setClientAddress({ street: privateProfile.street, address_number: privateProfile.street_number, address_complement: privateProfile.address_complement, postal_code: privateProfile.postal_code, city: privateProfile.city, state: privateProfile.state })
+        } else {
+          const { data: clientDetails, error: clientDetailsError } = await supabase.rpc('client_get_own_details')
+          if (clientDetailsError) throw clientDetailsError
+          const details = Array.isArray(clientDetails) ? clientDetails[0] : clientDetails
+          if (details?.postal_code && details?.street && details?.address_number) setClientAddress(details)
+        }
         const optionIds = (savedOptions || []).map(item => Number(item.service_option_id))
         const mapped = (savedServices || []).map(item => {
           const category = availableServices.find(service => Number(service.id) === Number(item.category_id))
@@ -3013,11 +3026,26 @@ function ProfessionalActivationForm({ services, servicesReady, onBack, onSaved }
       const { data: privateProfile, error: privateProfileError } = await supabase.from('professional_private_profiles')
         .select('user_id').eq('user_id', user.id).maybeSingle()
       if (privateProfileError) throw privateProfileError
-      if (!privateProfile) throw new Error('Não encontramos seu endereço profissional para salvar o raio de atendimento.')
-      const { error: radiusError } = await supabase.from('professional_private_profiles')
-        .update({ service_radius_km: serviceRadiusKm }).eq('user_id', user.id)
-      if (radiusError) throw radiusError
-
+      if (!privateProfile) {
+        const metadata = user.user_metadata || {}
+        const address = clientAddress || { street: metadata.street, address_number: metadata.address_number, address_complement: metadata.address_complement, postal_code: metadata.postal_code, city: metadata.city || 'São Paulo', state: metadata.state || 'SP' }
+        if (!address?.street || !address?.address_number || !address?.postal_code) throw new Error('Complete primeiro seu endereço na área do cliente para ativar o perfil profissional.')
+        const cpfDigits = String(professionalCpf || metadata.cpf || '').replace(/\\D/g, '')
+        const birth = professionalBirthDate || metadata.birth_date || ''
+        if (!isValidCPF(cpfDigits)) throw new Error('Informe um CPF válido para concluir o cadastro profissional.')
+        if (!birth || Number.isNaN(new Date(`${birth}T00:00:00`).getTime())) throw new Error('Informe sua data de nascimento para concluir o cadastro profissional.')
+        const { error: insertPrivateError } = await supabase.from('professional_private_profiles').insert({
+          user_id: user.id, cpf: cpfDigits, birth_date: birth, street: address.street,
+          street_number: address.address_number, address_complement: address.address_complement || null,
+          postal_code: String(address.postal_code).replace(/\\D/g, ''), city: address.city || 'São Paulo',
+          state: address.state || 'SP', service_radius_km: serviceRadiusKm,
+        })
+        if (insertPrivateError) throw insertPrivateError
+        try { await cacheCepCoordinates(address.postal_code) } catch (geoError) { console.warn('Não foi possível atualizar a localização aproximada do CEP profissional.', geoError) }
+      } else {
+        const { error: radiusError } = await supabase.from('professional_private_profiles').update({ service_radius_km: serviceRadiusKm }).eq('user_id', user.id)
+        if (radiusError) throw radiusError
+      }
       onSaved('Cadastro profissional ativo. Suas profissões, serviços e raio de atendimento foram salvos na sua conta.')
     } catch (saveError) {
       setError(saveError.message || 'Não foi possível salvar suas profissões. Confira e tente novamente.')
@@ -3076,6 +3104,16 @@ function ProfessionalActivationForm({ services, servicesReady, onBack, onSaved }
             <small style={{color:'#64748b'}}>Oportunidades em até {serviceRadiusKm} km, em linha reta. Padrão: 10 km.</small>
           </div>
           {error && <div className="auth-message error" role="alert">{error}</div>}
+          {!clientAddress && <p style={{ color: '#b45309' }}>Complete seu endereço na área do cliente antes de ativar o perfil profissional.</p>}
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(220px,1fr))', gap: 12 }}>
+            <label style={{ display: 'grid', gap: 6, color: '#334155', fontWeight: 600 }}>CPF
+              <input value={professionalCpf} onChange={event => setProfessionalCpf(event.target.value)} inputMode="numeric" placeholder="000.000.000-00" autoComplete="off" />
+            </label>
+            <label style={{ display: 'grid', gap: 6, color: '#334155', fontWeight: 600 }}>Data de nascimento
+              <input type="date" value={professionalBirthDate} onChange={event => setProfessionalBirthDate(event.target.value)} />
+            </label>
+          </div>
+          <p style={{ color: '#64748b', fontSize: 13, margin: 0 }}>CPF e data de nascimento ficam privados e não são compartilhados com clientes.</p>
           <button className="access-primary" type="submit" disabled={saving || !selectedCategory && !additionalSelections.length}>{saving ? 'Salvando...' : 'Salvar profissões, serviços e raio'}</button>
         </form>}
       </div>
