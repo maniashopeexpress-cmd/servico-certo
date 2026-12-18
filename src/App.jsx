@@ -4220,7 +4220,7 @@ function App() {
     setRequestPhoneError(getBrazilianPhoneError(value, validAreaCodes, phoneNumberRules))
   }
 
-  function handleProfessionalSignupStep(event) {
+  async function handleProfessionalSignupStep(event) {
     event.preventDefault()
     setMessage('')
     const digits = getPhoneDigits(phone)
@@ -4231,6 +4231,26 @@ function App() {
         setPhoneError(error || 'Informe um celular válido com DDD.')
         return showMessage(error || 'Informe um celular válido com DDD.')
       }
+      setLoading(true)
+      try {
+        const { data: phoneLookup, error: phoneLookupError } = await supabase.rpc('check_signup_phone', { p_phone: digits })
+        if (phoneLookupError) throw phoneLookupError
+        const existingAccount = Array.isArray(phoneLookup) ? phoneLookup[0] : phoneLookup
+        if (existingAccount?.already_registered) {
+          setPhoneError('Este telefone já está cadastrado.')
+          showMessage(
+            existingAccount.masked_email
+              ? `Este telefone já está cadastrado e vinculado ao e-mail ${existingAccount.masked_email}. Por favor, entre com esse e-mail. Se perdeu o acesso a ele, não crie outra conta: solicite a recuperação da conta para preservar suas solicitações e seu histórico.`
+              : 'Este telefone já está cadastrado. Entre na sua conta ou solicite a recuperação do acesso para preservar suas solicitações e seu histórico.'
+          )
+          setLoading(false)
+          return
+        }
+      } catch (lookupError) {
+        setLoading(false)
+        return showMessage(lookupError.message || 'Não foi possível verificar este telefone agora. Tente novamente.')
+      }
+      setLoading(false)
       setPhoneError('')
     }
     if (professionalSignupStep === 1 && !fullName.trim()) return showMessage('Informe seu nome.')
@@ -5104,7 +5124,7 @@ function App() {
                 </div> : <button className="access-primary" type="submit" disabled={loading}>{loading ? 'Enviando acesso...' : authMode === 'signup' ? 'Enviar link de confirmação' : 'Enviar link para entrar'} <Icon name="arrow" size={18}/></button>}
               </form>}
               {message && <div className={`auth-message ${messageType}`} role="status">{message}</div>}
-              <div className="auth-footer">{authMode === 'signup' ? <>Já tem cadastro? <button onClick={() => openAuth('login','client',null)}>Entrar</button></> : <>Ainda não tem conta? <button onClick={() => {setAuthMode(null);setMessage('');setMessageType('');setCurrentPage('home');window.setTimeout(() => document.getElementById('categorias')?.scrollIntoView({behavior:'smooth'}), 80)}}>Cadastre-se</button></>}</div>
+              <div className="auth-footer">{authMode === 'signup' ? <>Já tem cadastro? <button onClick={() => openAuth('login',account,null)}>Entrar</button></> : <>Ainda não tem conta? <button onClick={() => {setAuthMode(null);setMessage('');setMessageType('');setCurrentPage('home');window.setTimeout(() => document.getElementById('categorias')?.scrollIntoView({behavior:'smooth'}), 80)}}>Cadastre-se</button></>}</div>
               <button className="auth-cancel" onClick={() => {sessionStorage.removeItem('servico-certo-professional-signup-draft');setAuthMode(null);setMessage('');setMessageType('')}}>Fechar</button>
             </div></div></div>}
           </div>
