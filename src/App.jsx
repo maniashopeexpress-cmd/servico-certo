@@ -1899,7 +1899,7 @@ const defaultServices = [
 
 const SERVICE_CATALOG = {
   'Ar-condicionado': {
-    services: ['Instalação', 'Remoção', 'Manutenção', 'Higienização', 'Carga de fluido e detecção de vazamentos'],
+    services: ['Instalação', 'Remoção', 'Manutenção', 'Higienização'],
     machines: ['Split Hi-Wall', 'Multi Split', 'Cassete e Piso-Teto', 'Ar-condicionado de janela'],
   },
   'Eletricista': ['Instalação elétrica residencial', 'Quadro de distribuição e disjuntores', 'DPS e DR / IDR', 'Tomadas e interruptores', 'Iluminação e sensores', 'Chuveiros e torneiras elétricas', 'Passagem e troca de cabos', 'Diagnóstico de falhas elétricas', 'Instalação de carregador para veículo elétrico', 'Instalação de painéis solares'],
@@ -1918,7 +1918,6 @@ function getRequestServiceOptionIds(category, selections) {
     if (has('Serviço: Remoção')) ids.add(9);
     if (has('Serviço: Manutenção')) { ids.add(11); ids.add(12); }
     if (has('Serviço: Higienização')) ids.add(13);
-    if (has('Serviço: Carga de fluido e detecção de vazamentos')) ids.add(10);
     if (has('Serviço: Instalação')) {
       if (has('Equipamento: Split Hi-Wall')) ids.add(17);
       if (has('Equipamento: Multi Split')) ids.add(16);
@@ -4792,7 +4791,7 @@ function App() {
                       <span>{requestCategoryExpanded ? 'Fechar' : 'Alterar'} <Icon name="arrow" size={16}/></span>
                     </button> : <button type="button" className="request-selected-category" onClick={() => setRequestCategoryExpanded(true)}><b>Escolher categoria</b><span>Selecionar <Icon name="arrow" size={16}/></span></button>}
                     {requestCategoryExpanded && <div className="request-category-change" role="list">
-                      {services.filter(s => s.active).map(s => <button type="button" key={s.id} className={requestCategory === s.name ? 'selected' : ''} onClick={() => {setRequestCategory(s.name);setRequestSelectedServices([]);setRequestCategoryExpanded(false);setRequestOpen(false);setExpandedCategory(s.name);window.scrollTo({top:0,behavior:'smooth'})}}>
+                      {services.filter(s => s.active && s.dbAvailable).map(s => <button type="button" key={s.id} className={requestCategory === s.name ? 'selected' : ''} onClick={() => {setRequestCategory(s.name);setRequestSelectedServices([]);setRequestCategoryExpanded(false);setRequestOpen(false);setExpandedCategory(s.name);window.scrollTo({top:0,behavior:'smooth'})}}>
                         <b>{s.name}</b><small>{s.description}</small>
                       </button>)}
                     </div>}
@@ -4905,7 +4904,7 @@ function App() {
               <button className={account === 'client' ? 'choice-card selected' : 'choice-card'} onClick={() => {setAccount('client');setSelectedCategory(null)}}><span className="choice-number">01</span><span><b>Quero contratar</b><small>Estou procurando um profissional.</small></span><span className="choice-check"><Icon name="check" size={16}/></span></button>
               <button className={account === 'professional' ? 'choice-card selected' : 'choice-card'} onClick={() => setAccount('professional')}><span className="choice-number">02</span><span><b>Quero trabalhar</b><small>Quero oferecer meus serviços.</small></span><span className="choice-check"><Icon name="check" size={16}/></span></button>
               <button className={account === 'both' ? 'choice-card selected' : 'choice-card'} onClick={() => setAccount('both')}><span className="choice-number">03</span><span><b>Quero os dois</b><small>Contratar e também trabalhar.</small></span><span className="choice-check"><Icon name="check" size={16}/></span></button>
-              {(account === 'professional' || account === 'both') && <label className="category-select">Sua especialidade<select value={selectedCategory?.id || ''} onChange={e => setSelectedCategory(services.find(s => s.id === Number(e.target.value)) || null)}><option value="">Selecione uma categoria</option>{services.filter(s => s.active).map(s => <option key={s.id} value={s.id}>{s.name}</option>)}</select></label>}
+              {(account === 'professional' || account === 'both') && <label className="category-select">Sua especialidade<select value={selectedCategory?.id || ''} onChange={e => setSelectedCategory(services.find(s => s.id === Number(e.target.value)) || null)}><option value="">Selecione uma categoria</option>{services.filter(s => s.active && s.dbAvailable).map(s => <option key={s.id} value={s.id}>{s.name}</option>)}</select></label>}
               {!authMode && <button className="access-primary" onClick={() => {if(account === 'client'){setAuthMode(null);setCurrentPage('home');window.setTimeout(() => document.getElementById('categorias')?.scrollIntoView({behavior:'smooth'}), 80)}else{openAuth('signup')}}}>Criar minha conta <Icon name="arrow" size={18}/></button>}
               {!authMode && <button className="access-login" onClick={() => openAuth('login')}>Já tenho uma conta. <b>Entrar</b></button>}
             </div>
