@@ -3197,6 +3197,7 @@ function App() {
   }
 
   async function persistPendingServiceRequest(user, draft) {
+    await cacheCepCoordinates(draft.postalCode)
     if (!user?.id || !draft?.submissionKey || !draft?.categoryId || !draft?.postalCode || !draft?.city || !draft?.state) {
       throw new Error('Os dados do pedido estão incompletos. Mantenha esta tela aberta e tente novamente.')
     }
@@ -3297,6 +3298,7 @@ function App() {
         // do magic link. Persiste os dados privados somente se ainda não houver endereço.
         const signupMeta = user.user_metadata || {}
         if (signupMeta.account_type === 'client' && signupMeta.postal_code && signupMeta.street && signupMeta.address_number) {
+          await cacheCepCoordinates(signupMeta.postal_code)
           const { data: ownDetails, error: detailsError } = await supabase.rpc('client_get_own_details')
           if (detailsError) throw detailsError
           const savedDetails = Array.isArray(ownDetails) ? ownDetails[0] : ownDetails
@@ -3321,6 +3323,7 @@ function App() {
         if (['professional', 'both'].includes(professionalMeta.account_type)
           && professionalMeta.cpf && professionalMeta.birth_date
           && professionalMeta.street && professionalMeta.address_number && professionalMeta.postal_code) {
+          await cacheCepCoordinates(professionalMeta.postal_code)
           const { data: privateProfile, error: privateReadError } = await supabase
             .from('professional_private_profiles')
             .select('user_id')
@@ -3625,6 +3628,7 @@ function App() {
   }
 
   async function persistProfessionalUpgrade(user, metadata) {
+    await cacheCepCoordinates(metadata.postal_code)
     if (!user?.id) throw new Error('Sua sessão expirou. Entre novamente para continuar.');
     const { data: currentProfile, error: profileReadError } = await supabase.from('profiles').select('account_type').eq('id', user.id).maybeSingle();
     if (profileReadError) throw profileReadError;
@@ -3944,8 +3948,6 @@ function App() {
         setRequestNotice('No momento, o Serviço Certo atende exclusivamente a cidade de São Paulo (capital). Em breve poderemos chegar a outras cidades.')
         return
       }
-      await cacheCepCoordinates(digits)
-      const result = { street: String(data.logradouro || '').trim(), city, state, neighborhood: String(data.bairro || '').trim(), allowed: true }
       setRequestCepResult(result)
       setRequestStreet(result.street)
       setRequestAddress(result.neighborhood)
@@ -4175,9 +4177,6 @@ function App() {
       if (lookupId !== clientSignupCepLookupSequence.current) return
       if (result.erro) throw new Error('CEP não encontrado. Confira os números.')
       if (!isSaoPauloCapital(result.localidade, result.uf)) throw new Error('Nesta fase, o Serviço Certo atende somente a cidade de São Paulo (capital).')
-      await cacheCepCoordinates(digits)
-      setStreet(result.logradouro || '')
-      setNeighborhood(result.bairro || '')
       setClientSignupCity(result.localidade || '')
       setClientSignupState(result.uf || '')
       setClientSignupCepVerified(true)
@@ -4203,9 +4202,6 @@ function App() {
       const result = await response.json()
       if (result.erro) throw new Error('CEP não encontrado. Confira os números.')
       if (!isSaoPauloCapital(result.localidade, result.uf)) throw new Error('Nesta fase, o Serviço Certo atende somente a cidade de São Paulo (capital).')
-      await cacheCepCoordinates(digits)
-      setStreet(result.logradouro || '')
-      const neighborhoodName = String(result.bairro || '').trim()
       setNeighborhood(neighborhoodName)
       const normalize = value => String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('pt-BR').trim()
       const matchedNeighborhood = neighborhoods.find(item => normalize(item.name) === normalize(neighborhoodName))
