@@ -3311,6 +3311,71 @@ function App() {
   const [neighborhoods, setNeighborhoods] = useState([])
   const [validAreaCodes, setValidAreaCodes] = useState([])
   const [phoneNumberRules, setPhoneNumberRules] = useState([])
+
+  const professionalSignupDraftHydrated = useRef(false)
+  useEffect(() => {
+    if (!servicesReady || professionalSignupDraftHydrated.current) return
+    try {
+      const rawDraft = sessionStorage.getItem('servico-certo-professional-signup-draft')
+      if (rawDraft) {
+        const draft = JSON.parse(rawDraft)
+        const restoredCategory = services.find(item => Number(item.id) === Number(draft.selectedCategoryId)) || null
+        setAccount(['professional', 'both'].includes(draft.account) ? draft.account : 'professional')
+        setAuthMode('signup')
+        setCurrentPage('home')
+        setProfessionalSignupStep(Math.min(6, Math.max(0, Number(draft.professionalSignupStep) || 0)))
+        setFullName(draft.fullName || '')
+        setPhone(draft.phone || '')
+        setEmail(draft.email || '')
+        setBirthDate(draft.birthDate || '')
+        setCpf(draft.cpf || '')
+        setStreet(draft.street || '')
+        setAddressNumber(draft.addressNumber || '')
+        setAddressComplement(draft.addressComplement || '')
+        setPostalCode(draft.postalCode || '')
+        setClientSignupCity(draft.clientSignupCity || '')
+        setClientSignupState(draft.clientSignupState || '')
+        setProfessionalCepVerified(Boolean(draft.professionalCepVerified))
+        setProfessionalRadiusKm(Number(draft.professionalRadiusKm) || 10)
+        setNeighborhood(draft.neighborhood || '')
+        setProfessionalNeighborhoodId(draft.professionalNeighborhoodId || null)
+        setTermsAccepted(Boolean(draft.termsAccepted))
+        setYearsExperience(draft.yearsExperience || '')
+        setProfessionalSelectedServices(Array.isArray(draft.professionalSelectedServices) ? draft.professionalSelectedServices : [])
+        setSelectedCategory(restoredCategory)
+        setAdditionalProfessionalSelections((Array.isArray(draft.additionalProfessionalSelections) ? draft.additionalProfessionalSelections : []).map(item => ({
+          category: services.find(service => Number(service.id) === Number(item.categoryId)),
+          selectedServices: Array.isArray(item.selectedServices) ? item.selectedServices : [],
+          yearsExperience: item.yearsExperience || '',
+        })).filter(item => item.category))
+        setMessage('')
+        setMessageType('')
+      }
+    } catch (error) {
+      console.warn('Não foi possível recuperar o rascunho do cadastro profissional.', error)
+      sessionStorage.removeItem('servico-certo-professional-signup-draft')
+    } finally {
+      professionalSignupDraftHydrated.current = true
+    }
+  }, [services, servicesReady])
+  useEffect(() => {
+    if (!professionalSignupDraftHydrated.current || authMode !== 'signup' || !['professional', 'both'].includes(account) || pendingVerification) return
+    try {
+      sessionStorage.setItem('servico-certo-professional-signup-draft', JSON.stringify({
+        account, professionalSignupStep, fullName, phone, email, birthDate, cpf,
+        street, addressNumber, addressComplement, postalCode, clientSignupCity,
+        clientSignupState, professionalCepVerified, professionalRadiusKm, neighborhood,
+        professionalNeighborhoodId, termsAccepted, yearsExperience,
+        professionalSelectedServices, selectedCategoryId: selectedCategory?.id || null,
+        additionalProfessionalSelections: additionalProfessionalSelections.map(item => ({
+          categoryId: item.category?.id, selectedServices: item.selectedServices,
+          yearsExperience: item.yearsExperience,
+        })),
+      }))
+    } catch (error) {
+      console.warn('Não foi possível salvar o progresso do cadastro profissional nesta aba.', error)
+    }
+  }, [authMode, account, professionalSignupStep, fullName, phone, email, birthDate, cpf, street, addressNumber, addressComplement, postalCode, clientSignupCity, clientSignupState, professionalCepVerified, professionalRadiusKm, neighborhood, professionalNeighborhoodId, termsAccepted, yearsExperience, professionalSelectedServices, selectedCategory, additionalProfessionalSelections, pendingVerification])
   const [requestPhoneError, setRequestPhoneError] = useState('')
   const [requestLocationSuggestions, setRequestLocationSuggestions] = useState([])
   const [requestPhotos, setRequestPhotos] = useState([])
@@ -3843,7 +3908,10 @@ function App() {
   }
 
   function openAuth(mode, type = account, category = selectedCategory) {
-    if (mode === 'signup') setProfessionalSignupStep(0)
+    if (mode === 'signup') {
+      sessionStorage.removeItem('servico-certo-professional-signup-draft')
+      setProfessionalSignupStep(0)
+    }
     setAccount(type)
     setSelectedCategory(category)
     setAuthMode(mode)
@@ -4910,9 +4978,9 @@ function App() {
               {!authMode && <button className="access-primary" onClick={() => {if(account === 'client'){setAuthMode(null);setCurrentPage('home');window.setTimeout(() => document.getElementById('categorias')?.scrollIntoView({behavior:'smooth'}), 80)}else{openAuth('signup')}}}>Criar minha conta <Icon name="arrow" size={18}/></button>}
               {!authMode && <button className="access-login" onClick={() => openAuth('login')}>Já tenho uma conta. <b>Entrar</b></button>}
             </div>
-            {authMode && <div className="auth-modal-backdrop" onClick={() => {setAuthMode(null);setMessage('');setMessageType('')}}>
+            {authMode && <div className="auth-modal-backdrop" onClick={() => {sessionStorage.removeItem('servico-certo-professional-signup-draft');setAuthMode(null);setMessage('');setMessageType('')}}>
             <div className="auth-modal" role="dialog" aria-modal="true" aria-label={authMode === 'signup' ? 'Cadastro no Serviço Certo' : 'Entrar no Serviço Certo'} onClick={e => e.stopPropagation()}>
-              <button className="auth-modal-close" aria-label="Fechar" onClick={() => {setAuthMode(null);setMessage('');setMessageType('')}}>×</button>
+              <button className="auth-modal-close" aria-label="Fechar" onClick={() => {sessionStorage.removeItem('servico-certo-professional-signup-draft');setAuthMode(null);setMessage('');setMessageType('')}}>×</button>
               <div className="auth-panel">
               <div className="auth-panel-heading"><span className="section-kicker">{authMode === 'signup' ? 'NOVO CADASTRO' : 'BEM-VINDO DE VOLTA'}</span><h3>{authMode === 'signup' ? 'Crie seu acesso.' : 'Entre na sua conta.'}</h3><p>{authMode === 'signup' ? 'Seus dados ficam protegidos e sua conta é única.' : 'Informe seu e-mail e receba um link seguro para entrar, sem senha.'}</p></div>
               {pendingVerification ? <div className="auth-form">
@@ -4990,7 +5058,7 @@ function App() {
               </form>}
               {message && <div className={`auth-message ${messageType}`} role="status">{message}</div>}
               <div className="auth-footer">{authMode === 'signup' ? <>Já tem cadastro? <button onClick={() => openAuth('login','client',null)}>Entrar</button></> : <>Ainda não tem conta? <button onClick={() => {setAuthMode(null);setMessage('');setMessageType('');setCurrentPage('home');window.setTimeout(() => document.getElementById('categorias')?.scrollIntoView({behavior:'smooth'}), 80)}}>Cadastre-se</button></>}</div>
-              <button className="auth-cancel" onClick={() => {setAuthMode(null);setMessage('');setMessageType('')}}>Fechar</button>
+              <button className="auth-cancel" onClick={() => {sessionStorage.removeItem('servico-certo-professional-signup-draft');setAuthMode(null);setMessage('');setMessageType('')}}>Fechar</button>
             </div></div></div>}
           </div>
         </section>
