@@ -2899,7 +2899,7 @@ function ProfessionalActivationForm({ services, servicesReady, onBack, onSaved }
         const { error: serviceError } = await supabase.from('professional_services').upsert({
           professional_id: user.id,
           category_id: item.category_id,
-          is_active: false,
+          is_active: true,
         }, { onConflict: 'professional_id,category_id', ignoreDuplicates: true })
         if (serviceError) throw serviceError
       }
@@ -3457,20 +3457,57 @@ function App() {
       setAdminError('Selecione ao menos um pedido confirmado e disponível para moderação.')
       return
     }
-    const label = action === 'publish' ? 'publicar' : 'arquivar'
-    if (!window.confirm(`Confirma ${label} ${eligible.length} pedido(s) selecionado(s)?`)) return
+    const labels = { publish: 'aprovar e publicar', archive: 'arquivar', request_changes: 'pedir ajustes' }
+    const reason = action === 'request_changes'
+      ? window.prompt('Orientação comum para os pedidos selecionados (obrigatória):')
+      : null
+    if (action === 'request_changes' && !reason?.trim()) return
+    const label = labels[action] || action
+    if (!window.confirm(`Confirma ${label} em ${eligible.length} pedido(s) selecionado(s)?`)) return
     setAdminLoading(true)
     setAdminError('')
     const failures = []
     for (const request of eligible) {
       const { error } = await supabase.rpc('admin_moderate_service_request', {
-        p_request_id: request.id, p_action: action, p_reason: null,
+        p_request_id: request.id, p_action: action, p_reason: reason || null,
       })
       if (error) failures.push(`#${request.id}: ${error.message}`)
     }
     setSelectedAdminRequestIds([])
     await loadAdminRequests()
     if (failures.length) setAdminError(`Alguns pedidos não foram atualizados: ${failures.join(' · ')}`)
+  }
+
+  async function bulkDeleteAdminRequests() {
+    const eligible = adminRequests.filter(request =>
+      selectedAdminRequestIds.includes(request.id) &&
+      ['pending_review', 'needs_changes', 'open'].includes(request.status) &&
+      request.id > 0
+    )
+    if (!eligible.length) {
+      setAdminError('Selecione ao menos um pedido confirmado para excluir.')
+      return
+    }
+    if (!window.confirm(`Excluir permanentemente ${eligible.length} pedido(s) selecionado(s)? Esta ação não pode ser desfeita.`)) return
+    setAdminLoading(true)
+    setAdminError('')
+    const failures = []
+    for (const request of eligible) {
+      try {
+        const paths = request.photo_paths || []
+        if (paths.length) {
+          const { error: photoError } = await supabase.storage.from('service-request-photos').remove(paths)
+          if (photoError) throw new Error('Falha ao remover fotos: ' + photoError.message)
+        }
+        const { error } = await supabase.rpc('admin_delete_service_request', { p_request_id: request.id })
+        if (error) throw error
+      } catch (error) {
+        failures.push(`#${request.id}: ${error.message}`)
+      }
+    }
+    setSelectedAdminRequestIds([])
+    await loadAdminRequests()
+    if (failures.length) setAdminError(`Não foi possível excluir alguns pedidos: ${failures.join(' · ')}`)
   }
 
   async function moderateRequest(requestId, action) {
@@ -3560,7 +3597,7 @@ function App() {
         category_id: categoryId,
         description: String(metadata.bio || '').trim() || null,
         years_experience: Number(metadata.years_experience || 0),
-        is_active: false,
+        is_active: true,
       }, { onConflict: 'professional_id,category_id', ignoreDuplicates: true });
       if (serviceError) throw serviceError;
       const { data: existingOptions, error: optionsReadError } = await supabase.from('professional_service_options')
@@ -4129,7 +4166,7 @@ function App() {
         category_id: categoryId,
         description: String(meta.bio || '').trim() || null,
         years_experience: Number(meta.years_experience || 0),
-        is_active: false,
+        is_active: true,
       }, { onConflict: 'professional_id,category_id', ignoreDuplicates: true })
       if (serviceInsertError) throw serviceInsertError
       const { data: existingOptions, error: optionsReadError } = await supabase
@@ -4383,8 +4420,10 @@ function App() {
               Selecionar todos os pedidos disponíveis
             </label>
             <span style={{color:'#64748b',fontSize:13}}>{selectedAdminRequestIds.length} selecionado(s)</span>
-            <button className="access-primary" onClick={() => bulkModerateRequests('publish')} disabled={adminLoading || selectedAdminRequestIds.length===0}>Publicar selecionados</button>
+            <button className="access-primary" onClick={() => bulkModerateRequests('publish')} disabled={adminLoading || selectedAdminRequestIds.length===0}>Aprovar e publicar</button>
+            <button className="nav-link" onClick={() => bulkModerateRequests('request_changes')} disabled={adminLoading || selectedAdminRequestIds.length===0}>Pedir ajustes</button>
             <button className="nav-link" onClick={() => bulkModerateRequests('archive')} disabled={adminLoading || selectedAdminRequestIds.length===0}>Arquivar selecionados</button>
+            <button className="nav-link" style={{color:'#b91c1c'}} onClick={bulkDeleteAdminRequests} disabled={adminLoading || selectedAdminRequestIds.length===0}>Excluir selecionados</button>
           </div>}
           {adminError && <div className="auth-message error" role="alert">{adminError}</div>}
           {adminLoading && adminRequests.length===0 ? <p>Carregando solicitações...</p> : adminRequests.filter(request=>adminRequestView==='archived'?request.status==='archived':adminRequestView==='inactive'?request.status==='client_inactive':request.status!=='archived'&&request.status!=='client_inactive').length===0 ? <div style={{padding:24,border:'1px solid #e2e8f0',borderRadius:16}}>{adminRequestView==='archived'?'Nenhum pedido arquivado.':adminRequestView==='inactive'?'Nenhum pedido desativado.':'Nenhum pedido ativo no momento.'}</div> : <div style={{display:'grid',gap:16}}>
