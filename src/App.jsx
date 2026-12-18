@@ -2856,9 +2856,7 @@ function ProfessionalOpportunitiesPortal({ onEditDetails, onSignOut, onSwitchToC
       if (authError) throw authError
       const currentUser = authData?.user
       if (!currentUser?.id) throw new Error('Sua sessão expirou. Entre novamente para consultar oportunidades.')
-      const { data: profile, error: profileError } = await supabase.from('profiles').select('full_name').eq('id', currentUser.id).maybeSingle()
-      if (profileError) throw profileError
-      setProfessionalName(profile?.full_name || currentUser.user_metadata?.full_name || currentUser.user_metadata?.name || 'Profissional')
+      setProfessionalName(currentUser.user_metadata?.full_name || currentUser.user_metadata?.name || 'Profissional')
 
       let { data: privateProfile, error: privateError } = await supabase.from('professional_private_profiles')
         .select('service_radius_km').eq('user_id', currentUser.id).maybeSingle()
