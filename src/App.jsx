@@ -3704,6 +3704,13 @@ function App() {
         .select('category_id,is_active')
         .eq('professional_id', user.id);
       if (servicesError) throw servicesError;
+      const { data: privateAddress, error: privateAddressError } = await supabase
+        .from('professional_private_profiles').select('postal_code').eq('user_id', user.id).maybeSingle();
+      if (privateAddressError) throw privateAddressError;
+      if (privateAddress?.postal_code) {
+        try { await cacheCepCoordinates(privateAddress.postal_code); }
+        catch (geoError) { console.warn('Não foi possível atualizar a localização aproximada do CEP profissional.', geoError); }
+      }
 
       if ((savedServices || []).length > 0) {
         const isApproved = savedServices.some(item => item.is_active === true);
