@@ -1797,3 +1797,9 @@ html,body,.app-shell{background:#fff;color:#252a2b;color-scheme:light}
 /* Área profissional: ao alternar, ocultar integralmente o conteúdo do portal do cliente. */
 .client-portal-shell.professional-area > :not(.portal-area-switcher):not(.portal-area-prompt){display:none!important}
 .client-portal-shell.professional-area .portal-area-prompt{display:block!important;max-width:720px;margin:0 auto 24px}
+
+
+/* Logotipo oficial aprovado — cabeçalho desktop e mobile */
+#root .site-header .brand{gap:0;flex-shrink:0}
+#root .site-header .brand-logo{display:block;width:184px;height:auto;max-height:58px;object-fit:contain}
+@media(max-width:700px){#root .site-header .brand-logo{width:148px;max-height:48px}}

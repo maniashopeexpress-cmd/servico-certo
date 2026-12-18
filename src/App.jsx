@@ -4350,8 +4350,7 @@ function App() {
     <div className={`app-shell ${['professional', 'professional-setup'].includes(currentPage) ? 'professional-mode' : ''}`} id="inicio">
       {currentPage !== 'auth-return' && <header className="site-header">
         <a className="brand" href="#inicio" aria-label="Serviço Certo, início" onClick={event => { event.preventDefault(); setCurrentPage('home'); setAuthMode(null); setRequestOpen(false); setExpandedCategory(''); window.scrollTo({top:0,behavior:'smooth'}); }}>
-          <span className="brand-mark"><Icon name="check" size={19} strokeWidth={2.5}/></span>
-          <span>serviço<span className="brand-accent">certo</span></span>
+          <img className="brand-logo" src="/servico-certo-logo.jpg" alt="Serviço Certo" />
         </a>
         <nav className="desktop-nav" aria-label="Navegação principal">
           {currentPage === 'home' ? <><a className="nav-link active" href="#inicio">Início</a><a className="nav-link" href="#categorias">Serviços</a><a className="nav-link" href="#como-funciona">Como funciona</a></> : <button className="nav-link" onClick={() => {setCurrentPage('home');window.scrollTo(0,0)}}>Voltar para clientes</button>}
