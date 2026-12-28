@@ -4619,6 +4619,34 @@ function App() {
     }
   }
 
+  function normalizeServiceName(value) {
+    return String(value || '').normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLocaleLowerCase('pt-BR').replace(/[^a-z0-9]/g, '')
+  }
+
+  function returnToCategorySelection() {
+    setRequestOpen(false)
+    setExpandedCategory('')
+    setRequestCategory('')
+    setRequestSelectedServices([])
+    setRequestCategoryExpanded(false)
+    window.scrollTo({ top: document.getElementById('categorias')?.offsetTop || 0, behavior: 'smooth' })
+  }
+
+  function closeRequestToSelectedCategory() {
+    setRequestOpen(false)
+    const matchingService = services.find(service => normalizeServiceName(service.name) === normalizeServiceName(requestCategory))
+    if (matchingService) {
+      setExpandedCategory(matchingService.name)
+      setRequestCategory(matchingService.name)
+      setRequestCategoryExpanded(false)
+    } else {
+      setExpandedCategory('')
+      setRequestCategory('')
+      setRequestSelectedServices([])
+    }
+    window.scrollTo({ top: document.getElementById('categorias')?.offsetTop || 0, behavior: 'smooth' })
+  }
+
   function chooseCategory(service) {
     if (!service.active) return
     setExpandedCategory('')
@@ -5011,7 +5039,7 @@ function App() {
 
         {requestOpen && !expandedCategory && <div className="request-modal-backdrop" onClick={() => setRequestOpen(false)}>
           <section className="request-modal-client" id="solicitar-servico" aria-label="Solicitar um serviço" role="dialog" aria-modal="true" onClick={e => e.stopPropagation()}>
-            <button type="button" className="request-close" onClick={() => { setRequestOpen(false); if (requestCategory) { setExpandedCategory(requestCategory); setRequestCategoryExpanded(false); } }} aria-label="Voltar à seleção de serviços">×</button>
+            <button type="button" className="request-close" onClick={closeRequestToSelectedCategory} aria-label="Voltar à seleção de serviços">×</button>
             {requestStep === 'details' && <>
               <span className="section-kicker">SOLICITAR ORÇAMENTO</span>
               
@@ -5100,8 +5128,8 @@ function App() {
           <div className="clean-section-heading"><div><h2>Selecione o que você precisa</h2></div></div>
           {expandedCategory ? (
             <div className="photo-category-page">
-              <button type="button" className="photo-category-back" onClick={()=>setExpandedCategory('')}>← Voltar às categorias</button>
-              {services.filter(service=>service.active && service.name===expandedCategory).map(service=>(
+              <button type="button" className="photo-category-back" onClick={returnToCategorySelection}>← Voltar às categorias</button>
+              {services.filter(service=>normalizeServiceName(service.name)===normalizeServiceName(expandedCategory)).map(service=>(
                 <article className="photo-category-detail-page" key={service.id}>
                   <h3>{service.name}</h3>
                   <p>{service.description}</p>
