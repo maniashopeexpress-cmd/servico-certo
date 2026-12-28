@@ -5011,7 +5011,7 @@ function App() {
 
         {requestOpen && !expandedCategory && <div className="request-modal-backdrop" onClick={() => setRequestOpen(false)}>
           <section className="request-modal-client" id="solicitar-servico" aria-label="Solicitar um serviço" role="dialog" aria-modal="true" onClick={e => e.stopPropagation()}>
-            <button type="button" className="request-close" onClick={() => setRequestOpen(false)} aria-label="Fechar solicitação">×</button>
+            <button type="button" className="request-close" onClick={() => { setRequestOpen(false); if (requestCategory) { setExpandedCategory(requestCategory); setRequestCategoryExpanded(false); } }} aria-label="Voltar à seleção de serviços">×</button>
             {requestStep === 'details' && <>
               <span className="section-kicker">SOLICITAR ORÇAMENTO</span>
               
