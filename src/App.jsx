@@ -4931,7 +4931,7 @@ function App() {
   return (
     <div className={`app-shell ${['professional', 'professional-setup'].includes(currentPage) ? 'professional-mode' : ''}`} id="inicio">
       {currentPage !== 'auth-return' && <header className="site-header">
-        <a className="brand" href="#inicio" aria-label="Serviço Certo, início" onClick={event => { event.preventDefault(); setCurrentPage('home'); setAuthMode(null); setRequestOpen(false); setExpandedCategory(''); window.scrollTo({top:0,behavior:'smooth'}); }}>
+        <a className="brand" href="/" aria-label="Serviço Certo, início">
           <img className="brand-logo" src="/servico-certo-logo.jpg" alt="Serviço Certo" />
         </a>
         <nav className="desktop-nav" aria-label="Navegação principal">
