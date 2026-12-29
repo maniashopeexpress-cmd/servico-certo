@@ -2064,7 +2064,7 @@ function getBrazilianPhoneError(value, validAreaCodes, phoneNumberRules, require
   const local = digits.slice(2)
   if (!local) return ''
   const rule = phoneNumberRules.find(item => {
-    const ruleDdd = String(item.ddd ?? '').replace(/\\D/g, '').slice(-2).padStart(2, '0')
+    const ruleDdd = String(item.ddd ?? '').replace(/\D/g, '').slice(-2).padStart(2, '0')
     return ruleDdd === ddd &&
       Number(item.first_digit_from) <= Number(local[0]) &&
       Number(item.first_digit_to) >= Number(local[0])
@@ -4437,9 +4437,9 @@ function App() {
         setRequestNotice('No momento, o Serviço Certo atende exclusivamente a cidade de São Paulo (capital). Em breve poderemos chegar a outras cidades.')
         return
       }
-      setRequestCepResult(result)
-      setRequestStreet(result.street)
-      setRequestAddress(result.neighborhood)
+      setRequestCepResult({ city, state, neighborhood: data.bairro || '', allowed: true })
+      setRequestStreet(data.logradouro || '')
+      setRequestAddress(data.bairro || '')
       setRequestAddressNumber('')
       setRequestAddressComplement('')
     } catch (error) {
