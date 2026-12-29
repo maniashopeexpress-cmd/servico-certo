@@ -2471,20 +2471,21 @@ function ClientRequestsPortal({ onNewRequest, onEditDetails, onSwitchAccount, on
       if (requestsError) throw requestsError
       const requestsWithPhotos = await Promise.all((data || []).map(async request => {
         const [
-          { data: serviceOptionNames, error: optionsError },
+          { data: serviceOptionIds, error: optionsError },
           { data: unlockedProfessionals, error: unlocksError },
+          { data: applianceStatus, error: applianceError },
         ] = await Promise.all([
-          supabase.rpc('client_get_own_request_service_option_names', { p_request_id: request.id }),
+          supabase.rpc('client_get_own_request_service_option_ids', { p_request_id: request.id }),
           supabase.rpc('client_list_own_request_unlocks', { p_request_id: request.id }),
+          supabase.rpc('client_get_own_request_appliance_status', { p_request_id: request.id }),
         ])
         if (optionsError) throw optionsError
         if (unlocksError) throw unlocksError
-        const { data: applianceStatus, error: applianceError } = await supabase.rpc('client_get_own_request_appliance_status', { p_request_id: request.id });
-        if (applianceError) throw applianceError;
+        if (applianceError) throw applianceError
         const shared = {
           ...request,
           has_air_conditioner: applianceStatus,
-          serviceOptionNames: serviceOptionNames || [],
+          serviceOptionNames: getRequestServiceSelectionLabels(request.category_name, serviceOptionIds || []),
           unlockedProfessionals: unlockedProfessionals || [],
         }
         const paths = Array.isArray(request.photo_paths) ? request.photo_paths : []
