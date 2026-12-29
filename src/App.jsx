@@ -2551,9 +2551,14 @@ function ClientRequestsPortal({ onNewRequest, onEditDetails, onSwitchAccount, on
         }
         const paths = Array.isArray(request.photo_paths) ? request.photo_paths : []
         if (!paths.length) return { ...shared, photoItems: [], photoError: '' }
-        const { data: signedFiles, error: signedError } = await supabase.storage.from('service-request-photos').createSignedUrls(paths, 3600)
+        const [{ data: pendingPhotoPaths, error: pendingPhotoError }, { data: signedFiles, error: signedError }] = await Promise.all([
+          supabase.rpc('client_list_own_pending_request_photo_paths', { p_request_id: request.id }),
+          supabase.storage.from('service-request-photos').createSignedUrls(paths, 3600),
+        ])
+        if (pendingPhotoError) throw pendingPhotoError
         if (signedError) return { ...shared, photoItems: [], photoError: 'Não foi possível carregar as fotos deste pedido.' }
-        return { ...shared, photoItems: (signedFiles || []).map((file, index) => file.signedUrl ? ({ path: paths[index], url: file.signedUrl }) : null).filter(Boolean) }
+        const pendingSet = new Set(pendingPhotoPaths || [])
+        return { ...shared, photoItems: (signedFiles || []).map((file, index) => file.signedUrl ? ({ path: paths[index], url: file.signedUrl, moderationStatus: pendingSet.has(paths[index]) ? 'pending_review' : 'approved' }) : null).filter(Boolean) }
       }))
       setRequests(requestsWithPhotos)
     } catch (err) {
@@ -2812,6 +2817,7 @@ function ClientRequestsPortal({ onNewRequest, onEditDetails, onSwitchAccount, on
               {request.photoItems?.length > 0 && <div style={{display:'flex',gap:12,flexWrap:'wrap',margin:'12px 0'}}>
                 {request.photoItems.map((photo,index) => <div key={photo.path} style={{position:'relative',width:104,height:104}}>
                   <a href={photo.url} target="_blank" rel="noreferrer" aria-label={'Abrir foto '+(index+1)}><img src={photo.url} alt={'Foto anexada ao pedido '+request.id} loading="lazy" style={{width:104,height:104,objectFit:'cover',borderRadius:10,border:'1px solid #e2e8f0'}}/></a>
+                  {photo.moderationStatus === 'pending_review' && <span style={{position:'absolute',left:4,right:4,bottom:4,padding:'3px 4px',borderRadius:6,background:'rgba(255,247,237,.96)',color:'#9a3412',fontSize:10,fontWeight:700,textAlign:'center'}}>Em análise</span>}
                   {['pending_review','needs_changes'].includes(request.status) && <button type="button" onClick={() => setPhotoToRemove({ request, photo })} disabled={request.photoRemoving === photo.path || request.photoUploading} aria-label={'Remover foto '+(index+1)} title="Remover foto" style={{position:'absolute',top:-8,right:-8,width:28,height:28,borderRadius:'50%',border:'2px solid #fff',background:'#dc2626',color:'#fff',fontSize:20,fontWeight:700,lineHeight:1,cursor:'pointer',opacity:request.photoRemoving === photo.path ? .55 : 1}}>{request.photoRemoving === photo.path ? '…' : '×'}</button>}
                 </div>)}
               </div>}
