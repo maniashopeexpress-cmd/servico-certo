@@ -2922,8 +2922,12 @@ function ProfessionalOpportunitiesPortal({ onEditDetails, onSignOut, onSwitchToC
   const [unlockedSort, setUnlockedSort] = useState('recent')
   const [expandedDescriptions, setExpandedDescriptions] = useState({})
   const [menuOpen, setMenuOpen] = useState(false)
+  const [followups, setFollowups] = useState({})
+  const [trackingBusyId, setTrackingBusyId] = useState(null)
+  const [whatsappChoiceItem, setWhatsappChoiceItem] = useState(null)
   const availableItems = items.filter(item => !item.is_unlocked)
   const unlockedItems = items.filter(item => item.is_unlocked)
+  const visibleUnlockedItems = unlockedItems.filter(item => !followups[item.request_id]?.is_hidden)
 
   async function loadOpportunities() {
     setLoading(true)
@@ -2986,6 +2990,10 @@ function ProfessionalOpportunitiesPortal({ onEditDetails, onSignOut, onSwitchToC
         if (nameError) throw nameError
         return { ...item, client_first_name: firstName || 'Cliente' }
       }))
+      const { data: followupRows, error: followupError } = await supabase.from('professional_request_followups')
+        .select('request_id,status,is_hidden').eq('professional_id', currentUser.id)
+      if (followupError) throw followupError
+      setFollowups(Object.fromEntries((followupRows || []).map(row => [row.request_id, { status: row.status, is_hidden: row.is_hidden }])))
       setItems(opportunities)
       setLoading(false)
 
@@ -3063,8 +3071,59 @@ function ProfessionalOpportunitiesPortal({ onEditDetails, onSignOut, onSwitchToC
     }
   }
 
+  async function saveFollowup(item, status) {
+    setTrackingBusyId(item.request_id)
+    setError('')
+    try {
+      const { data: authData, error: authError } = await supabase.auth.getUser()
+      if (authError) throw authError
+      const professionalId = authData?.user?.id
+      if (!professionalId) throw new Error('Sua sessão expirou. Entre novamente.')
+      const payload = { request_id: item.request_id, professional_id: professionalId, status, is_hidden: false, updated_at: new Date().toISOString() }
+      const { error: saveError } = await supabase.from('professional_request_followups').upsert(payload, { onConflict: 'request_id,professional_id' })
+      if (saveError) throw saveError
+      setFollowups(current => ({ ...current, [item.request_id]: { status, is_hidden: false } }))
+      setSuccess(`Situação do pedido #${item.request_id} atualizada.`)
+    } catch (err) {
+      setError(err.message || 'Não foi possível salvar a situação do atendimento.')
+    } finally {
+      setTrackingBusyId(null)
+    }
+  }
+
+  async function hideUnlockedItem(item) {
+    if (!window.confirm('Remover este pedido da sua lista? O desbloqueio e os dados do cliente serão preservados, e o pedido não será apagado para os demais profissionais.')) return
+    setTrackingBusyId(item.request_id)
+    setError('')
+    try {
+      const { data: authData, error: authError } = await supabase.auth.getUser()
+      if (authError) throw authError
+      const professionalId = authData?.user?.id
+      if (!professionalId) throw new Error('Sua sessão expirou. Entre novamente.')
+      const status = followups[item.request_id]?.status || 'not_contacted'
+      const { error: hideError } = await supabase.from('professional_request_followups').upsert({
+        request_id: item.request_id, professional_id: professionalId, status, is_hidden: true, updated_at: new Date().toISOString(),
+      }, { onConflict: 'request_id,professional_id' })
+      if (hideError) throw hideError
+      setFollowups(current => ({ ...current, [item.request_id]: { status, is_hidden: true } }))
+      setSuccess(`Pedido #${item.request_id} removido da sua lista. O desbloqueio continua registrado.`)
+    } catch (err) {
+      setError(err.message || 'Não foi possível remover o pedido da sua lista.')
+    } finally {
+      setTrackingBusyId(null)
+    }
+  }
+
   const formatDate = value => value ? new Date(value).toLocaleDateString('pt-BR') : ''
   const phoneDigits = value => String(value || '').replace(/\D/g, '')
+  const buildWhatsAppUrl = (item, business) => {
+    const digits = phoneDigits(item.client_phone)
+    const phone = digits.startsWith('55') ? digits : '55' + digits
+    const message = 'Olá! Estou entrando em contato através da plataforma Serviço Certo. Meu nome é *' + professionalName + '*. Vi sua solicitação referente ao serviço *' + item.category_name + ((item.selected_services || []).length ? ' — ' + item.selected_services.join(', ') : '') + '* e gostaria de conversar.'
+    const query = `phone=${phone}&text=${encodeURIComponent(message)}`
+    if (/Android/i.test(navigator.userAgent)) return `intent://send?${query}#Intent;scheme=whatsapp;package=${business ? 'com.whatsapp.w4b' : 'com.whatsapp'};end`
+    return `whatsapp://send?${query}`
+  }
 
   return (
     <section className="professional-page" style={{ maxWidth: 1040, margin: '0 auto', padding: '24px 20px 100px', minHeight: '70vh' }}>
@@ -3096,7 +3155,7 @@ function ProfessionalOpportunitiesPortal({ onEditDetails, onSignOut, onSwitchToC
       </div>
       <div role="tablist" aria-label="Pedidos profissionais" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 7, padding: 4, borderRadius: 12, background: '#f1f5f9', marginBottom: 12 }}>
         <button type="button" role="tab" aria-selected={activeTab === 'available'} onClick={() => setActiveTab('available')} style={{ minHeight: 42, border: 0, borderRadius: 9, background: activeTab === 'available' ? '#fff' : 'transparent', color: '#16324f', fontWeight: 700, boxShadow: activeTab === 'available' ? '0 1px 5px rgba(15,23,42,.12)' : 'none' }}>Disponíveis ({items.filter(item => !item.is_unlocked).length})</button>
-        <button type="button" role="tab" aria-selected={activeTab === 'unlocked'} onClick={() => setActiveTab('unlocked')} style={{ minHeight: 42, border: 0, borderRadius: 9, background: activeTab === 'unlocked' ? '#fff' : 'transparent', color: '#16324f', fontWeight: 700, boxShadow: activeTab === 'unlocked' ? '0 1px 5px rgba(15,23,42,.12)' : 'none' }}>Meus desbloqueados ({items.filter(item => item.is_unlocked).length})</button>
+        <button type="button" role="tab" aria-selected={activeTab === 'unlocked'} onClick={() => setActiveTab('unlocked')} style={{ minHeight: 42, border: 0, borderRadius: 9, background: activeTab === 'unlocked' ? '#fff' : 'transparent', color: '#16324f', fontWeight: 700, boxShadow: activeTab === 'unlocked' ? '0 1px 5px rgba(15,23,42,.12)' : 'none' }}>Meus desbloqueados ({visibleUnlockedItems.length})</button>
       </div>
       {activeTab === 'available' && <>
       <div style={{ border: '1px solid #e2e8f0', borderRadius: 14, padding: 16, marginBottom: 18, background: '#fff', display: 'grid', gap: 10 }}>
@@ -3149,12 +3208,12 @@ function ProfessionalOpportunitiesPortal({ onEditDetails, onSignOut, onSwitchToC
       {activeTab === 'unlocked' && <>
         <div style={{ margin: '2px 0 10px' }}><h2 style={{ margin: '0 0 2px', color: '#16324f', fontSize: 19 }}>Meus pedidos desbloqueados</h2><p style={{ margin: 0, color: '#64748b', fontSize: 13 }}>Contatos de clientes que você já desbloqueou</p></div>
         <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1.35fr) minmax(0,1fr) minmax(0,1fr)', gap: 6, marginBottom: 11 }}>
-          <select aria-label="Filtrar categoria" value={unlockedCategory} onChange={e => setUnlockedCategory(e.target.value)} style={{ minWidth: 0, width: '100%', padding: '9px 5px', border: '1px solid #cbd5e1', borderRadius: 9, background: '#fff', color: '#334155', fontSize: 11 }}><option>Todas as categorias</option>{[...new Set(items.filter(item => item.is_unlocked).map(item => item.category_name).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pt-BR')).map(category => <option key={category}>{category}</option>)}</select>
+          <select aria-label="Filtrar categoria" value={unlockedCategory} onChange={e => setUnlockedCategory(e.target.value)} style={{ minWidth: 0, width: '100%', padding: '9px 5px', border: '1px solid #cbd5e1', borderRadius: 9, background: '#fff', color: '#334155', fontSize: 11 }}><option>Todas as categorias</option>{[...new Set(visibleUnlockedItems.map(item => item.category_name).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pt-BR')).map(category => <option key={category}>{category}</option>)}</select>
           <select aria-label="Filtrar distância" value={unlockedDistance} onChange={e => setUnlockedDistance(e.target.value)} style={{ minWidth: 0, width: '100%', padding: '9px 4px', border: '1px solid #cbd5e1', borderRadius: 9, background: '#fff', color: '#334155', fontSize: 11 }}><option value="any">Qualquer distância</option><option value="5">Até 5 km</option><option value="10">Até 10 km</option><option value="15">Até 15 km</option><option value="25">Até 25 km</option></select>
           <select aria-label="Ordenar pedidos" value={unlockedSort} onChange={e => setUnlockedSort(e.target.value)} style={{ minWidth: 0, width: '100%', padding: '9px 4px', border: '1px solid #cbd5e1', borderRadius: 9, background: '#fff', color: '#334155', fontSize: 11 }}><option value="recent">Mais recentes</option><option value="oldest">Mais antigos</option></select>
         </div>
         {loading ? <p style={{ textAlign: 'center', color: '#64748b', padding: 20 }}>Carregando seus contatos...</p> : (() => {
-          const unlocked = items.filter(item => item.is_unlocked)
+          const unlocked = visibleUnlockedItems
             .filter(item => unlockedCategory === 'Todas as categorias' || item.category_name === unlockedCategory)
             .filter(item => unlockedDistance === 'any' || (item.distance_km != null && Number(item.distance_km) <= Number(unlockedDistance)))
             .sort((a,b) => unlockedSort === 'recent' ? new Date(b.created_at || 0) - new Date(a.created_at || 0) : new Date(a.created_at || 0) - new Date(b.created_at || 0))
@@ -3177,15 +3236,36 @@ function ProfessionalOpportunitiesPortal({ onEditDetails, onSignOut, onSwitchToC
                   {item.client_email && <a href={`mailto:${item.client_email}`} style={{ color: '#334155', textDecoration: 'none' }}>✉ {item.client_email}</a>}
                   {address && <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`} target="_blank" rel="noreferrer" style={{ color: '#334155', textDecoration: 'none' }}>⌖ {address}</a>}
                 </div>
+                <div style={{ display: 'grid', gap: 7, margin: '10px 0' }}>
+                  <label htmlFor={`followup-${item.request_id}`} style={{ color: '#16324f', fontWeight: 700, fontSize: 12 }}>Situação do atendimento</label>
+                  <select id={`followup-${item.request_id}`} value={followups[item.request_id]?.status || 'not_contacted'} disabled={trackingBusyId === item.request_id} onChange={event => saveFollowup(item, event.target.value)} style={{ width: '100%', minHeight: 39, padding: '8px 10px', border: '1px solid #cbd5e1', borderRadius: 9, background: '#fff', color: '#334155', fontSize: 13 }}>
+                    <option value="not_contacted">Ainda não atendi</option>
+                    <option value="attended">Já atendi o cliente</option>
+                    <option value="no_contact">Não consegui contato</option>
+                    <option value="not_interested">Não tenho interesse</option>
+                  </select>
+                </div>
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
-                  <a href={phone ? `https://wa.me/${phone}?text=${encodeURIComponent('Olá! Estou entrando em contato através da plataforma Serviço Certo. Meu nome é *' + professionalName + '*. Vi sua solicitação referente ao serviço *' + item.category_name + ((item.selected_services || []).length ? ' — ' + item.selected_services.join(', ') : '') + '* e gostaria de conversar.')}` : undefined} target="_blank" rel="noreferrer" aria-disabled={!phone} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: 42, borderRadius: 9, background: phone ? '#15803d' : '#94a3b8', color: '#fff', textDecoration: 'none', fontWeight: 700, fontSize: 13 }}>WhatsApp</a>
+                  <button type="button" onClick={() => setWhatsappChoiceItem(item)} disabled={!phone} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: 42, border: 0, borderRadius: 9, background: phone ? '#15803d' : '#94a3b8', color: '#fff', fontWeight: 700, fontSize: 13, cursor: phone ? 'pointer' : 'not-allowed' }}>WhatsApp</button>
                   <a href={phone ? `tel:+${phone}` : undefined} aria-disabled={!phone} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: 42, border: '1px solid #d97706', borderRadius: 9, background: '#fff', color: '#a64b0b', textDecoration: 'none', fontWeight: 700, fontSize: 13 }}>Ligar</a>
                 </div>
+                <button type="button" disabled={trackingBusyId === item.request_id} onClick={() => hideUnlockedItem(item)} style={{ justifySelf: 'start', border: 0, background: 'transparent', color: '#64748b', padding: '4px 0', fontSize: 12, textDecoration: 'underline', cursor: 'pointer' }}>Remover da minha lista</button>
               </article>
             })}
           </div>
         })()}
       </>}
+      {whatsappChoiceItem && <div role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) setWhatsappChoiceItem(null) }} style={{ position: 'fixed', inset: 0, zIndex: 10050, display: 'grid', placeItems: 'center', padding: 20, background: 'rgba(15,23,42,.48)' }}>
+        <section role="dialog" aria-modal="true" aria-labelledby="whatsapp-choice-title" style={{ width: 'min(100%, 360px)', borderRadius: 16, padding: 20, background: '#fff', boxShadow: '0 20px 60px rgba(15,23,42,.24)' }}>
+          <h2 id="whatsapp-choice-title" style={{ margin: '0 0 5px', color: '#16324f', fontSize: 18 }}>Qual WhatsApp deseja abrir?</h2>
+          <p style={{ margin: '0 0 16px', color: '#64748b', fontSize: 13 }}>Escolha o aplicativo para falar com {whatsappChoiceItem.client_first_name || 'o cliente'}.</p>
+          <div style={{ display: 'grid', gap: 9 }}>
+            <a href={buildWhatsAppUrl(whatsappChoiceItem, false)} target="_blank" rel="noreferrer" onClick={() => setWhatsappChoiceItem(null)} style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: 44, borderRadius: 9, background: '#15803d', color: '#fff', textDecoration: 'none', fontWeight: 700 }}>WhatsApp pessoal</a>
+            <a href={buildWhatsAppUrl(whatsappChoiceItem, true)} target="_blank" rel="noreferrer" onClick={() => setWhatsappChoiceItem(null)} style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: 44, borderRadius: 9, background: '#e8f7ee', color: '#176b48', textDecoration: 'none', fontWeight: 700 }}>WhatsApp Business</a>
+            <button type="button" className="auth-cancel" onClick={() => setWhatsappChoiceItem(null)}>Cancelar</button>
+          </div>
+        </section>
+      </div>}
     </section>
   )
 }
