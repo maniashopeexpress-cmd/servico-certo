@@ -2922,7 +2922,7 @@ function ClientRequestsPortal({ onNewRequest, onEditDetails, onSwitchAccount, on
               </div>}
               {requestActionError && <p role="alert" style={{margin:'8px 0 0',fontSize:13,color:'#b91c1c',textAlign:'right'}}>{requestActionError}</p>}
             </div></details>
-          ))}</div></details>
+          ))}</div></details>}
         </div>
       )}
       </>}
