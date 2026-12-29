@@ -4629,7 +4629,8 @@ function App() {
     setRequestCategory('')
     setRequestSelectedServices([])
     setRequestCategoryExpanded(false)
-    window.scrollTo({ top: document.getElementById('categorias')?.offsetTop || 0, behavior: 'smooth' })
+    setCurrentPage('home')
+    window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
   function closeRequestToSelectedCategory() {
