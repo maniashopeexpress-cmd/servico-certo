@@ -2851,9 +2851,9 @@ function ClientRequestsPortal({ onNewRequest, onEditDetails, onSwitchAccount, on
                   <small style={{color:'#64748b'}}>{(request.photoItems?.length || 0) + ' de 5 fotos'}</small>
                   <input id={'client-request-files-'+request.id} type="file" accept="image/*" multiple style={{display:'none'}} onChange={event => addRequestPhotos(request,event)}/>
                 </div>}
-                {photoErrorDialog && <div role="alert" style={{display:'flex',alignItems:'flex-start',gap:10,padding:'12px 14px',margin:'8px 0',border:'1px solid #f1c5b4',borderRadius:12,background:'#fff7f2',color:'#713b2b',fontSize:13,lineHeight:1.5}}>
-                  <span aria-hidden="true" style={{fontSize:18,color:'#d65f32'}}>ⓘ</span>
-                  <div style={{flex:1}}><strong style={{display:'block',marginBottom:3,color:'#a84625'}}>Não foi possível concluir</strong>{photoErrorDialog}</div>
+                {photoErrorDialog && <div role="status" style={{display:'flex',alignItems:'flex-start',gap:10,padding:'12px 14px',margin:'8px 0',border:'1px solid '+(photoErrorDialog.startsWith('Foto(s) enviada(s)')?'#b7dfc4':'#f1c5b4'),borderRadius:12,background:photoErrorDialog.startsWith('Foto(s) enviada(s)')?'#f1fbf4':'#fff7f2',color:photoErrorDialog.startsWith('Foto(s) enviada(s)')?'#285c3b':'#713b2b',fontSize:13,lineHeight:1.5}}>
+                  <span aria-hidden="true" style={{fontSize:18,color:photoErrorDialog.startsWith('Foto(s) enviada(s)')?'#26834a':'#d65f32'}}>{photoErrorDialog.startsWith('Foto(s) enviada(s)')?'✓':'ⓘ'}</span>
+                  <div style={{flex:1}}><strong style={{display:'block',marginBottom:3,color:photoErrorDialog.startsWith('Foto(s) enviada(s)')?'#28633e':'#a84625'}}>{photoErrorDialog.startsWith('Foto(s) enviada(s)')?'Envio concluído':'Não foi possível concluir'}</strong>{photoErrorDialog}</div>
                   <button type="button" onClick={()=>setPhotoErrorDialog('')} aria-label="Fechar aviso" style={{border:0,background:'transparent',color:'#a84625',fontSize:20,lineHeight:1}}>×</button>
                 </div>}
                 <small style={{color:'#64748b'}}>Ao salvar, a solicitação volta para análise antes de ser distribuída novamente.</small>
@@ -2997,7 +2997,7 @@ function ClientRequestsPortal({ onNewRequest, onEditDetails, onSwitchAccount, on
                     <span aria-hidden="true" style={{fontSize:26,lineHeight:1,color:'#2563eb'}}>＋</span>
                     <span>Acrescentar fotos</span>
                   </button>
-                  <small style={{color:'#64748b'}}>{request.photoUploading ? 'Enviando foto(s)...' : (request.photoItems?.length || 0) + ' de 5 fotos'}</small>
+                  <small style={{color:'#64748b'}}>{(request.photoItems?.length || 0) + ' de 5 fotos'}</small>
                 </div>
                 <input id={'client-request-files-'+request.id} type="file" accept="image/*" multiple style={{display:'none'}} onChange={event => addRequestPhotos(request,event)}/>
               </>}
