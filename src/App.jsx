@@ -2810,8 +2810,8 @@ function ClientRequestsPortal({ onNewRequest, onEditDetails, onSwitchAccount, on
                       <strong style={{display:'block',fontSize:14,lineHeight:1.5,fontWeight:700,color:'#334155'}}>{formatPortalDisplayName(professional.professional_name) || 'Profissional'}</strong>
                       <span style={{display:'block',marginTop:2,fontSize:13,color:'#64748b'}}>{professional.profession || request.category_name} · Liberou em {professional.unlocked_at ? new Date(professional.unlocked_at).toLocaleString('pt-BR') : 'data não disponível'}</span>
                       <div style={{display:'grid',gap:5,marginTop:8,fontSize:14,lineHeight:1.5,color:'#475569'}}>
-                        <span>{professional.professional_phone ? <a href={'tel:+' + (phoneDigits.startsWith('55') ? phoneDigits : '55' + phoneDigits)} style={{color:'#176b48',fontSize:14,fontWeight:600,textDecoration:'underline'}}>{professional.professional_phone}</a> : 'Não informado'}</span>
-                        <span>{professional.professional_email ? <a href={'mailto:' + professional.professional_email} style={{color:'#176b48',fontSize:14,fontWeight:600,textDecoration:'underline'}}>{professional.professional_email}</a> : 'Não informado'}</span>
+                        <span>☎ {professional.professional_phone ? <a href={'tel:+' + (phoneDigits.startsWith('55') ? phoneDigits : '55' + phoneDigits)} style={{color:'inherit',fontSize:'inherit',fontWeight:400,textDecoration:'none'}}>{professional.professional_phone}</a> : 'Não informado'}</span>
+                        <span>✉ {professional.professional_email ? <a href={'mailto:' + professional.professional_email} style={{color:'inherit',fontSize:'inherit',fontWeight:400,textDecoration:'none'}}>{professional.professional_email}</a> : 'Não informado'}</span>
                       </div>
                       {phoneDigits && <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:8,marginTop:10}}>
                         <a href={'https://wa.me/' + whatsappDigits} target="_blank" rel="noreferrer" style={{display:'flex',alignItems:'center',justifyContent:'center',minHeight:42,border:0,borderRadius:9,background:'#15803d',color:'#fff',textDecoration:'none',fontWeight:700,fontSize:13}}>WhatsApp</a>
@@ -2905,9 +2905,9 @@ function ClientRequestsPortal({ onNewRequest, onEditDetails, onSwitchAccount, on
                     return <article key={professional.professional_id} style={{padding:14,border:'1px solid #dbe7e0',borderRadius:12,background:'#f8fcf9'}}>
                       <strong style={{display:'block',fontSize:16,color:'#16324f'}}>{formatPortalDisplayName(professional.professional_name) || 'Profissional'}</strong>
                       <span style={{display:'block',marginTop:2,fontSize:13,color:'#64748b'}}>{professional.profession || request.category_name} · Liberou em {professional.unlocked_at ? new Date(professional.unlocked_at).toLocaleString('pt-BR') : 'data não disponível'}</span>
-                      <div style={{display:'grid',gap:5,marginTop:10,fontSize:14,color:'#334155'}}>
-                        <span>{professional.professional_phone || 'Não informado'}</span>
-                        <span>{professional.professional_email || 'Não informado'}</span>
+                      <div style={{display:'grid',gap:5,marginTop:10,fontSize:14,lineHeight:1.5,color:'#475569'}}>
+                        <span>☎ {professional.professional_phone ? <a href={'tel:+' + (phoneDigits.startsWith('55') ? phoneDigits : '55' + phoneDigits)} style={{color:'inherit',fontSize:'inherit',fontWeight:400,textDecoration:'none'}}>{professional.professional_phone}</a> : 'Não informado'}</span>
+                        <span>✉ {professional.professional_email ? <a href={'mailto:' + professional.professional_email} style={{color:'inherit',fontSize:'inherit',fontWeight:400,textDecoration:'none'}}>{professional.professional_email}</a> : 'Não informado'}</span>
                       </div>
                       {phoneDigits && <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:8,marginTop:10}}>
                         <a href={'https://wa.me/' + whatsappDigits} target="_blank" rel="noreferrer" style={{display:'flex',alignItems:'center',justifyContent:'center',minHeight:42,border:0,borderRadius:9,background:'#15803d',color:'#fff',textDecoration:'none',fontWeight:700,fontSize:13}}>WhatsApp</a>
