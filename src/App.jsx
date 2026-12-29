@@ -3098,8 +3098,8 @@ function ProfessionalOpportunitiesPortal({ onEditDetails, onSignOut, onSwitchToC
       {error && <div role="alert" style={{ padding: 14, borderRadius: 12, background: '#fff1f2', color: '#9f1239', marginBottom: 16 }}>{error}</div>}
 
       {success && <div role="status" style={{ padding: 14, borderRadius: 12, background: '#ecfdf5', color: '#166534', marginBottom: 16 }}>{success}</div>}
-      {loading ? <p>Carregando oportunidades...</p> : items.length === 0 ? <div style={{ padding: 28, border: '1px solid #e2e8f0', borderRadius: 16, textAlign: 'center', background: '#fff' }}><h2 style={{ marginTop: 0, color: '#16324f' }}>Nenhuma oportunidade disponível agora</h2><p style={{ color: '#64748b', marginBottom: 0 }}>Quando um pedido compatível com sua profissão e região for publicado, ele aparecerá aqui.</p></div> : <div style={{ display: 'grid', gap: 16 }}>
-        {items.map(item => <article key={item.request_id} style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 16, padding: '20px', boxShadow: '0 6px 18px rgba(15,23,42,.04)' }}>
+      {loading ? <p>Carregando oportunidades...</p> : items.length === 0 ? <div style={{ padding: 28, border: '1px solid #e2e8f0', borderRadius: 16, textAlign: 'center', background: '#fff' }}><h2 style={{ marginTop: 0, color: '#16324f' }}>Nenhuma oportunidade disponível agora</h2><p style={{ color: '#64748b', marginBottom: 0 }}>Quando um pedido compatível com sua profissão e região for publicado, ele aparecerá aqui.</p></div> : <div style={{ display: 'grid', gap: 22 }}>
+        {items.map(item => <article key={item.request_id} style={{ background: '#fff', border: '1px solid #cbd5e1', borderRadius: 16, padding: '22px', boxShadow: '0 8px 24px rgba(15,23,42,.08)' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', alignItems: 'center', marginBottom: 8 }}>
             <span style={{ color: '#64748b', fontSize: 13, fontWeight: 600 }}>Pedido #{item.request_id} · {formatDate(item.created_at)}</span>
             <span style={{ color: '#334155', fontSize: 16, fontWeight: 600 }}>{item.distance_km == null ? 'Distância indisponível' : `${Number(item.distance_km).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} km de você`}</span>
@@ -3107,7 +3107,6 @@ function ProfessionalOpportunitiesPortal({ onEditDetails, onSignOut, onSwitchToC
           <div style={{ marginBottom: 12 }}>
             <h2 style={{ margin: '0 0 2px', color: '#16324f', fontSize: 22 }}>{item.category_name}</h2>
             {!!(item.selected_services || []).length && <p style={{ margin: 0, color: '#475569', fontSize: 18, fontWeight: 600 }}>{item.selected_services.join(', ')}</p>}
-            {item.is_unlocked && <span style={{ color: '#166534', fontWeight: 700, fontSize: 13 }}>Desbloqueado</span>}
           </div>
           <div style={{ marginBottom: 12 }}>
             <strong style={{ display: 'block', color: '#16324f', marginBottom: 3 }}>Descrição</strong>
