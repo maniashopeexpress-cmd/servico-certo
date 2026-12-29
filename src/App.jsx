@@ -2718,8 +2718,8 @@ function ClientRequestsPortal({ onNewRequest, onEditDetails, onSwitchAccount, on
       </div>
       {activeArea === "professional" ? <div className="auth-message portal-area-prompt" role="status"><strong>Você também presta serviços?</strong><p>Cadastre-se para oferecer seus serviços no Serviço Certo.</p><button className="access-primary" onClick={onSwitchAccount}>Cadastrar como profissional</button></div> : <>
       <div className="client-portal-heading">
-        <div><h1>Meus pedidos</h1></div>
         <div className="client-portal-actions"><button className="access-primary" onClick={onNewRequest} style={{width:"100%",minHeight:58,borderRadius:18,background:"#c65316",fontSize:18,fontWeight:800}}>Solicitar serviço</button></div>
+        <div><h1>Meus pedidos</h1></div>
       </div>
       {loading ? <p role="status">Carregando seus pedidos...</p> : error ? <div className="auth-message error" role="alert">{error}<button className="auth-cancel" onClick={loadRequests}>Tentar novamente</button></div> : requests.length === 0 ? (
         <div style={{padding:28,border:'1px solid #e2e8f0',borderRadius:16,background:'#fff'}}>
