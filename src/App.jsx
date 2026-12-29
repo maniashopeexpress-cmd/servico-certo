@@ -1919,13 +1919,14 @@ function getRequestServiceOptionIds(category, selections) {
     if (has('Serviço: Remoção')) ids.add(9);
     if (has('Serviço: Manutenção')) { ids.add(11); ids.add(12); }
     if (has('Serviço: Higienização')) ids.add(13);
-    if (has('Serviço: Instalação')) {
-      if (has('Equipamento: Split')) ids.add(17);
-      if (has('Equipamento: Não sei / Não tenho certeza')) { ids.add(14); ids.add(15); ids.add(16); ids.add(17); }
-      if (has('Equipamento: Multi Split')) ids.add(16);
-      if (has('Equipamento: Cassete e Piso-Teto')) ids.add(15);
-      if (has('Equipamento: Ar-condicionado de janela')) ids.add(14);
-    }
+    if (has('Serviço: Instalação')) ids.add(64);
+    // Equipamento é uma seleção independente do tipo de serviço.
+    // Assim, Remoção + Multi Split não vira indevidamente uma instalação.
+    if (has('Equipamento: Split')) ids.add(17);
+    if (has('Equipamento: Não sei / Não tenho certeza')) { ids.add(14); ids.add(15); ids.add(16); ids.add(17); }
+    if (has('Equipamento: Multi Split')) ids.add(16);
+    if (has('Equipamento: Cassete e Piso-Teto')) ids.add(15);
+    if (has('Equipamento: Ar-condicionado de janela')) ids.add(14);
     return [...ids];
   }
   const maps = {
@@ -1947,7 +1948,7 @@ function getRequestServiceSelectionLabels(category, ids) {
     if (selected.has(11) || selected.has(12)) values.push('Serviço: Manutenção');
     if (selected.has(13)) values.push('Serviço: Higienização');
     if (selected.has(10)) values.push('Serviço: Carga de fluido e detecção de vazamentos');
-    if ([14,15,16,17].some(id => selected.has(id))) values.push('Serviço: Instalação');
+    if (selected.has(64)) values.push('Serviço: Instalação');
     // Os quatro IDs juntos representam a escolha "Não sei / Não tenho certeza".
     // Não devem ser exibidos novamente como quatro equipamentos selecionados.
     if ([14,15,16,17].every(id => selected.has(id))) {
