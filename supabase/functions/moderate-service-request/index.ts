@@ -7,16 +7,20 @@ const corsHeaders = {
 };
 
 function getSecretKey() {
+  // The legacy service-role value is a JWT and works with supabase-js Authorization.
+  // Prefer it when present; keep the newer secret-key fallback for projects migrating keys.
+  const legacy = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  if (legacy) return legacy;
   const raw = Deno.env.get("SUPABASE_SECRET_KEYS");
   if (raw) {
     try {
       const keys = JSON.parse(raw);
       if (keys.default) return keys.default;
     } catch {
-      // Fall through to the legacy server-only key.
+      // Missing or malformed key configuration is handled by the caller.
     }
   }
-  return Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
+  return "";
 }
 
 function getPublishableKey() {
