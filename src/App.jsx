@@ -1900,7 +1900,8 @@ const defaultServices = [
 const SERVICE_CATALOG = {
   'Ar-condicionado': {
     services: ['Instalação', 'Remoção', 'Manutenção', 'Higienização'],
-    machines: ['Split Hi-Wall', 'Multi Split', 'Cassete e Piso-Teto', 'Ar-condicionado de janela'],
+    machines: ['Split', 'Multi Split', 'Cassete e Piso-Teto', 'Ar-condicionado de janela'],
+    unknownMachine: 'Não sei / Não tenho certeza',
   },
   'Eletricista': ['Instalação elétrica residencial', 'Quadro de distribuição e disjuntores', 'DPS e DR / IDR', 'Tomadas e interruptores', 'Iluminação e sensores', 'Chuveiros e torneiras elétricas', 'Passagem e troca de cabos', 'Diagnóstico de falhas elétricas', 'Instalação de carregador para veículo elétrico', 'Instalação de painéis solares'],
   'Encanador': ['Reparo de vazamentos', 'Torneiras, registros e misturadores', 'Sifões e válvulas', 'Descargas e caixas acopladas', 'Tubulações hidráulicas', 'Desentupimento', 'Instalação de louças e metais'],
@@ -1919,7 +1920,8 @@ function getRequestServiceOptionIds(category, selections) {
     if (has('Serviço: Manutenção')) { ids.add(11); ids.add(12); }
     if (has('Serviço: Higienização')) ids.add(13);
     if (has('Serviço: Instalação')) {
-      if (has('Equipamento: Split Hi-Wall')) ids.add(17);
+      if (has('Equipamento: Split')) ids.add(17);
+      if (has('Equipamento: Não sei / Não tenho certeza')) { ids.add(14); ids.add(15); ids.add(16); ids.add(17); }
       if (has('Equipamento: Multi Split')) ids.add(16);
       if (has('Equipamento: Cassete e Piso-Teto')) ids.add(15);
       if (has('Equipamento: Ar-condicionado de janela')) ids.add(14);
@@ -1946,7 +1948,8 @@ function getRequestServiceSelectionLabels(category, ids) {
     if (selected.has(13)) values.push('Serviço: Higienização');
     if (selected.has(10)) values.push('Serviço: Carga de fluido e detecção de vazamentos');
     if ([14,15,16,17].some(id => selected.has(id))) values.push('Serviço: Instalação');
-    if (selected.has(17)) values.push('Equipamento: Split Hi-Wall');
+    if ([14,15,16,17].every(id => selected.has(id))) values.push('Equipamento: Não sei / Não tenho certeza');
+    else if (selected.has(17)) values.push('Equipamento: Split');
     if (selected.has(16)) values.push('Equipamento: Multi Split');
     if (selected.has(15)) values.push('Equipamento: Cassete e Piso-Teto');
     if (selected.has(14)) values.push('Equipamento: Ar-condicionado de janela');
@@ -1963,7 +1966,7 @@ function getRequestServiceSelectionLabels(category, ids) {
   };
   return (maps[category] || []).filter(([,id]) => selected.has(id)).map(([label]) => label);
 }
-function ServiceOptionsPicker({ category, value = [], onChange, idPrefix = 'service' }) {
+function ServiceOptionsPicker({ category, value = [], onChange, idPrefix = 'service', showUnknownEquipment = false }) {
   const [otherText, setOtherText] = useState('');
   const catalog = SERVICE_CATALOG[category] || [];
   const toggle = item => onChange(value.some(v => v === item || v.startsWith(item + ':')) ? value.filter(v => v !== item && !v.startsWith(item + ':')) : [...value, item]);
@@ -1975,9 +1978,13 @@ function ServiceOptionsPicker({ category, value = [], onChange, idPrefix = 'serv
     const toggleService = item => onChange(value.includes('Serviço: ' + item)
       ? value.filter(v => v !== 'Serviço: ' + item)
       : [...value, 'Serviço: ' + item]);
+    const unknownMachine = 'Equipamento: Não sei / Não tenho certeza';
     const toggleMachine = item => onChange(value.some(v => v === 'Equipamento: ' + item || v.startsWith('Equipamento: ' + item + ':'))
       ? value.filter(v => v !== 'Equipamento: ' + item && !v.startsWith('Equipamento: ' + item + ':'))
-      : [...value, 'Equipamento: ' + item]);
+      : [...value.filter(v => v !== unknownMachine), 'Equipamento: ' + item]);
+    const toggleUnknownMachine = () => onChange(value.includes(unknownMachine)
+      ? value.filter(v => v !== unknownMachine)
+      : [...value.filter(v => !v.startsWith('Equipamento: ')), unknownMachine]);
     const hasAirConditioner = value.includes('Aparelho: Sim') ? 'Sim' : value.includes('Aparelho: Não') ? 'Não' : '';
     const setAirConditioner = answer => onChange([...value.filter(item => item !== 'Aparelho: Sim' && item !== 'Aparelho: Não'), 'Aparelho: ' + answer]);
     return <div className="service-options-picker air-conditioning-picker">
@@ -1993,7 +2000,7 @@ function ServiceOptionsPicker({ category, value = [], onChange, idPrefix = 'serv
       </fieldset>
       <fieldset className="service-option-group">
         <legend>Qual o tipo de equipamento?</legend>
-        <div className="service-option-grid">{machines.map((item,index) => <label className="service-option-check" key={item}><input id={idPrefix+'-machine-'+index} type="checkbox" checked={selectedMachines.includes(item)} onChange={() => toggleMachine(item)}/><span>{item}</span></label>)}</div>
+        <div className="service-option-grid">{machines.map((item,index) => <label className="service-option-check" key={item}><input id={idPrefix+'-machine-'+index} type="checkbox" checked={selectedMachines.includes(item)} onChange={() => toggleMachine(item)}/><span>{item}</span></label>)}{showUnknownEquipment && <label className="service-option-check" key="unknown-machine"><input id={idPrefix+'-machine-unknown'} type="checkbox" checked={value.includes(unknownMachine)} onChange={toggleUnknownMachine}/><span>Não sei / Não tenho certeza</span></label>}</div>
       </fieldset>
     </div>;
   }
@@ -2391,7 +2398,7 @@ function ClientRequestForm({ services, onBack, onEditDetails, onDone }) {
     <p style={{color:'#64748b'}}>Escolha a especialidade, indique o tipo de serviço e conte o que precisa. Seus dados de contato serão usados a partir do cadastro.</p>
     {loadingDetails ? <p role="status">Carregando seu cadastro...</p> : <form className="request-form" onSubmit={submit}>
       <label>Profissão / especialidade<select value={categoryId} onChange={e=>selectCategory(e.target.value)} required><option value="">Selecione uma categoria</option>{availableServices.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
-      {category && <div className="category-service-catalog"><h4>Tipo de serviço</h4><p>Selecione o que você precisa.</p><ServiceOptionsPicker category={category} value={selectedServices} onChange={setSelectedServices} idPrefix="client-auth-service"/></div>}
+      {category && <div className="category-service-catalog"><h4>Tipo de serviço</h4><p>Selecione o que você precisa.</p><ServiceOptionsPicker category={category} value={selectedServices} onChange={setSelectedServices} idPrefix="client-auth-service" showUnknownEquipment/></div>}
       <label>Breve relato do serviço<textarea value={description} onChange={e=>setDescription(e.target.value)} placeholder="Conte brevemente o que precisa ser feito" rows="4" maxLength="1200" required minLength="3"/></label>
       <div className="request-upload">
         <b>Fotos do serviço <small>(opcional)</small></b>
@@ -2679,7 +2686,7 @@ function ClientRequestsPortal({ onNewRequest, onEditDetails, onSwitchAccount, on
                 <div style={{display:'grid',gap:7}}>
                   <strong style={{fontSize:14,color:'#334155'}}>Categoria principal: {request.category_name}</strong>
                   <span style={{fontSize:13,color:'#64748b'}}>A categoria principal não pode ser alterada. Escolha os serviços dentro desta categoria:</span>
-                  <ServiceOptionsPicker category={request.category_name} value={editSelectedServices} onChange={setEditSelectedServices} idPrefix={'edit-request-'+request.id}/>
+                  <ServiceOptionsPicker category={request.category_name} value={editSelectedServices} onChange={setEditSelectedServices} idPrefix={'edit-request-'+request.id} showUnknownEquipment/>
                 </div>
                 <label style={{display:'grid',gap:5,fontSize:13,fontWeight:600,color:'#334155'}}>Descrição do serviço
                   <textarea value={editDescription} onChange={event => setEditDescription(event.target.value)} maxLength={2000} rows={4} style={{width:'100%',padding:12,border:'1px solid #cbd5e1',borderRadius:9,fontSize:15,resize:'vertical'}}/>
@@ -5084,7 +5091,7 @@ function App() {
                   {requestCategory && <div className="category-service-catalog">
                     <h4>O que você precisa?</h4>
                     <p>Selecione os serviços específicos para encontrarmos profissionais que atendam exatamente ao que você procura.</p>
-                    <ServiceOptionsPicker category={requestCategory} value={requestSelectedServices} onChange={setRequestSelectedServices} idPrefix="request-service"/>
+                    <ServiceOptionsPicker category={requestCategory} value={requestSelectedServices} onChange={setRequestSelectedServices} idPrefix="request-service" showUnknownEquipment/>
                   </div>}
                 </>}
                 <label>Breve relato do serviço
@@ -5157,7 +5164,7 @@ function App() {
                 <article className="photo-category-detail-page" key={service.id}>
                   <h3>{service.name}</h3>
                   <p>{service.description}</p>
-                  <div className="category-service-catalog"><h4>O que você precisa?</h4><p>Selecione os serviços específicos para encontrarmos profissionais que atendam exatamente ao que você procura.</p><ServiceOptionsPicker category={service.name} value={requestSelectedServices} onChange={setRequestSelectedServices} idPrefix="client-service"/></div>
+                  <div className="category-service-catalog"><h4>O que você precisa?</h4><p>Selecione os serviços específicos para encontrarmos profissionais que atendam exatamente ao que você procura.</p><ServiceOptionsPicker category={service.name} value={requestSelectedServices} onChange={setRequestSelectedServices} idPrefix="client-service" showUnknownEquipment/></div>
                   <button type="button" onClick={()=>chooseCategory(service)}>Continuar com estes serviços <Icon name="arrow" size={15}/></button>
                 </article>
               ))}
