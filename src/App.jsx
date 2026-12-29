@@ -3675,7 +3675,10 @@ function App() {
   useEffect(() => {
     let active = true
     const processingUsers = new Set()
-    async function finishMagicLinkRequest(session) {
+    // Uma sessão já existente não significa que o usuário pediu para abrir o portal.
+    // Só navegamos automaticamente após um retorno de autenticação ou SIGNED_IN.
+    const isAuthCallback = currentPage === 'auth-return'
+    async function finishMagicLinkRequest(session, shouldNavigate = false) {
       const user = session?.user
       if (!active || !user?.id || processingUsers.has(user.id)) return
       processingUsers.add(user.id)
@@ -3779,6 +3782,10 @@ function App() {
           if (profileError) throw profileError
           accountType = profile?.account_type || null
         }
+        // A recuperação da sessão durante uma visita normal apenas restaura dados.
+        // Não deve tirar o usuário da home automaticamente.
+        if (!shouldNavigate) return
+
         const intendedArea = window.localStorage.getItem('servico-certo-auth-intended-area')
         if (active && intendedArea === 'professional') {
           window.localStorage.removeItem('servico-certo-auth-intended-area')
@@ -3799,7 +3806,7 @@ function App() {
         }
       } catch (error) {
         console.error('Não foi possível concluir a solicitação após autenticação:', error)
-        if (active) {
+        if (active && shouldNavigate) {
           const accountType = user.user_metadata?.account_type
           const intendedArea = window.localStorage.getItem('servico-certo-auth-intended-area')
           if (intendedArea === 'professional') {
@@ -3831,10 +3838,11 @@ function App() {
         processingUsers.delete(user.id)
       }
     }
-    supabase.auth.getSession().then(({ data: { session } }) => finishMagicLinkRequest(session))
+    supabase.auth.getSession().then(({ data: { session } }) => finishMagicLinkRequest(session, isAuthCallback))
     const { data: listener } = supabase.auth.onAuthStateChange((event, session) => {
       if (event !== 'INITIAL_SESSION' && event !== 'SIGNED_IN') return
-      window.setTimeout(() => finishMagicLinkRequest(session), 0)
+      const shouldNavigate = event === 'SIGNED_IN' || isAuthCallback
+      window.setTimeout(() => finishMagicLinkRequest(session, shouldNavigate), 0)
     })
     return () => {
       active = false
