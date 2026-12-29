@@ -2922,6 +2922,8 @@ function ProfessionalOpportunitiesPortal({ onEditDetails, onSignOut, onSwitchToC
   const [unlockedSort, setUnlockedSort] = useState('recent')
   const [expandedDescriptions, setExpandedDescriptions] = useState({})
   const [menuOpen, setMenuOpen] = useState(false)
+  const availableItems = items.filter(item => !item.is_unlocked)
+  const unlockedItems = items.filter(item => item.is_unlocked)
 
   async function loadOpportunities() {
     setLoading(true)
