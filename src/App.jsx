@@ -2063,11 +2063,12 @@ function getBrazilianPhoneError(value, validAreaCodes, phoneNumberRules, require
   if (!validAreaCodes.includes(ddd)) return 'DDD inválido. Por favor, informe somente DDDs válidos do Brasil.'
   const local = digits.slice(2)
   if (!local) return ''
-  const rule = phoneNumberRules.find(item =>
-    item.ddd === ddd &&
-    Number(item.first_digit_from) <= Number(local[0]) &&
-    Number(item.first_digit_to) >= Number(local[0])
-  )
+  const rule = phoneNumberRules.find(item => {
+    const ruleDdd = String(item.ddd ?? '').replace(/\\D/g, '').slice(-2).padStart(2, '0')
+    return ruleDdd === ddd &&
+      Number(item.first_digit_from) <= Number(local[0]) &&
+      Number(item.first_digit_to) >= Number(local[0])
+  })
   if (!rule) return 'Número inválido. Celular deve começar por 9; telefone fixo deve começar de 2 a 5.'
   const expectedLength = Number(rule.subscriber_length)
   if (local.length > expectedLength) return rule.number_type === 'mobile'
@@ -2186,16 +2187,16 @@ function ClientAccountSettings({ onBack, onContinue, activateClientRole = false 
     try {
       const response = await fetch('https://viacep.com.br/ws/' + digits + '/json/');
       if (!response.ok) throw new Error('Não foi possível consultar o CEP agora.');
-      const result = await response.json();
-      if (result.erro) throw new Error('CEP não encontrado. Confira os números.');
-      if (String(result.localidade || '').localeCompare('São Paulo', 'pt-BR', { sensitivity: 'base' }) !== 0 || String(result.uf || '').toUpperCase() !== 'SP') {
+      const cepData = await response.json();
+      if (cepData.erro) throw new Error('CEP não encontrado. Confira os números.');
+      if (String(cepData.localidade || '').localeCompare('São Paulo', 'pt-BR', { sensitivity: 'base' }) !== 0 || String(cepData.uf || '').toUpperCase() !== 'SP') {
         throw new Error('O Serviço Certo atende, nesta fase, somente a cidade de São Paulo (capital).');
       }
       await cacheCepCoordinates(digits)
       setCity('São Paulo');
       setState('SP');
-      setStreet(result.logradouro || street);
-      setNeighborhood(result.bairro || neighborhood);
+      setStreet(cepData.logradouro || street);
+      setNeighborhood(cepData.bairro || neighborhood);
       setCepVerified(true);
       setNotice('CEP validado. Confira o endereço e complete o número.');
     } catch (error) {
