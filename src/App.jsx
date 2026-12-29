@@ -2794,8 +2794,8 @@ function ClientRequestsPortal({ onNewRequest, onEditDetails, onSwitchAccount, on
                 <span>{request.created_at ? new Date(request.created_at).toLocaleDateString('pt-BR') : ''}</span>
               </div>
               {(request.unlockedProfessionals || []).length > 0 && <section aria-label="Profissionais que desbloquearam esta solicitação" style={{marginTop:18,paddingTop:16,borderTop:'1px solid #e2e8f0'}}>
-                <h3 style={{margin:'0 0 6px',fontSize:17,color:'#16324f'}}>Profissionais que liberaram os dados</h3>
-                <p style={{margin:'0 0 12px',fontSize:13,color:'#64748b'}}>Estes profissionais visualizaram sua solicitação e liberaram o acesso para entrar em contato com você.</p>
+                <h3 style={{margin:'0 0 6px',fontSize:14,fontWeight:700,lineHeight:1.5,color:'#16324f'}}>Profissionais que liberaram os dados</h3>
+                <p style={{margin:'0 0 12px',fontSize:14,lineHeight:1.5,color:'#64748b'}}>Estes profissionais visualizaram sua solicitação e liberaram o acesso para entrar em contato com você.</p>
                 <div style={{display:'grid',gap:10}}>
                   {request.unlockedProfessionals.map(professional => {
                     const phoneDigits = String(professional.professional_phone || '').replace(/\D/g,'')
