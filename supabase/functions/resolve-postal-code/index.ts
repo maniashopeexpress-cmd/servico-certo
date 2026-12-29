@@ -27,33 +27,48 @@ async function geocodeWithGoogle(cep: string, address: Record<string, unknown>, 
   const neighborhood = String(address.neighborhood ?? address.bairro ?? "").trim();
   const city = String(address.city ?? address.localidade ?? "São Paulo").trim();
   const state = String(address.state ?? address.uf ?? "SP").trim();
-  const query = [street, neighborhood, city, state, cep, "Brasil"].filter(Boolean).join(", ");
-  const url = new URL("https://maps.googleapis.com/maps/api/geocode/json");
-  url.searchParams.set("address", query);
-  url.searchParams.set("components", `country:BR|postal_code:${cep}`);
-  url.searchParams.set("region", "br");
-  url.searchParams.set("key", apiKey);
-  const response = await fetch(url);
-  if (!response.ok) return null;
-  const payload = await response.json();
-  if (payload.status !== "OK" || !Array.isArray(payload.results)) return null;
-  for (const result of payload.results) {
-    const components = Array.isArray(result.address_components) ? result.address_components : [];
-    const component = (type: string) => components.find((item: any) => item.types?.includes(type))?.long_name ?? "";
-    const country = component("country");
-    const admin1 = component("administrative_area_level_1");
-    const locality = component("locality") || component("postal_town") || component("administrative_area_level_2");
-    const returnedPostalCode = component("postal_code");
-    const location = result.geometry?.location;
-    if (country !== "Brasil" && country !== "Brazil") continue;
-    if (admin1 !== "São Paulo" && admin1 !== "Sao Paulo") continue;
-    if (!isSaoPauloCapital(locality, "SP")) continue;
-    if (returnedPostalCode && returnedPostalCode.replace(/\D/g, "") !== cep) continue;
-    if (!validCoordinates(location?.lat, location?.lng)) continue;
-    const lat = Number(location.lat), lng = Number(location.lng);
-    if (lat < -24.1 || lat > -23.3 || lng < -46.9 || lng > -46.3) continue;
-    return { latitude: lat, longitude: lng };
+  const queries = [
+    [street, neighborhood, city, state, cep, "Brasil"].filter(Boolean).join(", "),
+    [cep, city, state, "Brasil"].join(", "),
+    [cep.slice(0, 5) + "-" + cep.slice(5), neighborhood, city, state, "Brasil"].filter(Boolean).join(", "),
+  ];
+  let lastStatus = "NO_RESULT";
+  for (const query of queries) {
+    const url = new URL("https://maps.googleapis.com/maps/api/geocode/json");
+    url.searchParams.set("address", query);
+    url.searchParams.set("components", `country:BR|postal_code:${cep}`);
+    url.searchParams.set("region", "br");
+    url.searchParams.set("key", apiKey);
+    const response = await fetch(url);
+    if (!response.ok) {
+      lastStatus = `HTTP_${response.status}`;
+      continue;
+    }
+    const payload = await response.json();
+    lastStatus = String(payload.status || "UNKNOWN");
+    if (payload.status !== "OK" || !Array.isArray(payload.results)) {
+      console.warn("Google Geocoding did not resolve CEP", cep, lastStatus, payload.error_message || "");
+      continue;
+    }
+    for (const result of payload.results) {
+      const components = Array.isArray(result.address_components) ? result.address_components : [];
+      const component = (type: string) => components.find((item: any) => item.types?.includes(type))?.long_name ?? "";
+      const country = component("country");
+      const admin1 = component("administrative_area_level_1");
+      const locality = component("locality") || component("postal_town") || component("administrative_area_level_2");
+      const returnedPostalCode = component("postal_code");
+      const location = result.geometry?.location;
+      if (country !== "Brasil" && country !== "Brazil") continue;
+      if (admin1 !== "São Paulo" && admin1 !== "Sao Paulo") continue;
+      if (!isSaoPauloCapital(locality, "SP")) continue;
+      if (returnedPostalCode && returnedPostalCode.replace(/\D/g, "") !== cep) continue;
+      if (!validCoordinates(location?.lat, location?.lng)) continue;
+      const lat = Number(location.lat), lng = Number(location.lng);
+      if (lat < -24.1 || lat > -23.3 || lng < -46.9 || lng > -46.3) continue;
+      return { latitude: lat, longitude: lng };
+    }
   }
+  console.warn("Google Geocoding exhausted CEP query variants", cep, lastStatus);
   return null;
 }
 async function resolveAndCache(admin: any, cep: string, googleKey?: string) {
