@@ -5156,16 +5156,17 @@ function App() {
   return (
     <div className={`app-shell ${['professional', 'professional-setup'].includes(currentPage) ? 'professional-mode' : ''}`} id="inicio">
       {currentPage !== 'auth-return' && <header className="site-header">
-        <a className="brand" href="/" aria-label="Serviço Certo, início">
+        <button type="button" className="brand" aria-label="Serviço Certo, início" onClick={() => { setCurrentPage('home'); setAuthMode(null); window.scrollTo(0,0) }} style={{border:0,background:'transparent',padding:0,cursor:'pointer'}}>
           <img className="brand-logo" src="/servico-certo-logo.jpg" alt="Serviço Certo" />
-        </a>
+        </button>
         <nav className="desktop-nav" aria-label="Navegação principal">
-          {currentPage === 'home' ? <><a className="nav-link active" href="#inicio">Início</a><a className="nav-link" href="#categorias">Serviços</a><a className="nav-link" href="#como-funciona">Como funciona</a></> : <button className="nav-link" onClick={() => {setCurrentPage('home');window.scrollTo(0,0)}}>Voltar para clientes</button>}
+          {currentPage === 'home' ? <><a className="nav-link active" href="#inicio">Início</a><a className="nav-link" href="#categorias">Serviços</a><a className="nav-link" href="#como-funciona">Como funciona</a></> : <button className="nav-link" onClick={() => {setCurrentPage('home');setAuthMode(null);window.scrollTo(0,0)}}>Home</button>}
         </nav>
-        <div className="header-actions">
+        <div className="header-actions" style={{display:'flex',flexWrap:'wrap',alignItems:'center',justifyContent:'flex-end'}}>
           {isAdmin && <button className="nav-link" onClick={() => { setCurrentPage('admin'); loadAdminRequests(); window.scrollTo(0,0) }}>Administração</button>}
-          {authSessionReady && isAuthenticated && currentUserDisplayName && <div className="auth-identity" style={{display:'flex',alignItems:'center',gap:6,flexWrap:'wrap',fontSize:13,color:'#526171'}}><span>Você está logado como <strong style={{color:'#17212b'}}>{currentUserDisplayName}</strong>{currentUserAccountLabel ? ` (${currentUserAccountLabel})` : ''}. Não é você?</span><button type="button" className="clean-client-login" onClick={async () => { await supabase.auth.signOut(); setCurrentUserDisplayName(''); setCurrentUserAccountLabel(''); setEmail(''); setIsAuthenticated(false); setIsAdmin(false); setCurrentPage('home'); window.scrollTo(0,0) }} style={{padding:0,border:0,background:'transparent',color:'#176b48',textDecoration:'underline'}}>Clique aqui para sair</button></div>}
+          {authSessionReady && isAuthenticated && currentUserDisplayName && <div className="auth-identity" style={{display:'flex',alignItems:'center',gap:6,flexWrap:'wrap',fontSize:13,color:'#526171',flex:'1 0 100%',width:'100%',marginTop:14,paddingTop:10,borderTop:'1px solid #e8edf0',lineHeight:1.5}}> <span>Você está logado como <strong style={{color:'#17212b'}}>{currentUserDisplayName}</strong>{currentUserAccountLabel ? ` (${currentUserAccountLabel})` : ''}. Não é você?</span><button type="button" className="clean-client-login" onClick={async () => { await supabase.auth.signOut(); setCurrentUserDisplayName(''); setCurrentUserAccountLabel(''); setEmail(''); setIsAuthenticated(false); setIsAdmin(false); setCurrentPage('home'); window.scrollTo(0,0) }} style={{padding:0,border:0,background:'transparent',color:'#176b48',textDecoration:'underline'}}>Clique aqui para sair</button></div>}
           {authSessionReady && !isAuthenticated && <button className="clean-client-login" onClick={() => openAuth('login','client',null)}>Entrar</button>}
+          {authSessionReady && isAuthenticated && <button className="clean-client-login" onClick={() => { if (isAdmin) { setCurrentPage('admin'); loadAdminRequests() } else if (currentUserAccountLabel === 'profissional') { startProfessionalArea() } else { setCurrentPage('client-portal'); setAuthMode(null) } window.scrollTo(0,0) }}>Sua conta</button>}
         </div>
       </header>}
 
