@@ -3252,15 +3252,14 @@ function ProfessionalOpportunitiesPortal({ onEditDetails, onSignOut, onSwitchToC
   }
 
   return (
-    <section className="professional-page" style={{ maxWidth: 1040, margin: '0 auto', padding: '24px 20px 100px', minHeight: '70vh' }}>
+    <section className="client-portal-shell professional-area professional-page" style={{ maxWidth: 1040, margin: '0 auto', padding: '24px 20px 100px', minHeight: '65vh' }}>
+      <style>{'.professional-page .portal-area-switcher{display:flex;gap:0;border-bottom:1px solid #e2e8f0;margin:-24px -20px 26px;padding:0 20px}.professional-page .portal-area-tab{flex:1;justify-content:center;min-height:56px;border:0;border-bottom:4px solid transparent;border-radius:0;background:transparent;color:#526171;font-size:15px}.professional-page .portal-area-tab.is-current{border-bottom-color:#c65316;color:#a94716;font-weight:750}.professional-page .portal-area-icon,.professional-page .portal-area-tab small{display:none}.professional-page .professional-heading{display:flex;flex-direction:column;gap:8px;margin-bottom:20px}.professional-page .professional-heading h1{margin:0;color:#16324f;font-size:clamp(27px,5vw,36px)}.professional-page .professional-heading p{margin:0;color:#64748b;font-size:14px}.professional-page .professional-opportunity-list{display:grid;gap:14px}.professional-page .professional-opportunity-card{padding:16px!important;border-radius:16px!important;box-shadow:0 6px 18px rgba(15,23,42,.06)!important}.professional-page .professional-unlocked-filters{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:8px!important}.professional-page .professional-unlocked-filters select{font-size:12px!important;padding:9px 7px!important;border-radius:10px!important}@media(min-width:700px){.professional-page .portal-area-switcher{margin-top:0}.professional-page .professional-heading{margin-bottom:24px}}'} </style>
       <div className="portal-area-switcher" aria-label="Alternar área">
         <button type="button" className="portal-area-tab" onClick={onSwitchToClient}>
-          <span className="portal-area-icon" aria-hidden="true">⌂</span>
-          <span className="portal-area-copy"><strong>Área do cliente</strong><small>Acessar</small></span>
+          <span className="portal-area-copy"><strong>Área do cliente</strong></span>
         </button>
         <button type="button" className="portal-area-tab is-current" aria-current="page">
-          <span className="portal-area-icon" aria-hidden="true">▣</span>
-          <span className="portal-area-copy"><strong>Área profissional</strong><small>Você está aqui</small></span>
+          <span className="portal-area-copy"><strong>Área profissional</strong></span>
         </button>
       </div>
       {clientProfileStatus === 'missing' && <div className="auth-message portal-area-prompt" style={{ margin: '0 0 24px' }}>
@@ -3268,16 +3267,9 @@ function ProfessionalOpportunitiesPortal({ onEditDetails, onSignOut, onSwitchToC
         <p>Você também pode contratar serviços pelo Serviço Certo.</p>
         <button type="button" className="access-primary" onClick={onSwitchToClient}>Acessar área do cliente</button>
       </div>}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, marginBottom: 12 }}>
-        <div><span className="section-kicker">ÁREA PROFISSIONAL</span><h1 style={{ margin: '4px 0', color: '#16324f', fontSize: 'clamp(1.45rem,5vw,1.9rem)' }}>Oportunidades na sua região</h1><p style={{ color: '#64748b', margin: 0, fontSize: 13 }}>Veja pedidos e acompanhe seus contatos liberados.</p></div>
-        <div style={{ position: 'relative', flexShrink: 0 }}>
-          <button type="button" aria-label="Menu" aria-expanded={menuOpen} onClick={() => setMenuOpen(v => !v)} style={{ border: '1px solid #e2e8f0', borderRadius: 10, background: '#fff', padding: '8px 11px', fontSize: 20, color: '#16324f' }}>☰</button>
-          {menuOpen && <div style={{ position: 'absolute', right: 0, top: 'calc(100% + 6px)', zIndex: 30, minWidth: 170, padding: 9, border: '1px solid #e2e8f0', borderRadius: 12, background: '#fff', boxShadow: '0 8px 24px rgba(15,23,42,.14)' }}>
-            <strong style={{ display: 'block', padding: '7px 8px', color: '#16324f' }}>{(professionalName || 'Profissional').trim().split(/\s+/)[0]}</strong>
-            <button type="button" className="auth-cancel" style={{ width: '100%', textAlign: 'left' }} onClick={onEditDetails}>Meus dados</button>
-            <button type="button" className="auth-cancel" style={{ width: '100%', textAlign: 'left' }} onClick={onSignOut}>↪ Sair</button>
-          </div>}
-        </div>
+      <div className="professional-heading">
+        <h1>Oportunidades na sua região</h1>
+        <p>Veja pedidos e acompanhe seus contatos liberados.</p>
       </div>
       <div role="tablist" aria-label="Pedidos profissionais" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 7, padding: 4, borderRadius: 12, background: '#f1f5f9', marginBottom: 12 }}>
         <button type="button" role="tab" aria-selected={activeTab === 'available'} onClick={() => setActiveTab('available')} style={{ minHeight: 42, border: 0, borderRadius: 9, background: activeTab === 'available' ? '#fff' : 'transparent', color: '#16324f', fontWeight: 700, boxShadow: activeTab === 'available' ? '0 1px 5px rgba(15,23,42,.12)' : 'none' }}>Disponíveis ({items.filter(item => !item.is_unlocked).length})</button>
@@ -3300,8 +3292,8 @@ function ProfessionalOpportunitiesPortal({ onEditDetails, onSignOut, onSwitchToC
       {error && <div role="alert" style={{ padding: 14, borderRadius: 12, background: '#fff1f2', color: '#9f1239', marginBottom: 16 }}>{error}</div>}
 
       {success && <div role="status" style={{ padding: 14, borderRadius: 12, background: '#ecfdf5', color: '#166534', marginBottom: 16 }}>{success}</div>}
-      {loading ? <p>Carregando oportunidades...</p> : availableItems.length === 0 ? <div style={{ padding: 28, border: '1px solid #e2e8f0', borderRadius: 16, textAlign: 'center', background: '#fff' }}><h2 style={{ marginTop: 0, color: '#16324f' }}>Nenhuma oportunidade disponível agora</h2><p style={{ color: '#64748b', marginBottom: 0 }}>Quando um pedido compatível com sua profissão e região for publicado, ele aparecerá aqui.</p></div> : <div style={{ display: 'grid', gap: 22 }}>
-        {availableItems.map(item => <article key={item.request_id} style={{ background: '#fff', border: '1px solid #cbd5e1', borderRadius: 16, padding: '22px', boxShadow: '0 8px 24px rgba(15,23,42,.08)', fontFamily: 'inherit', fontSize: 14, lineHeight: 1.5, color: '#475569' }}>
+      {loading ? <p>Carregando oportunidades...</p> : availableItems.length === 0 ? <div style={{ padding: 28, border: '1px solid #e2e8f0', borderRadius: 16, textAlign: 'center', background: '#fff' }}><h2 style={{ marginTop: 0, color: '#16324f' }}>Nenhuma oportunidade disponível agora</h2><p style={{ color: '#64748b', marginBottom: 0 }}>Quando um pedido compatível com sua profissão e região for publicado, ele aparecerá aqui.</p></div> : <div className="professional-opportunity-list">
+        {availableItems.map(item => <article key={item.request_id} className="professional-opportunity-card" style={{ background: '#fff', border: '1px solid #cbd5e1', borderRadius: 16, padding: '16px', boxShadow: '0 6px 18px rgba(15,23,42,.06)', fontFamily: 'inherit', fontSize: 14, lineHeight: 1.5, color: '#475569' }}>
           <div style={{ display: 'grid', gap: 5, marginBottom: 12 }}>
             <span style={{ color: '#64748b', fontSize: 14, fontWeight: 600 }}>Pedido #{item.request_id} · {formatDate(item.created_at)}</span>
             <span style={{ color: item.distance_km == null ? '#64748b' : '#176b48', fontSize: item.distance_km == null ? 13 : 17, lineHeight: 1.3, fontWeight: 700 }}>{item.distance_km == null ? 'Distância indisponível' : `${Number(item.distance_km).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} km de você`}</span>
@@ -5446,6 +5438,12 @@ function App() {
             {homeAccountMenuOpen && <div role="menu" style={{position:'absolute',right:0,top:'calc(100% + 8px)',zIndex:30,minWidth:160,padding:6,display:'grid',gap:4,background:'#fff',border:'1px solid #e2e8f0',borderRadius:12,boxShadow:'0 8px 24px rgba(15,23,42,.14)'}}>
               <button type="button" role="menuitem" onClick={() => {setHomeAccountMenuOpen(false);setCurrentPage('client-details');window.scrollTo(0,0)}} style={{padding:'10px 12px',border:0,borderRadius:8,background:'transparent',color:'#16324f',textAlign:'left',font:'inherit'}}>Meus dados</button>
               <button type="button" role="menuitem" onClick={async () => {setHomeAccountMenuOpen(false);await supabase.auth.signOut();setCurrentUserDisplayName('');setCurrentUserAccountLabel('');setEmail('');setIsAuthenticated(false);setIsAdmin(false);setCurrentPage('home');window.scrollTo(0,0)}} style={{padding:'10px 12px',border:0,borderRadius:8,background:'transparent',color:'#b91c1c',textAlign:'left',font:'inherit'}}>Sair</button>
+            </div>}
+          </div> : currentPage === 'professional' && authSessionReady && isAuthenticated ? <div style={{position:'relative'}}>
+            <button type="button" className="clean-client-login" aria-expanded={homeAccountMenuOpen} onClick={() => setHomeAccountMenuOpen(open => !open)}>Olá, {(currentUserDisplayName || '').trim().split(/\s+/)[0]}</button>
+            {homeAccountMenuOpen && <div role="menu" style={{position:'absolute',right:0,top:'calc(100% + 8px)',zIndex:30,minWidth:160,padding:6,display:'grid',gap:4,background:'#fff',border:'1px solid #e2e8f0',borderRadius:12,boxShadow:'0 8px 24px rgba(15,23,42,.14)'}}>
+              <button type="button" role="menuitem" onClick={() => {setHomeAccountMenuOpen(false);setCurrentPage('professional-setup');window.scrollTo(0,0)}} style={{padding:'10px 12px',border:0,borderRadius:8,background:'transparent',color:'#16324f',textAlign:'left',font:'inherit'}}>Meus dados</button>
+              <button type="button" role="menuitem" onClick={async () => {setHomeAccountMenuOpen(false);await onSignOut()}} style={{padding:'10px 12px',border:0,borderRadius:8,background:'transparent',color:'#b91c1c',textAlign:'left',font:'inherit'}}>Sair</button>
             </div>}
           </div> : authSessionReady && isAuthenticated && currentUserDisplayName && <div className="auth-identity" style={{display:'flex',flexDirection:'column',alignItems:'flex-start',gap:3,fontSize:13,color:'#526171',flex:'1 0 100%',width:'100%',marginTop:14,paddingTop:10,borderTop:'1px solid #e8edf0',lineHeight:1.5}}>
             <div>Você está logado como <strong style={{color:'#17212b'}}>{(currentUserDisplayName || '').trim().split(/\s+/)[0]}</strong>.</div>
