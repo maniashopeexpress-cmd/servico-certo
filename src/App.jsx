@@ -2483,6 +2483,7 @@ function ClientRequestsPortal({ onNewRequest, onEditDetails, onSwitchAccount, on
   const [requestActionBusy, setRequestActionBusy] = useState(false)
   const [requestActionError, setRequestActionError] = useState('')
   const [activeArea, setActiveArea] = useState('client')
+  const [expandedRequestId, setExpandedRequestId] = useState(null)
 
   async function loadRequests() {
     setLoading(true)
@@ -2696,26 +2697,28 @@ function ClientRequestsPortal({ onNewRequest, onEditDetails, onSwitchAccount, on
     reserved: 'Em atendimento'
   }
 
+  const orderedRequests = [...requests].sort((left, right) => {
+    const leftInactive = left.status === 'client_inactive', rightInactive = right.status === 'client_inactive'
+    if (leftInactive !== rightInactive) return leftInactive ? 1 : -1
+    return new Date(right.created_at || 0) - new Date(left.created_at || 0)
+  })
+  const visibleRequests = orderedRequests.filter(request => request.status !== 'client_inactive')
+  const inactiveRequests = orderedRequests.filter(request => request.status === 'client_inactive')
+
   return (
     <section className={"client-portal-shell " + (activeArea === "professional" ? "professional-area" : "")} style={{maxWidth:1040,margin:'0 auto',padding:'24px 20px 100px',minHeight:'65vh'}}>
       <div className="portal-area-switcher" aria-label="Alternar área">
         <button type="button" className={"portal-area-tab " + (activeArea === "client" ? "is-current" : "")} onClick={() => setActiveArea("client")} aria-current={activeArea === "client" ? "page" : undefined}>
-          <span className="portal-area-icon" aria-hidden="true">⌂</span>
-          <span className="portal-area-copy"><strong>Área do cliente</strong><small>{activeArea === "client" ? "Você está aqui" : "Acessar"}</small></span>
+          <span className="portal-area-copy"><strong>Área do cliente</strong></span>
         </button>
         {hasProfessionalProfile && <button type="button" className={"portal-area-tab " + (activeArea === "professional" ? "is-current" : "")} onClick={onSwitchAccount} aria-current={activeArea === "professional" ? "page" : undefined}>
-          <span className="portal-area-icon" aria-hidden="true">▣</span>
-          <span className="portal-area-copy"><strong>Área profissional</strong><small>{activeArea === "professional" ? "Você está aqui" : "Acessar"}</small></span>
+          <span className="portal-area-copy"><strong>Área profissional</strong></span>
         </button>}
       </div>
       {activeArea === "professional" ? <div className="auth-message portal-area-prompt" role="status"><strong>Você também presta serviços?</strong><p>Cadastre-se para oferecer seus serviços no Serviço Certo.</p><button className="access-primary" onClick={onSwitchAccount}>Cadastrar como profissional</button></div> : <>
       <div className="client-portal-heading">
-        <div><span className="section-kicker">PORTAL DO CLIENTE</span><h1>Meus pedidos</h1><p>Acompanhe suas solicitações e o andamento de cada uma.</p></div>
-        <div className="client-portal-actions">
-          <button className="access-primary" onClick={onNewRequest}>Solicitar serviço</button>
-          <button className="auth-cancel" onClick={onEditDetails}>Meus dados</button>
-          <button className="auth-cancel" onClick={onSignOut}>Sair</button>
-        </div>
+        <div><h1>Meus pedidos</h1></div>
+        <div className="client-portal-actions"><button className="access-primary" onClick={onNewRequest} style={{width:"100%",minHeight:58,borderRadius:18,background:"#c65316",fontSize:18,fontWeight:800}}>Solicitar serviço</button></div>
       </div>
       {loading ? <p role="status">Carregando seus pedidos...</p> : error ? <div className="auth-message error" role="alert">{error}<button className="auth-cancel" onClick={loadRequests}>Tentar novamente</button></div> : requests.length === 0 ? (
         <div style={{padding:28,border:'1px solid #e2e8f0',borderRadius:16,background:'#fff'}}>
@@ -2725,8 +2728,15 @@ function ClientRequestsPortal({ onNewRequest, onEditDetails, onSwitchAccount, on
         </div>
       ) : (
         <div style={{display:'grid',gap:14}}>
-          {requests.map(request => (
-            <article key={request.id} style={{padding:22,border:'1px solid #e2e8f0',borderRadius:16,background:'#fff',filter:request.status==='client_inactive'?'grayscale(1)':'none',opacity:request.status==='client_inactive'?.78:1,transition:'filter .2s, opacity .2s'}}>
+                    {visibleRequests.length>0 && <div style={{display:"grid",gap:12}}>visibleRequests.map(request => (
+            <details key={request.id} style={{border:"1px solid #dfe3e6",borderRadius:16,background:"#fff",overflow:"hidden"}} onToggle={event => {if(event.currentTarget.open)setExpandedRequestId(request.id);else if(expandedRequestId===request.id)setExpandedRequestId(null)}}>
+              <summary style={{listStyle:"none",cursor:"pointer",padding:"16px 18px",display:"grid",gap:8}}>
+                <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:10}}><strong style={{fontSize:18,color:"#16324f"}}>{request.category_name || "Solicitação"}</strong><span className="request-status-pill" style={{flexShrink:0,background:request.status==="pending_review"?"#fff7e6":"#dcfce7",color:request.status==="pending_review"?"#8a5a00":"#216342"}}>{statusLabels[request.status] || "Em acompanhamento"}</span></div>
+                <span style={{fontSize:13,color:"#64748b"}}>Pedido #{request.id}{request.created_at ? " · "+new Date(request.created_at).toLocaleDateString("pt-BR") : ""}</span>
+                {request.serviceOptionNames?.length>0 && <strong style={{fontSize:14,color:"#16324f"}}>{request.serviceOptionNames.join(" · ")}</strong>}
+                {request.description && <span style={{fontSize:14,color:"#526171",lineHeight:1.45,display:"-webkit-box",WebkitLineClamp:2,WebkitBoxOrient:"vertical",overflow:"hidden"}}>{request.description}</span>}
+                <span style={{fontSize:12,color:"#a14a17",fontWeight:700}}>Ver detalhes⌄</span>
+              </summary><div style={{padding:"0 18px 18px"}}>
               <div className="request-card-topline">
                 <span className="section-kicker request-card-category">{request.category_name || 'Solicitação'}</span>
                 <div className="request-card-status-actions">
@@ -2801,7 +2811,7 @@ function ClientRequestsPortal({ onNewRequest, onEditDetails, onSwitchAccount, on
                         {phoneDigits && <a href={'https://wa.me/' + whatsappDigits} target="_blank" rel="noreferrer" style={{padding:'8px 12px',borderRadius:8,background:'#e8f7ee',color:'#176b48',fontWeight:700,textDecoration:'none'}}>WhatsApp</a>}
                         {professional.professional_email && <a href={'mailto:' + professional.professional_email} style={{padding:'8px 12px',borderRadius:8,background:'#eff6ff',color:'#1d4ed8',fontWeight:700,textDecoration:'none'}}>Enviar e-mail</a>}
                       </div>
-                    </article>
+                    </div></details>
                   })}
                 </div>
               </section>}
@@ -2814,7 +2824,104 @@ function ClientRequestsPortal({ onNewRequest, onEditDetails, onSwitchAccount, on
               </div>}
               {requestActionError && <p role="alert" style={{margin:'8px 0 0',fontSize:13,color:'#b91c1c',textAlign:'right'}}>{requestActionError}</p>}
             </article>
-          ))}
+          ))}</div>}
+          {inactiveRequests.length>0 && <details style={{border:"1px solid #dfe3e6",borderRadius:14,background:"#fff",overflow:"hidden"}}><summary style={{listStyle:"none",cursor:"pointer",padding:"15px 18px",fontWeight:750,color:"#526171"}}>Desativados ({inactiveRequests.length})　⌄</summary><div style={{display:"grid",gap:12,padding:"0 12px 12px"}}>inactiveRequests.map(request => (
+            <details key={request.id} style={{border:"1px solid #dfe3e6",borderRadius:16,background:"#fff",overflow:"hidden"}} onToggle={event => {if(event.currentTarget.open)setExpandedRequestId(request.id);else if(expandedRequestId===request.id)setExpandedRequestId(null)}}>
+              <summary style={{listStyle:"none",cursor:"pointer",padding:"16px 18px",display:"grid",gap:8}}>
+                <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:10}}><strong style={{fontSize:18,color:"#16324f"}}>{request.category_name || "Solicitação"}</strong><span className="request-status-pill" style={{flexShrink:0,background:request.status==="pending_review"?"#fff7e6":"#dcfce7",color:request.status==="pending_review"?"#8a5a00":"#216342"}}>{statusLabels[request.status] || "Em acompanhamento"}</span></div>
+                <span style={{fontSize:13,color:"#64748b"}}>Pedido #{request.id}{request.created_at ? " · "+new Date(request.created_at).toLocaleDateString("pt-BR") : ""}</span>
+                {request.serviceOptionNames?.length>0 && <strong style={{fontSize:14,color:"#16324f"}}>{request.serviceOptionNames.join(" · ")}</strong>}
+                {request.description && <span style={{fontSize:14,color:"#526171",lineHeight:1.45,display:"-webkit-box",WebkitLineClamp:2,WebkitBoxOrient:"vertical",overflow:"hidden"}}>{request.description}</span>}
+                <span style={{fontSize:12,color:"#a14a17",fontWeight:700}}>Ver detalhes⌄</span>
+              </summary><div style={{padding:"0 18px 18px"}}>
+              <div className="request-card-topline">
+                <span className="section-kicker request-card-category">{request.category_name || 'Solicitação'}</span>
+                <div className="request-card-status-actions">
+                  <span className="request-status-pill" style={{background:request.status==='pending_review'?'#fff7e6':'#edf7f1',color:request.status==='pending_review'?'#8a5a00':'#216342'}}>{statusLabels[request.status] || 'Em acompanhamento'}</span>
+                  {['pending_review','needs_changes','open'].includes(request.status) && editingRequestId !== request.id && <button type="button" className="request-edit-button" onClick={() => startEditingRequest(request)}>✎ Editar solicitação</button>}
+                </div>
+              </div>
+              {request.category_name === 'Ar-condicionado' && request.has_air_conditioner !== null && request.has_air_conditioner !== undefined && <div style={{fontSize:14,color:'#475569',fontWeight:600,marginTop:5,marginBottom:2}}>Já tem o aparelho: {request.has_air_conditioner ? 'Sim' : 'Não'}</div>}{request.serviceOptionNames?.length > 0 && <div style={{fontSize:14,color:'#475569',fontWeight:600,marginTop:5,marginBottom:2}}>{request.serviceOptionNames.join(' · ')}</div>}
+              {editingRequestId === request.id ? <div style={{display:'grid',gap:10,margin:'12px 0'}}>
+                <div style={{display:'grid',gap:7}}>
+                  <strong style={{fontSize:14,color:'#334155'}}>Categoria principal: {request.category_name}</strong>
+                  <span style={{fontSize:13,color:'#64748b'}}>A categoria principal não pode ser alterada. Escolha os serviços dentro desta categoria:</span>
+                  <ServiceOptionsPicker category={request.category_name} value={editSelectedServices} onChange={setEditSelectedServices} idPrefix={'edit-request-'+request.id} showUnknownEquipment/>
+                </div>
+                <label style={{display:'grid',gap:5,fontSize:13,fontWeight:600,color:'#334155'}}>Descrição do serviço
+                  <textarea value={editDescription} onChange={event => setEditDescription(event.target.value)} maxLength={2000} rows={4} style={{width:'100%',padding:12,border:'1px solid #cbd5e1',borderRadius:9,fontSize:15,resize:'vertical'}}/>
+                </label>
+                <small style={{color:'#64748b'}}>Ao salvar, a solicitação volta para análise antes de ser distribuída novamente.</small>
+                <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>
+                  <button type="button" className="access-primary" onClick={() => saveRequestEdits(request)} disabled={requestActionBusy}>{requestActionBusy ? 'Salvando...' : 'Salvar alterações'}</button>
+                  <button type="button" className="auth-cancel" onClick={() => setEditingRequestId(null)} disabled={requestActionBusy}>Cancelar</button>
+                </div>
+              </div> : <>
+                {request.description && !/^\s*\(?\s*#{1,6}\s*.+?\s*[—-]\s*.+?\s*\)?\s*$/u.test(request.description.trim()) && <p style={{color:'#475569',margin:'8px 0 14px'}}>{request.description}</p>}
+              </>}
+              {request.status === 'client_inactive' && <p style={{margin:'12px 0',fontSize:13,color:'#64748b'}}>Solicitação desativada. Ela não aparece para novos profissionais. Ao ativar, será enviada novamente para análise antes de voltar à distribuição.</p>}
+              {request.photoItems?.length > 0 && <div style={{display:'flex',gap:12,flexWrap:'wrap',margin:'12px 0'}}>
+                {request.photoItems.map((photo,index) => <div key={photo.path} style={{position:'relative',width:104,height:104}}>
+                  <a href={photo.url} target="_blank" rel="noreferrer" aria-label={'Abrir foto '+(index+1)}><img src={photo.url} alt={'Foto anexada ao pedido '+request.id} loading="lazy" style={{width:104,height:104,objectFit:'cover',borderRadius:10,border:'1px solid #e2e8f0'}}/></a>
+                  {['pending_review','needs_changes'].includes(request.status) && <button type="button" onClick={() => setPhotoToRemove({ request, photo })} disabled={request.photoRemoving === photo.path || request.photoUploading} aria-label={'Remover foto '+(index+1)} title="Remover foto" style={{position:'absolute',top:-8,right:-8,width:28,height:28,borderRadius:'50%',border:'2px solid #fff',background:'#dc2626',color:'#fff',fontSize:20,fontWeight:700,lineHeight:1,cursor:'pointer',opacity:request.photoRemoving === photo.path ? .55 : 1}}>{request.photoRemoving === photo.path ? '…' : '×'}</button>}
+                </div>)}
+              </div>}
+              {photoToRemove?.request.id === request.id && <div role="dialog" aria-label="Confirmar remoção da foto" style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:12,flexWrap:'wrap',padding:'12px 14px',margin:'10px 0',border:'1px solid #e2e8f0',borderRadius:12,background:'#f8fafc'}}>
+                <span style={{fontSize:14,color:'#334155',fontWeight:600}}>Deseja remover esta foto?</span>
+                <div style={{display:'flex',gap:8}}>
+                  <button type="button" onClick={() => setPhotoToRemove(null)} className="auth-cancel" style={{padding:'8px 14px'}}>Cancelar</button>
+                  <button type="button" onClick={() => removeRequestPhoto(photoToRemove.request,photoToRemove.photo)} disabled={request.photoRemoving === photoToRemove.photo.path} style={{padding:'8px 14px',border:0,borderRadius:9,background:'#dc2626',color:'#fff',fontWeight:700,cursor:'pointer'}}>Remover</button>
+                </div>
+              </div>}
+              {['pending_review','needs_changes'].includes(request.status) && <>
+                <div style={{display:'flex',alignItems:'center',gap:12,flexWrap:'wrap',margin:'14px 0'}}>
+                  <button type="button" onClick={() => document.getElementById('client-request-files-'+request.id)?.click()} disabled={request.photoUploading || (request.photoItems?.length || 0) >= 5} style={{width:116,minHeight:92,display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',gap:7,border:'1.5px dashed #94a3b8',borderRadius:12,background:'#f8fafc',color:'#334155',fontWeight:700,fontSize:13,cursor:'pointer',opacity:(request.photoItems?.length || 0) >= 5 ? .55 : 1}}>
+                    <span aria-hidden="true" style={{fontSize:26,lineHeight:1,color:'#2563eb'}}>＋</span>
+                    <span>Acrescentar fotos</span>
+                  </button>
+                  <small style={{color:'#64748b'}}>{request.photoUploading ? 'Enviando foto(s)...' : (request.photoItems?.length || 0) + ' de 5 fotos'}</small>
+                </div>
+                <input id={'client-request-files-'+request.id} type="file" accept="image/*" multiple style={{display:'none'}} onChange={event => addRequestPhotos(request,event)}/>
+              </>}
+              {request.photoError && <p style={{fontSize:13,color:'#b45309'}}>{request.photoError}</p>}
+              <div style={{display:'flex',gap:16,flexWrap:'wrap',fontSize:13,color:'#64748b'}}>
+                <span>Protocolo #{request.id}</span>
+                {request.neighborhood_name && <span>{request.neighborhood_name}</span>}
+                <span>{request.created_at ? new Date(request.created_at).toLocaleDateString('pt-BR') : ''}</span>
+              </div>
+              {(request.unlockedProfessionals || []).length > 0 && <section aria-label="Profissionais que desbloquearam esta solicitação" style={{marginTop:18,paddingTop:16,borderTop:'1px solid #e2e8f0'}}>
+                <h3 style={{margin:'0 0 6px',fontSize:17,color:'#16324f'}}>Profissionais que liberaram os dados</h3>
+                <p style={{margin:'0 0 12px',fontSize:13,color:'#64748b'}}>Estes profissionais visualizaram sua solicitação e liberaram o acesso para entrar em contato com você.</p>
+                <div style={{display:'grid',gap:10}}>
+                  {request.unlockedProfessionals.map(professional => {
+                    const phoneDigits = String(professional.professional_phone || '').replace(/\D/g,'')
+                    const whatsappDigits = phoneDigits.startsWith('55') ? phoneDigits : '55' + phoneDigits
+                    return <article key={professional.professional_id} style={{padding:14,border:'1px solid #dbe7e0',borderRadius:12,background:'#f8fcf9'}}>
+                      <strong style={{display:'block',fontSize:16,color:'#16324f'}}>{professional.professional_name || 'Profissional'}</strong>
+                      <span style={{display:'block',marginTop:2,fontSize:13,color:'#64748b'}}>{professional.profession || request.category_name} · Liberou em {professional.unlocked_at ? new Date(professional.unlocked_at).toLocaleString('pt-BR') : 'data não disponível'}</span>
+                      <div style={{display:'grid',gap:5,marginTop:10,fontSize:14,color:'#334155'}}>
+                        <span>{professional.professional_phone || 'Não informado'}</span>
+                        <span>{professional.professional_email || 'Não informado'}</span>
+                      </div>
+                      <div style={{display:'flex',gap:8,flexWrap:'wrap',marginTop:12}}>
+                        {phoneDigits && <a href={'tel:+' + (phoneDigits.startsWith('55') ? phoneDigits : '55' + phoneDigits)} style={{padding:'8px 12px',borderRadius:8,background:'#edf7f1',color:'#216342',fontWeight:700,textDecoration:'none'}}>Ligar</a>}
+                        {phoneDigits && <a href={'https://wa.me/' + whatsappDigits} target="_blank" rel="noreferrer" style={{padding:'8px 12px',borderRadius:8,background:'#e8f7ee',color:'#176b48',fontWeight:700,textDecoration:'none'}}>WhatsApp</a>}
+                        {professional.professional_email && <a href={'mailto:' + professional.professional_email} style={{padding:'8px 12px',borderRadius:8,background:'#eff6ff',color:'#1d4ed8',fontWeight:700,textDecoration:'none'}}>Enviar e-mail</a>}
+                      </div>
+                    </div></details>
+                  })}
+                </div>
+              </section>}
+              {request.status==='pending_review' && <p style={{margin:'14px 0 0',fontSize:13,color:'#64748b'}}>Sua solicitação está sendo analisada pela equipe do Serviço Certo. Ela só será exibida aos profissionais depois da aprovação.</p>}
+              {['pending_review','needs_changes','open','client_inactive'].includes(request.status) && editingRequestId !== request.id && <div style={{display:'flex',justifyContent:'flex-end',alignItems:'center',gap:10,marginTop:18,paddingTop:14,borderTop:'1px solid #e2e8f0'}}>
+                <span style={{fontSize:13,fontWeight:650,color:request.status==='client_inactive'?'#64748b':'#b91c1c'}}>{request.status==='client_inactive'?'Ativar solicitação':'Desativar solicitação'}</span>
+                <button type="button" role="switch" aria-checked={request.status!=='client_inactive'} aria-label={request.status==='client_inactive'?'Ativar solicitação':'Desativar solicitação'} title={request.status==='client_inactive'?'Ativar solicitação':'Desativar solicitação'} onClick={() => toggleRequestActive(request)} disabled={requestActionBusy} style={{position:'relative',width:52,height:30,padding:0,border:0,borderRadius:99,background:request.status==='client_inactive'?'#9ca3af':'#16a34a',cursor:requestActionBusy?'wait':'pointer',transition:'background .2s',opacity:requestActionBusy?.65:1,flexShrink:0}}>
+                  <span style={{position:'absolute',top:3,left:request.status==='client_inactive'?3:25,width:24,height:24,borderRadius:'50%',background:'#fff',boxShadow:'0 1px 3px rgba(0,0,0,.25)',transition:'left .2s'}}/>
+                </button>
+              </div>}
+              {requestActionError && <p role="alert" style={{margin:'8px 0 0',fontSize:13,color:'#b91c1c',textAlign:'right'}}>{requestActionError}</p>}
+            </article>
+          ))}</div></details>
         </div>
       )}
       </>}
