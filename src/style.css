@@ -1872,3 +1872,23 @@ html,body,.app-shell{background:#fff;color:#252a2b;color-scheme:light}
   color: #15803d !important;
   box-shadow: 0 1px 5px rgba(21,128,61,.10) !important;
 }
+
+/* High-specificity override: keep both professional opportunity tabs colored in every state */
+#root .professional-page [role="tablist"] > button.opportunity-tab-blocked,
+#root .professional-page [role="tablist"] > button.opportunity-tab-blocked[aria-selected="false"],
+#root .professional-page [role="tablist"] > button.opportunity-tab-blocked[aria-selected="true"] {
+  background: #fff1f2 !important;
+  background-color: #fff1f2 !important;
+  border: 1px solid #fecdd3 !important;
+  border-color: #fecdd3 !important;
+  color: #be123c !important;
+}
+#root .professional-page [role="tablist"] > button.opportunity-tab-unlocked,
+#root .professional-page [role="tablist"] > button.opportunity-tab-unlocked[aria-selected="false"],
+#root .professional-page [role="tablist"] > button.opportunity-tab-unlocked[aria-selected="true"] {
+  background: #ecfdf5 !important;
+  background-color: #ecfdf5 !important;
+  border: 1px solid #bbf7d0 !important;
+  border-color: #bbf7d0 !important;
+  color: #15803d !important;
+}
