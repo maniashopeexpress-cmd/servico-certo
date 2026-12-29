@@ -2518,6 +2518,7 @@ function ClientRequestsPortal({ onNewRequest, onEditDetails, onSwitchAccount, on
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [photoToRemove, setPhotoToRemove] = useState(null)
+  const [photoErrorDialog, setPhotoErrorDialog] = useState('')
   const [editingRequestId, setEditingRequestId] = useState(null)
   const [editTitle, setEditTitle] = useState('')
   const [editDescription, setEditDescription] = useState('')
@@ -2689,23 +2690,23 @@ function ClientRequestsPortal({ onNewRequest, onEditDetails, onSwitchAccount, on
     const existing = current.photoItems || []
     const remaining = 5 - existing.length
     if (selected.length > remaining) {
-      window.alert(remaining > 0 ? 'Você pode adicionar mais ' + remaining + ' foto(s). O limite é de 5 por pedido.' : 'Este pedido já atingiu o limite de 5 fotos.')
+      setPhotoErrorDialog(remaining > 0 ? 'Você pode adicionar mais ' + remaining + ' foto(s). O limite é de 5 por pedido.' : 'Este pedido já atingiu o limite de 5 fotos.')
       return
     }
     const allowed = ['image/jpeg','image/png','image/webp','image/heic','image/heif']
     for (const file of selected) {
       if (!allowed.includes((file.type || '').toLowerCase()) && !/\.(jpe?g|png|webp|heic|heif)$/i.test(file.name)) {
-        window.alert('Use imagens JPG, PNG, WebP ou HEIC/HEIF.')
+        setPhotoErrorDialog('Use imagens JPG, PNG, WebP ou HEIC/HEIF.')
         return
       }
       if (file.size > 5 * 1024 * 1024) {
-        window.alert('Cada foto pode ter no máximo 5 MB.')
+        setPhotoErrorDialog('Cada foto pode ter no máximo 5 MB.')
         return
       }
     }
     const { data: sessionData, error: sessionError } = await supabase.auth.getSession()
     if (sessionError || !sessionData.session?.user) {
-      window.alert('Sua sessão expirou. Entre novamente para adicionar fotos.')
+      setPhotoErrorDialog('Sua sessão expirou. Entre novamente para adicionar fotos.')
       return
     }
     const user = sessionData.session.user
@@ -2742,7 +2743,7 @@ function ClientRequestsPortal({ onNewRequest, onEditDetails, onSwitchAccount, on
       }
       if (uploaded.length) {
         await loadRequests();
-        window.alert('Foto(s) enviada(s). A IA fará a análise automática; se houver dúvida, a foto ficará aguardando conferência da equipe.')
+        setPhotoErrorDialog('Foto(s) enviada(s). A IA fará a análise automática; se houver dúvida, a foto ficará aguardando conferência da equipe.')
       }
     } catch (error) {
       const pathsToClean = uploaded
@@ -2755,7 +2756,7 @@ function ClientRequestsPortal({ onNewRequest, onEditDetails, onSwitchAccount, on
         if (orphaned.length) await supabase.storage.from('service-request-photos').remove(orphaned)
         if (latest) console.warn('Falha ao concluir inclusão de fotos:', error)
       }
-      window.alert(error.message || 'Não foi possível adicionar as fotos.')
+      setPhotoErrorDialog((error?.message || '').toLowerCase().includes('permission denied') ? 'Não foi possível concluir o envio por uma restrição de acesso às fotos. A permissão está sendo corrigida. Tente novamente em instantes.' : (error.message || 'Não foi possível adicionar as fotos.'))
       await loadRequests()
     } finally {
       photoUploadInProgress.current = false
@@ -2837,12 +2838,25 @@ function ClientRequestsPortal({ onNewRequest, onEditDetails, onSwitchAccount, on
                   <textarea value={editDescription} onChange={event => setEditDescription(event.target.value)} maxLength={2000} rows={4} style={{width:'100%',padding:12,border:'1px solid #cbd5e1',borderRadius:9,fontSize:15,resize:'vertical'}}/>
                 </label>
                 {!['rejected','archived','cancelled'].includes(request.status) && <div style={{display:'flex',alignItems:'center',gap:10,flexWrap:'wrap',margin:'2px 0 4px'}}>
-                  <button type="button" onClick={() => { photoPickerRequestId.current = request.id; document.getElementById('client-request-files-'+request.id)?.click() }} disabled={request.photoUploading || (request.photoItems?.length || 0) >= 5} style={{display:'inline-flex',alignItems:'center',justifyContent:'center',gap:7,minHeight:38,padding:'8px 13px',border:'1px solid #dbe4ea',borderRadius:9,background:'#fff',color:'#334155',fontWeight:700,fontSize:13,cursor:'pointer',opacity:(request.photoItems?.length || 0) >= 5 ? .55 : 1}}>
-                    <span aria-hidden="true" style={{fontSize:18,lineHeight:1,color:'#2563eb'}}>＋</span>
-                    Adicionar fotos
+                  <button type="button" onClick={() => { photoPickerRequestId.current = request.id; document.getElementById('client-request-files-'+request.id)?.click() }} disabled={request.photoUploading || (request.photoItems?.length || 0) >= 5} style={{display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',gap:8,minWidth:148,minHeight:request.photoUploading ? 112 : 42,padding:request.photoUploading ? '10px 12px' : '8px 13px',border:request.photoUploading ? '1px solid #f2b18f' : '1px solid #e96b32',borderRadius:10,background:request.photoUploading ? '#fff7f2' : '#fff',color:'#252a2b',fontWeight:700,fontSize:13,cursor:'pointer',opacity:(request.photoItems?.length || 0) >= 5 ? .55 : 1}}>
+                    {request.photoUploading ? <>
+                      <span style={{fontSize:12,color:'#cf5723'}}>Enviando foto(s)…</span>
+                      <span style={{display:'flex',gap:5,alignItems:'center',justifyContent:'center'}}>
+                        {(request.photoUploadPreview || []).slice(0,3).map((preview,index)=><img key={preview.url} src={preview.url} alt={'Foto em envio '+(index+1)} style={{width:34,height:34,objectFit:'cover',borderRadius:6,border:'1px solid #f2b18f'}}/>)}
+                      </span>
+                      <span aria-hidden="true" style={{display:'block',width:'100%',height:5,overflow:'hidden',borderRadius:8,background:'#f5d8c9'}}>
+                        <span className="photo-upload-progress-indicator" style={{display:'block',height:'100%',width:'38%',borderRadius:8,background:'#e96b32'}}/>
+                      </span>
+                      <span style={{fontSize:11,color:'#80513b',fontWeight:500}}>Aguarde o envio terminar</span>
+                    </> : <><span aria-hidden="true" style={{fontSize:18,lineHeight:1,color:'#e96b32'}}>＋</span>Adicionar fotos</>}
                   </button>
-                  <small style={{color:'#64748b'}}>{request.photoUploading ? 'Enviando foto(s)...' : (request.photoItems?.length || 0) + ' de 5 fotos'}</small>
+                  <small style={{color:'#64748b'}}>{(request.photoItems?.length || 0) + ' de 5 fotos'}</small>
                   <input id={'client-request-files-'+request.id} type="file" accept="image/*" multiple style={{display:'none'}} onChange={event => addRequestPhotos(request,event)}/>
+                </div>}
+                {photoErrorDialog && <div role="alert" style={{display:'flex',alignItems:'flex-start',gap:10,padding:'12px 14px',margin:'8px 0',border:'1px solid #f1c5b4',borderRadius:12,background:'#fff7f2',color:'#713b2b',fontSize:13,lineHeight:1.5}}>
+                  <span aria-hidden="true" style={{fontSize:18,color:'#d65f32'}}>ⓘ</span>
+                  <div style={{flex:1}}><strong style={{display:'block',marginBottom:3,color:'#a84625'}}>Não foi possível concluir</strong>{photoErrorDialog}</div>
+                  <button type="button" onClick={()=>setPhotoErrorDialog('')} aria-label="Fechar aviso" style={{border:0,background:'transparent',color:'#a84625',fontSize:20,lineHeight:1}}>×</button>
                 </div>}
                 <small style={{color:'#64748b'}}>Ao salvar, a solicitação volta para análise antes de ser distribuída novamente.</small>
                 <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>
