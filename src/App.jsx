@@ -5422,7 +5422,13 @@ function App() {
               </div>}
             </div>}
             {authSessionReady && !isAuthenticated && <button className="clean-client-login" onClick={() => openAuth('login','client',null)}>Entrar</button>}
-          </> : authSessionReady && isAuthenticated && currentUserDisplayName && <div className="auth-identity" style={{display:'flex',flexDirection:'column',alignItems:'flex-start',gap:3,fontSize:13,color:'#526171',flex:'1 0 100%',width:'100%',marginTop:14,paddingTop:10,borderTop:'1px solid #e8edf0',lineHeight:1.5}}>
+          </> : currentPage === 'client-portal' && authSessionReady && isAuthenticated ? <div style={{position:'relative'}}>
+            <button type="button" className="clean-client-login" aria-expanded={homeAccountMenuOpen} onClick={() => setHomeAccountMenuOpen(open => !open)}>Olá, {(currentUserDisplayName || '').trim().split(/\s+/)[0]}</button>
+            {homeAccountMenuOpen && <div role="menu" style={{position:'absolute',right:0,top:'calc(100% + 8px)',zIndex:30,minWidth:160,padding:6,display:'grid',gap:4,background:'#fff',border:'1px solid #e2e8f0',borderRadius:12,boxShadow:'0 8px 24px rgba(15,23,42,.14)'}}>
+              <button type="button" role="menuitem" onClick={() => {setHomeAccountMenuOpen(false);setCurrentPage('client-details');window.scrollTo(0,0)}} style={{padding:'10px 12px',border:0,borderRadius:8,background:'transparent',color:'#16324f',textAlign:'left',font:'inherit'}}>Meus dados</button>
+              <button type="button" role="menuitem" onClick={async () => {setHomeAccountMenuOpen(false);await supabase.auth.signOut();setCurrentUserDisplayName('');setCurrentUserAccountLabel('');setEmail('');setIsAuthenticated(false);setIsAdmin(false);setCurrentPage('home');window.scrollTo(0,0)}} style={{padding:'10px 12px',border:0,borderRadius:8,background:'transparent',color:'#b91c1c',textAlign:'left',font:'inherit'}}>Sair</button>
+            </div>}
+          </div> : authSessionReady && isAuthenticated && currentUserDisplayName && <div className="auth-identity" style={{display:'flex',flexDirection:'column',alignItems:'flex-start',gap:3,fontSize:13,color:'#526171',flex:'1 0 100%',width:'100%',marginTop:14,paddingTop:10,borderTop:'1px solid #e8edf0',lineHeight:1.5}}>
             <div>Você está logado como <strong style={{color:'#17212b'}}>{(currentUserDisplayName || '').trim().split(/\s+/)[0]}</strong>.</div>
             <div>Não é você? <button type="button" onClick={async () => { await supabase.auth.signOut(); setCurrentUserDisplayName(''); setCurrentUserAccountLabel(''); setEmail(''); setIsAuthenticated(false); setIsAdmin(false); setCurrentPage('home'); window.scrollTo(0,0) }} style={{padding:0,border:0,background:'transparent',color:'#64748b',fontSize:12,textDecoration:'underline',cursor:'pointer'}}>Sair</button></div>
           </div>}
