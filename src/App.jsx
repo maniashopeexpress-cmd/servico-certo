@@ -2730,8 +2730,8 @@ function ClientRequestsPortal({ onNewRequest, onEditDetails, onSwitchAccount, on
       ) : (
         <div style={{display:'grid',gap:14}}>
                     {visibleRequests.length>0 && <div style={{display:"grid",gap:12}}>{visibleRequests.map(request => (
-            <details key={request.id} style={{border:"1px solid #dfe3e6",borderRadius:16,background:"#fff",overflow:"hidden"}} onToggle={event => {if(event.currentTarget.open)setExpandedRequestId(request.id);else if(expandedRequestId===request.id)setExpandedRequestId(null)}}>
-              <summary style={{listStyle:"none",cursor:"pointer",padding:"16px 18px",display:"grid",gap:8}}>
+            <details key={request.id} className="client-request-card" style={{border:"1px solid #dfe3e6",borderRadius:16,background:"#fff",overflow:"hidden"}} onToggle={event => {if(event.currentTarget.open)setExpandedRequestId(request.id);else if(expandedRequestId===request.id)setExpandedRequestId(null)}}>
+              <summary className="client-request-summary" style={{listStyle:"none",cursor:"pointer",padding:"16px 18px",display:"grid",gap:8}}>
                 <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:10}}><strong style={{fontSize:18,color:"#16324f"}}>{request.category_name || "Solicitação"}</strong><span className="request-status-pill" style={{flexShrink:0,background:request.status==="pending_review"?"#fff7e6":"#dcfce7",color:request.status==="pending_review"?"#8a5a00":"#216342"}}>{statusLabels[request.status] || "Em acompanhamento"}</span></div>
                 <span style={{fontSize:13,color:"#64748b"}}>Pedido #{request.id}{request.created_at ? " · "+new Date(request.created_at).toLocaleDateString("pt-BR") : ""}</span>
                 {request.serviceOptionNames?.length>0 && <strong style={{fontSize:14,color:"#16324f"}}>{request.serviceOptionNames.join(" · ")}</strong>}
@@ -2826,7 +2826,7 @@ function ClientRequestsPortal({ onNewRequest, onEditDetails, onSwitchAccount, on
               {requestActionError && <p role="alert" style={{margin:'8px 0 0',fontSize:13,color:'#b91c1c',textAlign:'right'}}>{requestActionError}</p>}
             </div></details>
           ))}</div>}
-          {inactiveRequests.length>0 && <details style={{border:"1px solid #dfe3e6",borderRadius:14,background:"#fff",overflow:"hidden"}}><summary style={{listStyle:"none",cursor:"pointer",padding:"15px 18px",fontWeight:750,color:"#526171"}}>Desativados ({inactiveRequests.length})　⌄</summary><div style={{display:"grid",gap:12,padding:"0 12px 12px"}}>{inactiveRequests.map(request => (
+          {inactiveRequests.length>0 && <details className="client-inactive-group" style={{border:"1px solid #dfe3e6",borderRadius:14,background:"#fff",overflow:"hidden"}}><summary style={{listStyle:"none",cursor:"pointer",padding:"15px 18px",fontWeight:750,color:"#526171"}}>Desativados ({inactiveRequests.length})　⌄</summary><div style={{display:"grid",gap:12,padding:"0 12px 12px"}}>{inactiveRequests.map(request => (
             <details key={request.id} style={{border:"1px solid #dfe3e6",borderRadius:16,background:"#fff",overflow:"hidden"}} onToggle={event => {if(event.currentTarget.open)setExpandedRequestId(request.id);else if(expandedRequestId===request.id)setExpandedRequestId(null)}}>
               <summary style={{listStyle:"none",cursor:"pointer",padding:"16px 18px",display:"grid",gap:8}}>
                 <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:10}}><strong style={{fontSize:18,color:"#16324f"}}>{request.category_name || "Solicitação"}</strong><span className="request-status-pill" style={{flexShrink:0,background:request.status==="pending_review"?"#fff7e6":"#dcfce7",color:request.status==="pending_review"?"#8a5a00":"#216342"}}>{statusLabels[request.status] || "Em acompanhamento"}</span></div>
