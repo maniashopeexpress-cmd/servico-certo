@@ -32,7 +32,8 @@ async function geocodeWithGeoapify(cep: string, address: Record<string, unknown>
     [cep.slice(0, 5) + "-" + cep.slice(5), city, state, "Brasil"].join(", "),
     [cep, "São Paulo", "SP", "Brasil"].join(", "),
   ];
-  for (const query of queries) {
+  // Execute the fallback variants concurrently: avoid three serial network round-trips per CEP.
+  const responses = await Promise.all(queries.map(async (query, index) => {
     const url = new URL("https://api.geoapify.com/v1/geocode/search");
     url.searchParams.set("text", query);
     url.searchParams.set("format", "json");
@@ -41,27 +42,44 @@ async function geocodeWithGeoapify(cep: string, address: Record<string, unknown>
     url.searchParams.set("filter", "countrycode:br");
     url.searchParams.set("limit", "5");
     url.searchParams.set("apiKey", apiKey);
-    const response = await fetch(url);
-    if (!response.ok) {
-      console.warn("Geoapify Geocoding HTTP error", cep, response.status);
-      continue;
+    try {
+      const response = await fetch(url);
+      if (!response.ok) {
+        console.warn("Geoapify HTTP error", cep, "variant", index + 1, "status", response.status);
+        return [];
+      }
+      const payload = await response.json();
+      const results = Array.isArray(payload.results) ? payload.results : [];
+      console.info("Geoapify response", cep, "variant", index + 1, "results", results.length);
+      return results;
+    } catch (error) {
+      console.warn("Geoapify request failed", cep, "variant", index + 1, error);
+      return [];
     }
-    const payload = await response.json();
-    for (const result of Array.isArray(payload.results) ? payload.results : []) {
+  }));
+  let candidates = 0;
+  let rejectedCountry = 0, rejectedCity = 0, rejectedPostcode = 0, rejectedCoordinates = 0;
+  for (const results of responses) {
+    for (const result of results) {
+      candidates++;
       const countryCode = String(result.country_code ?? "").toLowerCase();
       const stateName = normalize(result.state);
       const cityName = normalize(result.city);
       const returnedPostcode = String(result.postcode ?? "").replace(/\D/g, "");
       const latitude = Number(result.lat), longitude = Number(result.lon);
-      if (countryCode !== "br") continue;
-      if (stateName !== "sao paulo" || cityName !== "sao paulo") continue;
-      if (returnedPostcode && returnedPostcode !== cep) continue;
-      if (!validCoordinates(latitude, longitude)) continue;
-      if (latitude < -24.1 || latitude > -23.3 || longitude < -46.9 || longitude > -46.3) continue;
+      if (countryCode !== "br") { rejectedCountry++; continue; }
+      if (stateName !== "sao paulo" || cityName !== "sao paulo") { rejectedCity++; continue; }
+      if (returnedPostcode && returnedPostcode !== cep) { rejectedPostcode++; continue; }
+      if (!validCoordinates(latitude, longitude) || latitude < -24.1 || latitude > -23.3 || longitude < -46.9 || longitude > -46.3) {
+        rejectedCoordinates++; continue;
+      }
       return { latitude, longitude };
     }
   }
-  console.warn("Geoapify Geocoding exhausted CEP query variants", cep);
+  console.warn("Geoapify no valid match", cep, {
+    candidates, rejectedCountry, rejectedCity, rejectedPostcode, rejectedCoordinates,
+    keyConfigured: Boolean(apiKey),
+  });
   return null;
 }
 async function resolveAndCache(admin: any, cep: string, geoapifyKey?: string) {
