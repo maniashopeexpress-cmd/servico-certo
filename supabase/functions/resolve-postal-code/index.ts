@@ -22,55 +22,6 @@ async function fetchViaCep(cep: string) {
   const result = await response.json();
   return result?.erro ? null : result;
 }
-async function geocodeWithGoogle(cep: string, address: Record<string, unknown>, apiKey: string) {
-  const street = String(address.street ?? address.logradouro ?? "").trim();
-  const neighborhood = String(address.neighborhood ?? address.bairro ?? "").trim();
-  const city = String(address.city ?? address.localidade ?? "São Paulo").trim();
-  const state = String(address.state ?? address.uf ?? "SP").trim();
-  const queries = [
-    [street, neighborhood, city, state, cep, "Brasil"].filter(Boolean).join(", "),
-    [cep, city, state, "Brasil"].join(", "),
-    [cep.slice(0, 5) + "-" + cep.slice(5), neighborhood, city, state, "Brasil"].filter(Boolean).join(", "),
-  ];
-  let lastStatus = "NO_RESULT";
-  for (const query of queries) {
-    const url = new URL("https://maps.googleapis.com/maps/api/geocode/json");
-    url.searchParams.set("address", query);
-    url.searchParams.set("components", `country:BR|postal_code:${cep}`);
-    url.searchParams.set("region", "br");
-    url.searchParams.set("key", apiKey);
-    const response = await fetch(url);
-    if (!response.ok) {
-      lastStatus = `HTTP_${response.status}`;
-      continue;
-    }
-    const payload = await response.json();
-    lastStatus = String(payload.status || "UNKNOWN");
-    if (payload.status !== "OK" || !Array.isArray(payload.results)) {
-      console.warn("Google Geocoding did not resolve CEP", cep, lastStatus, payload.error_message || "");
-      continue;
-    }
-    for (const result of payload.results) {
-      const components = Array.isArray(result.address_components) ? result.address_components : [];
-      const component = (type: string) => components.find((item: any) => item.types?.includes(type))?.long_name ?? "";
-      const country = component("country");
-      const admin1 = component("administrative_area_level_1");
-      const locality = component("locality") || component("postal_town") || component("administrative_area_level_2");
-      const returnedPostalCode = component("postal_code");
-      const location = result.geometry?.location;
-      if (country !== "Brasil" && country !== "Brazil") continue;
-      if (admin1 !== "São Paulo" && admin1 !== "Sao Paulo") continue;
-      if (!isSaoPauloCapital(locality, "SP")) continue;
-      if (returnedPostalCode && returnedPostalCode.replace(/\D/g, "") !== cep) continue;
-      if (!validCoordinates(location?.lat, location?.lng)) continue;
-      const lat = Number(location.lat), lng = Number(location.lng);
-      if (lat < -24.1 || lat > -23.3 || lng < -46.9 || lng > -46.3) continue;
-      return { latitude: lat, longitude: lng };
-    }
-  }
-  console.warn("Google Geocoding exhausted CEP query variants", cep, lastStatus);
-  return null;
-}
 async function geocodeWithGeoapify(cep: string, address: Record<string, unknown>, apiKey: string) {
   const street = String(address.street ?? address.logradouro ?? "").trim();
   const neighborhood = String(address.neighborhood ?? address.bairro ?? "").trim();
@@ -100,7 +51,7 @@ async function geocodeWithGeoapify(cep: string, address: Record<string, unknown>
       const countryCode = String(result.country_code ?? "").toLowerCase();
       const stateName = normalize(result.state);
       const cityName = normalize(result.city);
-      const returnedPostcode = String(result.postcode ?? "").replace(/\\D/g, "");
+      const returnedPostcode = String(result.postcode ?? "").replace(/\D/g, "");
       const latitude = Number(result.lat), longitude = Number(result.lon);
       if (countryCode !== "br") continue;
       if (stateName !== "sao paulo" || cityName !== "sao paulo") continue;
@@ -113,7 +64,7 @@ async function geocodeWithGeoapify(cep: string, address: Record<string, unknown>
   console.warn("Geoapify Geocoding exhausted CEP query variants", cep);
   return null;
 }
-async function resolveAndCache(admin: any, cep: string, geoapifyKey?: string, googleKey?: string) {
+async function resolveAndCache(admin: any, cep: string, geoapifyKey?: string) {
   const { data: cached, error: cacheError } = await admin.rpc("get_cached_cep_geolocation", { p_cep: cep });
   if (cacheError) throw cacheError;
   const point = Array.isArray(cached) ? cached[0] : null;
@@ -148,17 +99,7 @@ async function resolveAndCache(admin: any, cep: string, geoapifyKey?: string, go
       return { found: true, cached: false, source: "geoapify" };
     }
   }
-  if (googleKey) {
-    const pointFromGoogle = await geocodeWithGoogle(cep, address, googleKey);
-    if (pointFromGoogle) {
-      const { error } = await admin.rpc("cache_cep_geolocation", {
-        p_cep: cep, p_latitude: pointFromGoogle.latitude, p_longitude: pointFromGoogle.longitude, p_source: "google_geocoding",
-      });
-      if (error) throw error;
-      return { found: true, cached: false, source: "google_geocoding" };
-    }
-  }
-  return { found: false, reason: geoapifyKey || googleKey ? "not_found" : "no_geocoder_key_configured" };
+  return { found: false, reason: geoapifyKey ? "not_found" : "no_geocoder_key_configured" };
 }
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
@@ -170,7 +111,6 @@ Deno.serve(async (req: Request) => {
     const supabaseUrl = Deno.env.get("SUPABASE_URL");
     const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
     const geoapifyKey = Deno.env.get("GEOAPIFY_API_KEY") || undefined;
-    const googleKey = Deno.env.get("GOOGLE_MAPS_API_KEY") || undefined;
     if (!supabaseUrl || !serviceKey) throw new Error("Configuração interna indisponível.");
     const admin = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
     if (body?.mode === "backfill") {
@@ -190,16 +130,15 @@ Deno.serve(async (req: Request) => {
       const ceps = [...new Set([...requestCeps, ...professionalCeps].filter((value) => /^\d{8}$/.test(value)))].sort();
       const offset = Math.max(0, Number(body?.offset) || 0);
       const batch = ceps.slice(offset, offset + 25);
-      let processed = 0, failed = 0, brasilapi = 0, geoapify = 0, google = 0, cachedCount = 0;
+      let processed = 0, failed = 0, brasilapi = 0, geoapify = 0, cachedCount = 0;
       const failureReasons: Record<string, number> = {};
       for (const code of batch) {
         try {
-          const result = await resolveAndCache(admin, code, geoapifyKey, googleKey);
+          const result = await resolveAndCache(admin, code, geoapifyKey);
           if (result.found) {
             processed++;
             if (result.source === "brasilapi") brasilapi++;
             else if (result.source === "geoapify") geoapify++;
-            else if (result.source === "google_geocoding") google++;
             else cachedCount++;
           } else {
             failed++;
@@ -213,8 +152,8 @@ Deno.serve(async (req: Request) => {
         }
       }
       return new Response(JSON.stringify({
-        success: true, processed, failed, brasilapi, geoapify, google, cached: cachedCount,
-        geoapify_key_configured: Boolean(geoapifyKey), google_key_configured: Boolean(googleKey), total_distinct_ceps: ceps.length,
+        success: true, processed, failed, brasilapi, geoapify, cached: cachedCount,
+        geoapify_key_configured: Boolean(geoapifyKey), total_distinct_ceps: ceps.length,
         has_more: offset + batch.length < ceps.length, next_offset: offset + batch.length,
         failure_reasons: failureReasons,
       }), { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } });
@@ -223,13 +162,13 @@ Deno.serve(async (req: Request) => {
     if (!/^\d{8}$/.test(cep)) return new Response(JSON.stringify({ error: "Informe um CEP com 8 números." }), {
       status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
-    const result = await resolveAndCache(admin, cep, geoapifyKey, googleKey);
+    const result = await resolveAndCache(admin, cep, geoapifyKey);
     if (!result.found) return new Response(JSON.stringify({
       success: false, cep, coordinates_available: false, reason: result.reason,
     }), { status: 422, headers: { ...corsHeaders, "Content-Type": "application/json" } });
     return new Response(JSON.stringify({
       success: true, cep, coordinates_available: true, cached: result.cached,
-      source: result.source, geoapify_key_configured: Boolean(geoapifyKey), google_key_configured: Boolean(googleKey),
+      source: result.source, geoapify_key_configured: Boolean(geoapifyKey),
     }), { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } });
   } catch (error) {
     console.error("resolve-postal-code error", error);
