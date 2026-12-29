@@ -4,6 +4,12 @@ import { supabase } from './supabase'
 // Mantém os links de autenticação no ambiente de teste atual.
 const AUTH_REDIRECT_URL = window.location.origin
 
+function formatPortalDisplayName(value) {
+  const parts = String(value || '').trim().split(/\\s+/).filter(Boolean)
+  if (parts.length <= 1) return parts[0] || ''
+  return parts[0] + ' ' + parts[parts.length - 1]
+}
+
 async function cacheCepCoordinates(cep) {
   const digits = String(cep || '').replace(/\D/g, '')
   const { data, error } = await supabase.functions.invoke('resolve-postal-code', { body: { cep: digits } })
@@ -2801,7 +2807,7 @@ function ClientRequestsPortal({ onNewRequest, onEditDetails, onSwitchAccount, on
                     const phoneDigits = String(professional.professional_phone || '').replace(/\D/g,'')
                     const whatsappDigits = phoneDigits.startsWith('55') ? phoneDigits : '55' + phoneDigits
                     return <article key={professional.professional_id} style={{padding:12,border:'1px solid #e2e8f0',borderRadius:10,background:'#fff'}}>
-                      <strong style={{display:'block',fontSize:14,lineHeight:1.5,fontWeight:700,color:'#334155'}}>{professional.professional_name || 'Profissional'}</strong>
+                      <strong style={{display:'block',fontSize:14,lineHeight:1.5,fontWeight:700,color:'#334155'}}>{formatPortalDisplayName(professional.professional_name) || 'Profissional'}</strong>
                       <span style={{display:'block',marginTop:2,fontSize:13,color:'#64748b'}}>{professional.profession || request.category_name} · Liberou em {professional.unlocked_at ? new Date(professional.unlocked_at).toLocaleString('pt-BR') : 'data não disponível'}</span>
                       <div style={{display:'grid',gap:5,marginTop:8,fontSize:14,lineHeight:1.5,color:'#475569'}}>
                         <span>{professional.professional_phone ? <a href={'tel:+' + (phoneDigits.startsWith('55') ? phoneDigits : '55' + phoneDigits)} style={{color:'#176b48',fontSize:14,fontWeight:600,textDecoration:'underline'}}>{professional.professional_phone}</a> : 'Não informado'}</span>
@@ -2897,7 +2903,7 @@ function ClientRequestsPortal({ onNewRequest, onEditDetails, onSwitchAccount, on
                     const phoneDigits = String(professional.professional_phone || '').replace(/\D/g,'')
                     const whatsappDigits = phoneDigits.startsWith('55') ? phoneDigits : '55' + phoneDigits
                     return <article key={professional.professional_id} style={{padding:14,border:'1px solid #dbe7e0',borderRadius:12,background:'#f8fcf9'}}>
-                      <strong style={{display:'block',fontSize:16,color:'#16324f'}}>{professional.professional_name || 'Profissional'}</strong>
+                      <strong style={{display:'block',fontSize:16,color:'#16324f'}}>{formatPortalDisplayName(professional.professional_name) || 'Profissional'}</strong>
                       <span style={{display:'block',marginTop:2,fontSize:13,color:'#64748b'}}>{professional.profession || request.category_name} · Liberou em {professional.unlocked_at ? new Date(professional.unlocked_at).toLocaleString('pt-BR') : 'data não disponível'}</span>
                       <div style={{display:'grid',gap:5,marginTop:10,fontSize:14,color:'#334155'}}>
                         <span>{professional.professional_phone || 'Não informado'}</span>
@@ -3064,7 +3070,7 @@ function ProfessionalOpportunitiesPortal({ onEditDetails, onSignOut, onSwitchToC
       if (!currentUser?.id) throw new Error('Sua sessão expirou. Entre novamente para consultar oportunidades.')
       const { data: profile, error: profileError } = await supabase.from('profiles').select('full_name').eq('id', currentUser.id).maybeSingle()
       if (profileError) throw profileError
-      setProfessionalName(profile?.full_name || currentUser.user_metadata?.full_name || currentUser.user_metadata?.name || 'Profissional')
+      setProfessionalName(formatPortalDisplayName(profile?.full_name || currentUser.user_metadata?.full_name || currentUser.user_metadata?.name || 'Profissional'))
 
       let { data: privateProfile, error: privateError } = await supabase.from('professional_private_profiles')
         .select('service_radius_km').eq('user_id', currentUser.id).maybeSingle()
