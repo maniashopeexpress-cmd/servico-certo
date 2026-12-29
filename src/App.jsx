@@ -2821,17 +2821,7 @@ function ClientRequestsPortal({ onNewRequest, onEditDetails, onSwitchAccount, on
                 {request.description && <span style={{fontSize:14,color:"#526171",lineHeight:1.45,display:"-webkit-box",WebkitLineClamp:2,WebkitBoxOrient:"vertical",overflow:"hidden"}}>{request.description}</span>}
                 <span style={{display:"inline-flex",alignItems:"center",justifyContent:"center",justifySelf:"start",marginTop:4,minHeight:36,padding:"0 15px",borderRadius:9,background:"#f97316",color:"#fff",fontSize:13,fontWeight:750,boxShadow:"0 3px 8px rgba(249,115,22,.22)"}}>{expandedRequestId === request.id ? "Recolher detalhes  ⌃" : "Ver detalhes  ⌄"}</span>
               </summary><div style={{padding:"0 18px 18px"}}>
-              {editingRequestId !== request.id && <>
-                <div className="request-card-topline">
-                  <span className="section-kicker request-card-category">{request.category_name || 'Solicitação'}</span>
-                  <div className="request-card-status-actions">
-                    <span className="request-status-pill" style={{background:request.status==='pending_review'?'#fff7e6':'#edf7f1',color:request.status==='pending_review'?'#8a5a00':'#216342'}}>{statusLabels[request.status] || 'Em acompanhamento'}</span>
-                    {['pending_review','needs_changes','open'].includes(request.status) && <button type="button" className="request-edit-button" onClick={() => startEditingRequest(request)}>Editar</button>}
-                  </div>
-                </div>
-                {request.category_name === 'Ar-condicionado' && request.has_air_conditioner !== null && request.has_air_conditioner !== undefined && <div style={{fontSize:14,color:'#475569',fontWeight:600,marginTop:5,marginBottom:2}}>Já tem o aparelho: {request.has_air_conditioner ? 'Sim' : 'Não'}</div>}
-                {request.serviceOptionNames?.length > 0 && <div style={{fontSize:14,color:'#475569',fontWeight:600,marginTop:5,marginBottom:2}}>{request.serviceOptionNames.join(' · ')}</div>}
-              </>}
+              {editingRequestId !== request.id && ['pending_review','needs_changes','open'].includes(request.status) && <div style={{display:'flex',justifyContent:'flex-end',margin:'0 0 8px'}}><button type="button" className="request-edit-button" onClick={() => startEditingRequest(request)}>Editar</button></div>}
               {editingRequestId === request.id ? <div style={{display:'grid',gap:10,margin:'12px 0'}}>
                 <div style={{display:'grid',gap:7}}>
                   <ServiceOptionsPicker category={request.category_name} value={editSelectedServices} onChange={setEditSelectedServices} idPrefix={'edit-request-'+request.id} showUnknownEquipment/>
@@ -2860,6 +2850,13 @@ function ClientRequestsPortal({ onNewRequest, onEditDetails, onSwitchAccount, on
                   <div style={{flex:1}}><strong style={{display:'block',marginBottom:3,color:photoErrorDialog.startsWith('Foto(s) enviada(s)')?'#28633e':'#a84625'}}>{photoErrorDialog.startsWith('Foto(s) enviada(s)')?'Envio concluído':'Não foi possível concluir'}</strong>{photoErrorDialog}</div>
                   <button type="button" onClick={()=>setPhotoErrorDialog('')} aria-label="Fechar aviso" style={{border:0,background:'transparent',color:'#a84625',fontSize:20,lineHeight:1}}>×</button>
                 </div>}
+                {request.photoItems?.length > 0 && <div aria-label="Fotos da solicitação" style={{display:'flex',gap:12,flexWrap:'wrap',margin:'4px 0 12px'}}>
+                  {request.photoItems.map((photo,index) => <div key={photo.path} style={{position:'relative',width:104,height:104}}>
+                    <a href={photo.url} target="_blank" rel="noreferrer" aria-label={'Abrir foto '+(index+1)}><img src={photo.url} alt={'Foto anexada ao pedido '+request.id} loading="lazy" style={{width:104,height:104,objectFit:'cover',borderRadius:10,border:'1px solid #e2e8f0'}}/></a>
+                    {photo.moderationStatus === 'pending_review' && <span style={{position:'absolute',left:4,right:4,bottom:4,padding:'3px 4px',borderRadius:6,background:'rgba(255,247,237,.96)',color:'#9a3412',fontSize:10,fontWeight:700,textAlign:'center'}}>Em análise</span>}
+                    {['pending_review','needs_changes'].includes(request.status) && <button type="button" onClick={() => setPhotoToRemove({ request, photo })} disabled={request.photoRemoving === photo.path || request.photoUploading} aria-label={'Remover foto '+(index+1)} title="Remover foto" style={{position:'absolute',top:-8,right:-8,width:28,height:28,borderRadius:'50%',border:'2px solid #fff',background:'#dc2626',color:'#fff',fontSize:20,fontWeight:700,lineHeight:1,cursor:'pointer',opacity:request.photoRemoving === photo.path ? .55 : 1}}>{request.photoRemoving === photo.path ? '…' : '×'}</button>}
+                  </div>)}
+                </div>}
                 <small style={{color:'#64748b'}}>Ao salvar, a solicitação volta para análise antes de ser distribuída novamente.</small>
                 <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>
                   <button type="button" className="access-primary" onClick={() => saveRequestEdits(request)} disabled={requestActionBusy}>{requestActionBusy ? 'Salvando...' : 'Salvar alterações'}</button>
@@ -2869,11 +2866,10 @@ function ClientRequestsPortal({ onNewRequest, onEditDetails, onSwitchAccount, on
                 {request.description && !/^\s*\(?\s*#{1,6}\s*.+?\s*[—-]\s*.+?\s*\)?\s*$/u.test(request.description.trim()) && <p style={{color:'#475569',margin:'8px 0 14px'}}>{request.description}</p>}
               </>}
               {request.status === 'client_inactive' && <p style={{margin:'12px 0',fontSize:13,color:'#64748b'}}>Solicitação desativada. Ela não aparece para novos profissionais. Ao ativar, será enviada novamente para análise antes de voltar à distribuição.</p>}
-              {request.photoItems?.length > 0 && <div style={{display:'flex',gap:12,flexWrap:'wrap',margin:'12px 0'}}>
+              {editingRequestId !== request.id && request.photoItems?.length > 0 && <div style={{display:'flex',gap:12,flexWrap:'wrap',margin:'12px 0'}}>
                 {request.photoItems.map((photo,index) => <div key={photo.path} style={{position:'relative',width:104,height:104}}>
                   <a href={photo.url} target="_blank" rel="noreferrer" aria-label={'Abrir foto '+(index+1)}><img src={photo.url} alt={'Foto anexada ao pedido '+request.id} loading="lazy" style={{width:104,height:104,objectFit:'cover',borderRadius:10,border:'1px solid #e2e8f0'}}/></a>
                   {photo.moderationStatus === 'pending_review' && <span style={{position:'absolute',left:4,right:4,bottom:4,padding:'3px 4px',borderRadius:6,background:'rgba(255,247,237,.96)',color:'#9a3412',fontSize:10,fontWeight:700,textAlign:'center'}}>Em análise</span>}
-                  {['pending_review','needs_changes'].includes(request.status) && <button type="button" onClick={() => setPhotoToRemove({ request, photo })} disabled={request.photoRemoving === photo.path || request.photoUploading} aria-label={'Remover foto '+(index+1)} title="Remover foto" style={{position:'absolute',top:-8,right:-8,width:28,height:28,borderRadius:'50%',border:'2px solid #fff',background:'#dc2626',color:'#fff',fontSize:20,fontWeight:700,lineHeight:1,cursor:'pointer',opacity:request.photoRemoving === photo.path ? .55 : 1}}>{request.photoRemoving === photo.path ? '…' : '×'}</button>}
                 </div>)}
               </div>}
               {photoToRemove?.request.id === request.id && <div role="dialog" aria-label="Confirmar remoção da foto" style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:12,flexWrap:'wrap',padding:'12px 14px',margin:'10px 0',border:'1px solid #e2e8f0',borderRadius:12,background:'#f8fafc'}}>
@@ -2894,11 +2890,7 @@ function ClientRequestsPortal({ onNewRequest, onEditDetails, onSwitchAccount, on
                 <input id={'client-request-files-'+request.id} type="file" accept="image/*" multiple style={{display:'none'}} onChange={event => addRequestPhotos(request,event)}/>
               </>}
               {request.photoError && <p style={{fontSize:13,color:'#b45309'}}>{request.photoError}</p>}
-              <div style={{display:'flex',gap:16,flexWrap:'wrap',fontSize:13,color:'#64748b'}}>
-                <span>Protocolo #{request.id}</span>
-                {request.neighborhood_name && <span>{request.neighborhood_name}</span>}
-                <span>{request.created_at ? new Date(request.created_at).toLocaleDateString('pt-BR') : ''}</span>
-              </div>
+
               {(request.unlockedProfessionals || []).length > 0 && <section aria-label="Profissionais que desbloquearam esta solicitação" style={{margin:'16px -9px 0',width:'calc(100% + 18px)',boxSizing:'border-box',padding:'14px 16px',border:'1px solid #e2e8f0',borderRadius:13,background:'#fff',boxShadow:'0 5px 16px rgba(15,23,42,.10)'}}>
                 <h3 style={{margin:'0 0 3px',fontSize:13,fontWeight:600,lineHeight:1.45,color:'#475569'}}>Profissionais que liberaram os dados</h3>
                 <p style={{margin:'0 0 10px',fontSize:12,lineHeight:1.45,color:'#84909d'}}>Eles visualizaram seu pedido e podem entrar em contato com você.</p>
