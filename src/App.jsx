@@ -28,7 +28,7 @@ async function attachSignedPhotoItems(opportunities) {
   }))
 }
 
-function RequestPhotoGallery({ photos, requestId, compact = false }) {
+function RequestPhotoGallery({ photos, requestId }) {
   if (!photos?.length) return null
   return <div aria-label="Fotos do serviço" style={{ margin: '10px 0 13px' }}>
     <strong style={{ display: 'block', color: '#16324f', fontSize: 13, marginBottom: 7 }}>Fotos do serviço</strong>
@@ -3404,7 +3404,7 @@ function ProfessionalOpportunitiesPortal({ onEditDetails, onSignOut, onSwitchToC
                   {!!(item.selected_services || []).length && <span style={{ color: '#64748b' }}>{item.selected_services.join(', ')}</span>}
                   <small style={{ display: 'block', color: '#94a3b8' }}>Pedido #{item.request_id} · {formatDate(item.created_at)}</small>
                   <span style={{ color: '#334155', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', whiteSpace: 'pre-wrap' }}>{item.description}</span>
-                  <RequestPhotoGallery photos={item.photoItems} requestId={item.request_id} compact/>
+                  <RequestPhotoGallery photos={item.photoItems} requestId={item.request_id}/>
                   {item.photoError && <small style={{ color: '#b45309' }}>{item.photoError}</small>}
                   <span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', justifySelf: 'start', marginTop: 5, minHeight: 36, padding: '0 15px', borderRadius: 9, background: '#f97316', color: '#fff', fontSize: 13, fontWeight: 750, boxShadow: '0 3px 8px rgba(249,115,22,.22)' }}>{cardExpanded ? 'Recolher detalhes  ⌃' : 'Ver detalhes  ⌄'}</span>
                 </summary>
