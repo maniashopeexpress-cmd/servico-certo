@@ -4564,6 +4564,7 @@ function App() {
       termsVersion: '2026-12-14',
       createdAt: new Date().toISOString(),
     }
+    let requestStage = 'verificação da sessão';
     try {
       const { data: sessionData, error: sessionError } = await supabase.auth.getSession()
       if (sessionError) throw sessionError
@@ -4571,8 +4572,10 @@ function App() {
       if (activeUser?.email && activeUser.email.toLowerCase() !== draft.email.toLowerCase()) {
         throw new Error('Você já está conectado com outro e-mail. Saia da conta ou use o e-mail cadastrado nela.')
       }
+      requestStage = 'preparação dos anexos';
       await savePendingRequestPhotos(draft.submissionKey, requestPhotos)
       localStorage.setItem('servico-certo-pending-request', JSON.stringify(draft))
+      requestStage = 'gravação inicial da solicitação (create_pending_service_request)';
       const { error: intakeError } = await supabase.rpc('create_pending_service_request', {
         p_submission_key: draft.submissionKey,
         p_category_id: Number(draft.categoryId),
@@ -4593,6 +4596,7 @@ function App() {
       })
       if (intakeError) throw intakeError
       if (activeUser) {
+        requestStage = 'finalização da solicitação para uma sessão já existente';
         await persistPendingServiceRequest(activeUser, draft)
         return
       }
@@ -4614,11 +4618,13 @@ function App() {
           terms_version: draft.termsVersion,
         },
       }
+      requestStage = 'envio do link de confirmação por e-mail (Supabase Auth)';
       let { error: authError } = await supabase.auth.signInWithOtp({
         email: draft.email,
         options: { ...authOptions, shouldCreateUser: true },
       })
       if (authError && /already registered|already exists/i.test(authError.message || '')) {
+        requestStage = 'segunda tentativa de envio do link de confirmação por e-mail';
         const retry = await supabase.auth.signInWithOtp({
           email: draft.email,
           options: { shouldCreateUser: false, emailRedirectTo: authOptions.emailRedirectTo },
@@ -4629,7 +4635,14 @@ function App() {
       setRequestStep('verify')
       setRequestNotice('Enviamos um link de acesso para seu e-mail. Abra a mensagem e toque em “Confirmar e acessar meus pedidos”.')
     } catch (error) {
-      setRequestNotice('Não foi possível continuar sua solicitação: ' + error.message)
+      console.error('[Serviço Certo] Falha no fluxo de solicitação', {
+        stage: requestStage,
+        name: error?.name || 'Error',
+        message: error?.message || 'Erro sem mensagem',
+        code: error?.code || null,
+        status: error?.status || error?.statusCode || null,
+      });
+      setRequestNotice('Não foi possível continuar sua solicitação na etapa: ' + requestStage + '. ' + (error?.message || 'Tente novamente.'))
     } finally {
       setRequestBusy(false)
     }
