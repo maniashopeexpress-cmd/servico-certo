@@ -2791,6 +2791,14 @@ function ClientRequestsPortal({ onNewRequest, onEditDetails, onSwitchAccount, on
                 <label style={{display:'grid',gap:5,fontSize:13,fontWeight:600,color:'#334155'}}>Descrição do serviço
                   <textarea value={editDescription} onChange={event => setEditDescription(event.target.value)} maxLength={2000} rows={4} style={{width:'100%',padding:12,border:'1px solid #cbd5e1',borderRadius:9,fontSize:15,resize:'vertical'}}/>
                 </label>
+                {['pending_review','needs_changes'].includes(request.status) && <div style={{display:'flex',alignItems:'center',gap:10,flexWrap:'wrap',margin:'2px 0 4px'}}>
+                  <button type="button" onClick={() => document.getElementById('client-request-files-'+request.id)?.click()} disabled={request.photoUploading || (request.photoItems?.length || 0) >= 5} style={{display:'inline-flex',alignItems:'center',justifyContent:'center',gap:7,minHeight:38,padding:'8px 13px',border:'1px solid #dbe4ea',borderRadius:9,background:'#fff',color:'#334155',fontWeight:700,fontSize:13,cursor:'pointer',opacity:(request.photoItems?.length || 0) >= 5 ? .55 : 1}}>
+                    <span aria-hidden="true" style={{fontSize:18,lineHeight:1,color:'#2563eb'}}>＋</span>
+                    Adicionar fotos
+                  </button>
+                  <small style={{color:'#64748b'}}>{request.photoUploading ? 'Enviando foto(s)...' : (request.photoItems?.length || 0) + ' de 5 fotos'}</small>
+                  <input id={'client-request-files-'+request.id} type="file" accept="image/*" multiple style={{display:'none'}} onChange={event => addRequestPhotos(request,event)}/>
+                </div>}
                 <small style={{color:'#64748b'}}>Ao salvar, a solicitação volta para análise antes de ser distribuída novamente.</small>
                 <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>
                   <button type="button" className="access-primary" onClick={() => saveRequestEdits(request)} disabled={requestActionBusy}>{requestActionBusy ? 'Salvando...' : 'Salvar alterações'}</button>
@@ -2813,7 +2821,7 @@ function ClientRequestsPortal({ onNewRequest, onEditDetails, onSwitchAccount, on
                   <button type="button" onClick={() => removeRequestPhoto(photoToRemove.request,photoToRemove.photo)} disabled={request.photoRemoving === photoToRemove.photo.path} style={{padding:'8px 14px',border:0,borderRadius:9,background:'#dc2626',color:'#fff',fontWeight:700,cursor:'pointer'}}>Remover</button>
                 </div>
               </div>}
-              {['pending_review','needs_changes'].includes(request.status) && <>
+              {editingRequestId !== request.id && ['pending_review','needs_changes'].includes(request.status) && <>
                 <div style={{display:'flex',alignItems:'center',gap:12,flexWrap:'wrap',margin:'14px 0'}}>
                   <button type="button" onClick={() => document.getElementById('client-request-files-'+request.id)?.click()} disabled={request.photoUploading || (request.photoItems?.length || 0) >= 5} style={{width:116,minHeight:92,display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',gap:7,border:'1.5px dashed #94a3b8',borderRadius:12,background:'#f8fafc',color:'#334155',fontWeight:700,fontSize:13,cursor:'pointer',opacity:(request.photoItems?.length || 0) >= 5 ? .55 : 1}}>
                     <span aria-hidden="true" style={{fontSize:26,lineHeight:1,color:'#2563eb'}}>＋</span>
