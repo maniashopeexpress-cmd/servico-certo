@@ -3273,8 +3273,8 @@ function ProfessionalOpportunitiesPortal({ onEditDetails, onSignOut, onSwitchToC
         <p>Encontre serviços na sua região e acompanhe os contatos liberados.</p>
       </div>
       <div role="tablist" aria-label="Oportunidades profissionais" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 7, padding: 4, borderRadius: 12, background: '#f1f5f9', marginBottom: 12 }}>
-        <button type="button" role="tab" aria-selected={activeTab === 'available'} onClick={() => setActiveTab('available')} style={{ minHeight: 44, border: '1px solid #fecdd3', borderRadius: 9, background: '#fff1f2', color: '#be123c', fontWeight: 750, boxShadow: '0 1px 5px rgba(190,24,93,.10)' }}>Bloqueadas ({items.filter(item => !item.is_unlocked).length})</button>
-        <button type="button" role="tab" aria-selected={activeTab === 'unlocked'} onClick={() => setActiveTab('unlocked')} style={{ minHeight: 44, border: '1px solid #bbf7d0', borderRadius: 9, background: '#ecfdf5', color: '#15803d', fontWeight: 750, boxShadow: '0 1px 5px rgba(21,128,61,.10)' }}>Desbloqueadas ({visibleUnlockedItems.length})</button>
+        <button type="button" role="tab" className="opportunity-tab-blocked" aria-selected={activeTab === 'available'} onClick={() => setActiveTab('available')} style={{ minHeight: 44, borderRadius: 9, fontWeight: 750 }}>Bloqueadas ({items.filter(item => !item.is_unlocked).length})</button>
+        <button type="button" role="tab" className="opportunity-tab-unlocked" aria-selected={activeTab === 'unlocked'} onClick={() => setActiveTab('unlocked')} style={{ minHeight: 44, borderRadius: 9, fontWeight: 750 }}>Desbloqueadas ({visibleUnlockedItems.length})</button>
       </div>
       {activeTab === 'available' && <>
       <div style={{ border: '1px solid #e2e8f0', borderRadius: 14, padding: 16, marginBottom: 18, background: '#fff', display: 'grid', gap: 10 }}>
