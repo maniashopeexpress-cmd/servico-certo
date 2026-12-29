@@ -1978,7 +1978,15 @@ function ServiceOptionsPicker({ category, value = [], onChange, idPrefix = 'serv
     const toggleMachine = item => onChange(value.some(v => v === 'Equipamento: ' + item || v.startsWith('Equipamento: ' + item + ':'))
       ? value.filter(v => v !== 'Equipamento: ' + item && !v.startsWith('Equipamento: ' + item + ':'))
       : [...value, 'Equipamento: ' + item]);
+    const hasAirConditioner = value.includes('Aparelho: Sim') ? 'Sim' : value.includes('Aparelho: Não') ? 'Não' : '';
+    const setAirConditioner = answer => onChange([...value.filter(item => item !== 'Aparelho: Sim' && item !== 'Aparelho: Não'), 'Aparelho: ' + answer]);
     return <div className="service-options-picker air-conditioning-picker">
+      <fieldset className="service-option-group">
+        <legend>Você já tem o aparelho de ar-condicionado?</legend>
+        <div className="service-option-grid">
+          {['Sim', 'Não'].map(answer => <label className="service-option-check" key={answer}><input type="radio" name={idPrefix+'-has-air-conditioner'} checked={hasAirConditioner === answer} onChange={() => setAirConditioner(answer)}/><span>{answer}</span></label>)}
+        </div>
+      </fieldset>
       <fieldset className="service-option-group">
         <legend>O que você precisa?</legend>
         <div className="service-option-grid">{services.map((item,index) => <label className="service-option-check" key={item}><input id={idPrefix+'-task-'+index} type="checkbox" checked={value.includes('Serviço: ' + item)} onChange={() => toggleService(item)}/><span>{item}</span></label>)}</div>
@@ -4461,6 +4469,10 @@ function App() {
       setRequestNotice('Escolha a categoria do serviço.')
       return
     }
+    if (requestCategory === 'Ar-condicionado' && !requestSelectedServices.some(item => item === 'Aparelho: Sim' || item === 'Aparelho: Não')) {
+      setRequestNotice('Informe se você já tem o aparelho de ar-condicionado.')
+      return
+    }
     const serviceOptionIds = getRequestServiceOptionIds(requestCategory, requestSelectedServices)
     if (!serviceOptionIds.length) {
       setRequestNotice(requestCategory === 'Ar-condicionado' ? 'Selecione ao menos um serviço (instalação, remoção, manutenção ou higienização). Para instalação, remoção e manutenção, selecione também o tipo de equipamento.' : 'Selecione ao menos um serviço específico da categoria.')
@@ -5060,7 +5072,7 @@ function App() {
                   <div className="request-category-field">
                     <div className="request-field-title">Categoria selecionada</div>
                     {requestCategory ? <button type="button" className="request-selected-category" aria-expanded={requestCategoryExpanded} onClick={() => setRequestCategoryExpanded(value => !value)}>
-                      <span><small><span className="request-selected-line">Você selecionou <b className="request-selected-value">{requestCategory}</b></span>{requestCategory === 'Ar-condicionado' ? <>{requestSelectedServices.filter(item => item.startsWith('Equipamento: ')).map((item, index) => <span key={'equip-' + index} className="request-selected-line">Tipo de equipamento: <b className="request-selected-value">{item.replace(/^Equipamento: /, '')}</b></span>)}{requestSelectedServices.filter(item => item.startsWith('Serviço: ')).map((item, index) => <span key={'service-' + index} className="request-selected-line">Serviço: <b className="request-selected-value">{item.replace(/^Serviço: /, '')}</b></span>)}</> : requestSelectedServices.length ? requestSelectedServices.map((item, index) => <span key={index} className="request-selected-line"><b className="request-selected-value">{item.replace(/^Serviço: /, '')}</b></span>) : 'Nenhum serviço selecionado'}</small></span>
+                      <span><small><span className="request-selected-line">Você selecionou <b className="request-selected-value">{requestCategory}</b></span>{requestCategory === 'Ar-condicionado' ? <>{requestSelectedServices.filter(item => item.startsWith('Aparelho: ')).map((item, index) => <span key={'aparelho-' + index} className="request-selected-line">Já tem o aparelho: <b className="request-selected-value">{item.replace(/^Aparelho: /, '')}</b></span>)}{requestSelectedServices.filter(item => item.startsWith('Equipamento: ')).map((item, index) => <span key={'equip-' + index} className="request-selected-line">Tipo de equipamento: <b className="request-selected-value">{item.replace(/^Equipamento: /, '')}</b></span>)}{requestSelectedServices.filter(item => item.startsWith('Serviço: ')).map((item, index) => <span key={'service-' + index} className="request-selected-line">Serviço: <b className="request-selected-value">{item.replace(/^Serviço: /, '')}</b></span>)}</> : requestSelectedServices.length ? requestSelectedServices.map((item, index) => <span key={index} className="request-selected-line"><b className="request-selected-value">{item.replace(/^Serviço: /, '')}</b></span>) : 'Nenhum serviço selecionado'}</small></span>
                       <span>{requestCategoryExpanded ? 'Fechar' : 'Alterar'} <Icon name="arrow" size={16}/></span>
                     </button> : <button type="button" className="request-selected-category" onClick={() => setRequestCategoryExpanded(true)}><b>Escolher categoria</b><span>Selecionar <Icon name="arrow" size={16}/></span></button>}
                     {requestCategoryExpanded && <div className="request-category-change" role="list">
