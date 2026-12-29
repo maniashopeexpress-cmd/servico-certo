@@ -5145,9 +5145,7 @@ function App() {
                   {requestCepLoading && <small role="status">Consultando CEP...</small>}
                   {requestCepError && <small className="request-cep-error" role="alert">{requestCepError}</small>}
                   {requestCepResult && requestCepResult.allowed && <>
-                    <div className="request-cep-result is-allowed" role="status"><strong>Endereço localizado</strong><span>{requestCepResult.neighborhood || 'Bairro não informado pela busca'} — {requestCepResult.city}/{requestCepResult.state}</span></div>
-                    <label htmlFor="request-address-street">Rua / avenida</label>
-                    <input id="request-address-street" type="text" value={requestStreet || 'Logradouro não informado pelo CEP'} readOnly aria-readonly="true" style={{background:'#f1f5f9',color:'#64748b',opacity:1,cursor:'not-allowed'}}/>
+                    <div className="request-cep-result is-allowed" role="status"><strong>Endereço localizado</strong><span>{requestStreet || 'Logradouro não informado pelo CEP'} — {requestCepResult.neighborhood || 'Bairro não informado pela busca'} — {requestCepResult.city}/{requestCepResult.state}</span></div>
                     <label htmlFor="request-address-number">Número</label>
                     <input id="request-address-number" type="text" value={requestAddressNumber} onChange={e => setRequestAddressNumber(e.target.value)} placeholder="Número do imóvel" autoComplete="address-line2" required/>
                     <label htmlFor="request-address-complement">Complemento (opcional)</label>
