@@ -3626,6 +3626,7 @@ function App() {
   const [authSessionReady, setAuthSessionReady] = useState(false)
   const [currentUserDisplayName, setCurrentUserDisplayName] = useState('')
   const [currentUserAccountLabel, setCurrentUserAccountLabel] = useState('')
+  const [homeAccountMenuOpen, setHomeAccountMenuOpen] = useState(false)
   const initialAuthenticatedRouteHandled = useRef(false)
   const [professionalAreaNotice, setProfessionalAreaNotice] = useState('')
   const [showClientAreaPrompt, setShowClientAreaPrompt] = useState(false)
@@ -5305,12 +5306,19 @@ function App() {
         </nav>
         <div className="header-actions" style={{display:'flex',flexWrap:'wrap',alignItems:'center',justifyContent:'flex-end'}}>
           {isAdmin && <button className="nav-link" onClick={() => { setCurrentPage('admin'); loadAdminRequests(); window.scrollTo(0,0) }}>Administração</button>}
-          {authSessionReady && isAuthenticated && currentUserDisplayName && <div className="auth-identity" style={{display:'flex',flexDirection:'column',alignItems:'flex-start',gap:3,fontSize:13,color:'#526171',flex:'1 0 100%',width:'100%',marginTop:14,paddingTop:10,borderTop:'1px solid #e8edf0',lineHeight:1.5}}>
+          {currentPage === 'home' ? <>
+            {authSessionReady && isAuthenticated && <div style={{position:'relative'}}>
+              <button type="button" className="clean-client-login" aria-expanded={homeAccountMenuOpen} onClick={() => setHomeAccountMenuOpen(open => !open)}>Olá, {(currentUserDisplayName || ' ').trim().split(/\s+/)[0]}</button>
+              {homeAccountMenuOpen && <div role="menu" style={{position:'absolute',right:0,top:'calc(100% + 8px)',zIndex:30,minWidth:150,padding:6,display:'grid',gap:4,background:'#fff',border:'1px solid #e2e8f0',borderRadius:12,boxShadow:'0 8px 24px rgba(15,23,42,.14)'}}>
+                <button type="button" role="menuitem" onClick={() => {setHomeAccountMenuOpen(false);if (isAdmin) {setCurrentPage('admin');loadAdminRequests()} else if (currentUserAccountLabel === 'profissional') {startProfessionalArea()} else {setCurrentPage('client-portal');setAuthMode(null)}window.scrollTo(0,0)}} style={{padding:'10px 12px',border:0,borderRadius:8,background:'transparent',color:'#16324f',textAlign:'left',font:'inherit'}}>Minha conta</button>
+                <button type="button" role="menuitem" onClick={async () => {setHomeAccountMenuOpen(false);await supabase.auth.signOut();setCurrentUserDisplayName('');setCurrentUserAccountLabel('');setEmail('');setIsAuthenticated(false);setIsAdmin(false);setCurrentPage('home');window.scrollTo(0,0)}} style={{padding:'10px 12px',border:0,borderRadius:8,background:'transparent',color:'#b91c1c',textAlign:'left',font:'inherit'}}>Sair</button>
+              </div>}
+            </div>}
+            {authSessionReady && !isAuthenticated && <button className="clean-client-login" onClick={() => openAuth('login','client',null)}>Entrar</button>}
+          </> : authSessionReady && isAuthenticated && currentUserDisplayName && <div className="auth-identity" style={{display:'flex',flexDirection:'column',alignItems:'flex-start',gap:3,fontSize:13,color:'#526171',flex:'1 0 100%',width:'100%',marginTop:14,paddingTop:10,borderTop:'1px solid #e8edf0',lineHeight:1.5}}>
             <div>Você está logado como <strong style={{color:'#17212b'}}>{(currentUserDisplayName || '').trim().split(/\s+/)[0]}</strong>.</div>
             <div>Não é você? <button type="button" onClick={async () => { await supabase.auth.signOut(); setCurrentUserDisplayName(''); setCurrentUserAccountLabel(''); setEmail(''); setIsAuthenticated(false); setIsAdmin(false); setCurrentPage('home'); window.scrollTo(0,0) }} style={{padding:0,border:0,background:'transparent',color:'#64748b',fontSize:12,textDecoration:'underline',cursor:'pointer'}}>Sair</button></div>
           </div>}
-          {authSessionReady && !isAuthenticated && <button className="clean-client-login" onClick={() => openAuth('login','client',null)}>Entrar</button>}
-          {authSessionReady && isAuthenticated && currentPage === 'home' && <button className="clean-client-login" onClick={() => { if (isAdmin) { setCurrentPage('admin'); loadAdminRequests() } else if (currentUserAccountLabel === 'profissional') { startProfessionalArea() } else { setCurrentPage('client-portal'); setAuthMode(null) } window.scrollTo(0,0) }}>Minha conta</button>}
         </div>
       </header>}
 
@@ -5374,7 +5382,6 @@ function App() {
         </section> : currentPage === 'home' ? <>
         <section className="clean-hero clean-hero-simple" id="inicio">
           <div className="clean-hero-copy">
-            <span className="clean-eyebrow">SERVIÇO CERTO</span>
             <div className="hero-headline-equal"><h1 style={{fontFamily:"'Palatino Linotype', 'Book Antiqua', Georgia, serif",fontSize:"clamp(3rem, 7vw, 5.2rem)",fontWeight:700,fontStyle:"italic",lineHeight:0.98,letterSpacing:"-0.055em",color:"#16324f",textShadow:"0 2px 0 rgba(255,255,255,.35)",margin:0}}>Unindo quem precisa</h1><h1 style={{fontFamily:"'Palatino Linotype', 'Book Antiqua', Georgia, serif",fontSize:"clamp(3rem, 7vw, 5.2rem)",fontWeight:700,fontStyle:"italic",lineHeight:0.98,letterSpacing:"-0.055em",color:"#0f766e",textShadow:"0 2px 0 rgba(255,255,255,.35)",margin:0}}>a quem sabe fazer.</h1></div>
             <p>Encontre profissionais qualificados para resolver seu problema com rapidez, segurança e preço justo.</p>
           </div>
