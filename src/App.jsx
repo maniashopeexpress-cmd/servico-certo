@@ -3048,6 +3048,9 @@ function ProfessionalOpportunitiesPortal({ onEditDetails, onSignOut, onSwitchToC
   const [geoNotice, setGeoNotice] = useState('')
   const [activeTab, setActiveTab] = useState('available')
   const [unlockedCategory, setUnlockedCategory] = useState('Todas as categorias')
+  const [availableCategory, setAvailableCategory] = useState('Todas as categorias')
+  const [availableDistance, setAvailableDistance] = useState('any')
+  const [availableSort, setAvailableSort] = useState('recent')
   const [unlockedDistance, setUnlockedDistance] = useState('any')
   const [unlockedSort, setUnlockedSort] = useState('recent')
   const [expandedDescriptions, setExpandedDescriptions] = useState({})
@@ -3297,8 +3300,18 @@ function ProfessionalOpportunitiesPortal({ onEditDetails, onSignOut, onSwitchToC
       {error && <div role="alert" style={{ padding: 14, borderRadius: 12, background: '#fff1f2', color: '#9f1239', marginBottom: 16 }}>{error}</div>}
 
       {success && <div role="status" style={{ padding: 14, borderRadius: 12, background: '#ecfdf5', color: '#166534', marginBottom: 16 }}>{success}</div>}
-      {loading ? <p>Carregando oportunidades...</p> : availableItems.length === 0 ? <div style={{ padding: 28, border: '1px solid #e2e8f0', borderRadius: 16, textAlign: 'center', background: '#fff' }}><h2 style={{ marginTop: 0, color: '#16324f' }}>Nenhuma oportunidade disponível agora</h2><p style={{ color: '#64748b', marginBottom: 0 }}>Quando um pedido compatível com sua profissão e região for publicado, ele aparecerá aqui.</p></div> : <div className="professional-opportunity-list">
-        {availableItems.map(item => <article key={item.request_id} className="professional-opportunity-card" style={{ background: '#fff', border: '1px solid #cbd5e1', borderRadius: 16, padding: '16px', boxShadow: '0 6px 18px rgba(15,23,42,.06)', fontFamily: 'inherit', fontSize: 14, lineHeight: 1.5, color: '#475569' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1.35fr) minmax(0,1fr) minmax(0,1fr)', gap: 6, marginBottom: 11 }}>
+        <select aria-label="Filtrar categoria das oportunidades bloqueadas" value={availableCategory} onChange={e => setAvailableCategory(e.target.value)} style={{ minWidth: 0, width: '100%', padding: '9px 5px', border: '1px solid #cbd5e1', borderRadius: 9, background: '#fff', color: '#334155', fontSize: 11 }}><option>Todas as categorias</option>{[...new Set(availableItems.map(item => item.category_name).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pt-BR')).map(category => <option key={category}>{category}</option>)}</select>
+        <select aria-label="Filtrar distância das oportunidades bloqueadas" value={availableDistance} onChange={e => setAvailableDistance(e.target.value)} style={{ minWidth: 0, width: '100%', padding: '9px 4px', border: '1px solid #cbd5e1', borderRadius: 9, background: '#fff', color: '#334155', fontSize: 11 }}><option value="any">Qualquer distância</option><option value="5">Até 5 km</option><option value="10">Até 10 km</option><option value="15">Até 15 km</option><option value="25">Até 25 km</option></select>
+        <select aria-label="Ordenar oportunidades bloqueadas" value={availableSort} onChange={e => setAvailableSort(e.target.value)} style={{ minWidth: 0, width: '100%', padding: '9px 4px', border: '1px solid #cbd5e1', borderRadius: 9, background: '#fff', color: '#334155', fontSize: 11 }}><option value="recent">Mais recentes</option><option value="oldest">Mais antigos</option></select>
+      </div>
+      {loading ? <p>Carregando oportunidades...</p> : (() => {
+        const filteredAvailableItems = availableItems
+          .filter(item => availableCategory === 'Todas as categorias' || item.category_name === availableCategory)
+          .filter(item => availableDistance === 'any' || (item.distance_km != null && Number(item.distance_km) <= Number(availableDistance)))
+          .sort((a,b) => availableSort === 'recent' ? new Date(b.created_at || 0) - new Date(a.created_at || 0) : new Date(a.created_at || 0) - new Date(b.created_at || 0))
+        return filteredAvailableItems.length === 0 ? <div style={{ padding: 28, border: '1px solid #e2e8f0', borderRadius: 16, textAlign: 'center', background: '#fff' }}><h2 style={{ marginTop: 0, color: '#16324f' }}>Nenhuma oportunidade disponível agora</h2><p style={{ color: '#64748b', marginBottom: 0 }}>Quando um pedido compatível com sua profissão e região for publicado, ele aparecerá aqui.</p></div> : <div className="professional-opportunity-list">
+        {filteredAvailableItems.map(item => <article key={item.request_id} className="professional-opportunity-card" style={{ background: '#fff', border: '1px solid #cbd5e1', borderRadius: 16, padding: '16px', boxShadow: '0 6px 18px rgba(15,23,42,.06)', fontFamily: 'inherit', fontSize: 14, lineHeight: 1.5, color: '#475569' }}>
           <div style={{ display: 'grid', gap: 5, marginBottom: 12 }}>
             <span style={{ color: '#64748b', fontSize: 14, fontWeight: 600 }}>Pedido #{item.request_id} · {formatDate(item.created_at)}</span>
             <span style={{ color: item.distance_km == null ? '#64748b' : '#176b48', fontSize: item.distance_km == null ? 13 : 17, lineHeight: 1.3, fontWeight: 700 }}>{item.distance_km == null ? 'Distância indisponível' : `${Number(item.distance_km).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} km de você`}</span>
@@ -3325,7 +3338,8 @@ function ProfessionalOpportunitiesPortal({ onEditDetails, onSignOut, onSwitchToC
           </div>
           {!item.is_unlocked && <button type="button" className="access-primary" style={{ marginTop: 4 }} disabled={busyId !== null} onClick={() => unlock(item)}>{busyId === item.request_id ? 'Desbloqueando...' : 'Desbloquear oportunidade — grátis no teste'}</button>}
         </article>)}
-      </div>}
+      </div>
+      })()}
 
       </>}
       {activeTab === 'unlocked' && <>
