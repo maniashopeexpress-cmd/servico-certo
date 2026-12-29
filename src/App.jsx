@@ -2911,7 +2911,6 @@ function ClientRequestsPortal({ onNewRequest, onEditDetails, onSwitchAccount, on
                   })}
                 </div>
               </section>}
-              {request.status==='pending_review' && <p style={{margin:'14px 0 0',fontSize:13,color:'#64748b'}}>Sua solicitação está sendo analisada pela equipe do Serviço Certo. Ela só será exibida aos profissionais depois da aprovação.</p>}
               {['pending_review','needs_changes','open','client_inactive'].includes(request.status) && editingRequestId !== request.id && <div style={{display:'flex',justifyContent:'flex-end',alignItems:'center',gap:10,marginTop:18,paddingTop:14,borderTop:'1px solid #e2e8f0'}}>
                 <span style={{fontSize:13,fontWeight:650,color:request.status==='client_inactive'?'#64748b':'#b91c1c'}}>{request.status==='client_inactive'?'Ativar solicitação':'Desativar solicitação'}</span>
                 <button type="button" role="switch" aria-checked={request.status!=='client_inactive'} aria-label={request.status==='client_inactive'?'Ativar solicitação':'Desativar solicitação'} title={request.status==='client_inactive'?'Ativar solicitação':'Desativar solicitação'} onClick={() => toggleRequestActive(request)} disabled={requestActionBusy} style={{position:'relative',width:52,height:30,padding:0,border:0,borderRadius:99,background:request.status==='client_inactive'?'#9ca3af':'#16a34a',cursor:requestActionBusy?'wait':'pointer',transition:'background .2s',opacity:requestActionBusy?.65:1,flexShrink:0}}>
@@ -3007,7 +3006,6 @@ function ClientRequestsPortal({ onNewRequest, onEditDetails, onSwitchAccount, on
                   })}
                 </div>
               </section>}
-              {request.status==='pending_review' && <p style={{margin:'14px 0 0',fontSize:13,color:'#64748b'}}>Sua solicitação está sendo analisada pela equipe do Serviço Certo. Ela só será exibida aos profissionais depois da aprovação.</p>}
               {['pending_review','needs_changes','open','client_inactive'].includes(request.status) && editingRequestId !== request.id && <div style={{display:'flex',justifyContent:'flex-end',alignItems:'center',gap:10,marginTop:18,paddingTop:14,borderTop:'1px solid #e2e8f0'}}>
                 <span style={{fontSize:13,fontWeight:650,color:request.status==='client_inactive'?'#64748b':'#b91c1c'}}>{request.status==='client_inactive'?'Ativar solicitação':'Desativar solicitação'}</span>
                 <button type="button" role="switch" aria-checked={request.status!=='client_inactive'} aria-label={request.status==='client_inactive'?'Ativar solicitação':'Desativar solicitação'} title={request.status==='client_inactive'?'Ativar solicitação':'Desativar solicitação'} onClick={() => toggleRequestActive(request)} disabled={requestActionBusy} style={{position:'relative',width:52,height:30,padding:0,border:0,borderRadius:99,background:request.status==='client_inactive'?'#9ca3af':'#16a34a',cursor:requestActionBusy?'wait':'pointer',transition:'background .2s',opacity:requestActionBusy?.65:1,flexShrink:0}}>
