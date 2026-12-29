@@ -3167,10 +3167,13 @@ function ProfessionalOpportunitiesPortal({ onEditDetails, onSignOut, onSwitchToC
       const opportunities = await Promise.all((data || []).map(async item => {
         const { data: photoPaths, error: photoPathsError } = await supabase.rpc('professional_list_visible_request_photo_paths', { p_request_id: item.request_id })
         if (photoPathsError) throw photoPathsError
-        if (!item.is_unlocked) return { ...item, photo_paths: photoPaths || [], client_first_name: null }
+        const originalPhotoPaths = Array.isArray(item.photo_paths) ? item.photo_paths : []
+        const addedPhotoPaths = (photoPaths || []).filter(path => !originalPhotoPaths.includes(path))
+        const photoUpdate = { photo_paths: photoPaths || [], has_new_photos: addedPhotoPaths.length > 0, new_photo_count: addedPhotoPaths.length }
+        if (!item.is_unlocked) return { ...item, ...photoUpdate, client_first_name: null }
         const { data: firstName, error: nameError } = await supabase.rpc('professional_get_client_first_name', { p_request_id: item.request_id })
         if (nameError) throw nameError
-        return { ...item, photo_paths: photoPaths || [], client_first_name: firstName || 'Cliente' }
+        return { ...item, ...photoUpdate, client_first_name: firstName || 'Cliente' }
       }))
       const opportunitiesWithPhotos = await attachSignedPhotoItems(opportunities)
       const { data: followupRows, error: followupError } = await supabase.from('professional_request_followups')
@@ -3199,10 +3202,13 @@ function ProfessionalOpportunitiesPortal({ onEditDetails, onSignOut, onSwitchToC
           const refreshedItems = await Promise.all((refreshed || []).map(async item => {
             const { data: photoPaths, error: photoPathsError } = await supabase.rpc('professional_list_visible_request_photo_paths', { p_request_id: item.request_id })
             if (photoPathsError) throw photoPathsError
-            if (!item.is_unlocked) return { ...item, photo_paths: photoPaths || [], client_first_name: null }
+            const originalPhotoPaths = Array.isArray(item.photo_paths) ? item.photo_paths : []
+            const addedPhotoPaths = (photoPaths || []).filter(path => !originalPhotoPaths.includes(path))
+            const photoUpdate = { photo_paths: photoPaths || [], has_new_photos: addedPhotoPaths.length > 0, new_photo_count: addedPhotoPaths.length }
+            if (!item.is_unlocked) return { ...item, ...photoUpdate, client_first_name: null }
             const { data: firstName, error: nameError } = await supabase.rpc('professional_get_client_first_name', { p_request_id: item.request_id })
             if (nameError) throw nameError
-            return { ...item, photo_paths: photoPaths || [], client_first_name: firstName || 'Cliente' }
+            return { ...item, ...photoUpdate, client_first_name: firstName || 'Cliente' }
           }))
           const refreshedItemsWithPhotos = await attachSignedPhotoItems(refreshedItems)
           setItems(refreshedItemsWithPhotos)
@@ -3377,6 +3383,7 @@ function ProfessionalOpportunitiesPortal({ onEditDetails, onSignOut, onSwitchToC
             <strong style={{ display: 'block', color: '#16324f', marginBottom: 3 }}>Descrição</strong>
             <p style={{ margin: 0, color: '#334155', whiteSpace: 'pre-wrap', lineHeight: 1.5 }}>{item.description}</p>
           </div>
+          {item.has_new_photos && <div style={{display:'inline-flex',alignItems:'center',gap:6,margin:'4px 0 8px',padding:'5px 9px',borderRadius:8,background:'#eff6ff',color:'#1d4ed8',fontSize:12,fontWeight:700}}>＋ Cliente adicionou {item.new_photo_count === 1 ? 'nova foto' : 'novas fotos'}</div>}
           <RequestPhotoGallery photos={item.photoItems} requestId={item.request_id}/>
           {item.photoError && <p style={{ margin: '6px 0 12px', color: '#b45309', fontSize: 12 }}>{item.photoError}</p>}
           <div style={{ marginBottom: 12, color: '#475569', fontSize: 14, lineHeight: 1.5 }}>
@@ -3423,6 +3430,7 @@ function ProfessionalOpportunitiesPortal({ onEditDetails, onSignOut, onSwitchToC
                   {!!(item.selected_services || []).length && <span style={{ color: '#64748b' }}>{item.selected_services.join(', ')}</span>}
                   <small style={{ display: 'block', color: '#94a3b8' }}>Pedido #{item.request_id} · {formatDate(item.created_at)}</small>
                   <span style={{ color: '#334155', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', whiteSpace: 'pre-wrap' }}>{item.description}</span>
+                  {item.has_new_photos && <div style={{display:'inline-flex',alignItems:'center',gap:5,margin:'3px 0 5px',padding:'4px 8px',borderRadius:7,background:'#eff6ff',color:'#1d4ed8',fontSize:11,fontWeight:700}}>＋ Cliente adicionou fotos</div>}
                   <RequestPhotoGallery photos={item.photoItems} requestId={item.request_id}/>
                   {item.photoError && <small style={{ color: '#b45309' }}>{item.photoError}</small>}
                   <span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', justifySelf: 'start', marginTop: 5, minHeight: 36, padding: '0 15px', borderRadius: 9, background: '#f97316', color: '#fff', fontSize: 13, fontWeight: 750, boxShadow: '0 3px 8px rgba(249,115,22,.22)' }}>{cardExpanded ? 'Recolher detalhes  ⌃' : 'Ver detalhes  ⌄'}</span>
