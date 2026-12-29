@@ -2862,9 +2862,7 @@ function ClientRequestsPortal({ onNewRequest, onEditDetails, onSwitchAccount, on
                   <button type="button" className="access-primary" onClick={() => saveRequestEdits(request)} disabled={requestActionBusy}>{requestActionBusy ? 'Salvando...' : 'Salvar alterações'}</button>
                   <button type="button" className="auth-cancel" onClick={() => setEditingRequestId(null)} disabled={requestActionBusy}>Cancelar</button>
                 </div>
-              </div> : <>
-                {request.description && !/^\s*\(?\s*#{1,6}\s*.+?\s*[—-]\s*.+?\s*\)?\s*$/u.test(request.description.trim()) && <p style={{color:'#475569',margin:'8px 0 14px'}}>{request.description}</p>}
-              </>}
+              </div> : null}
               {request.status === 'client_inactive' && <p style={{margin:'12px 0',fontSize:13,color:'#64748b'}}>Solicitação desativada. Ela não aparece para novos profissionais. Ao ativar, será enviada novamente para análise antes de voltar à distribuição.</p>}
               {editingRequestId !== request.id && request.photoItems?.length > 0 && <div style={{display:'flex',gap:12,flexWrap:'wrap',margin:'12px 0'}}>
                 {request.photoItems.map((photo,index) => <div key={photo.path} style={{position:'relative',width:104,height:104}}>
