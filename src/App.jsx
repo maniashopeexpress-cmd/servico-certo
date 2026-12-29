@@ -4690,6 +4690,14 @@ function App() {
 
   function chooseCategory(service) {
     if (!service.active) return
+    if (service.name === 'Ar-condicionado') {
+      const applianceAnswers = requestSelectedServices.filter(item => item === 'Aparelho: Sim' || item === 'Aparelho: Não')
+      if (applianceAnswers.length !== 1) {
+        setRequestNotice('Para continuar, responda primeiro: Você já tem o aparelho de ar-condicionado? Selecione Sim ou Não.')
+        return
+      }
+    }
+    setRequestNotice('')
     setExpandedCategory('')
     openServiceRequest(service.name, true, true)
     window.scrollTo({ top: 0, behavior: 'smooth' })
@@ -5179,6 +5187,7 @@ function App() {
                   <h3>{service.name}</h3>
                   <p>{service.description}</p>
                   <div className="category-service-catalog"><h4>O que você precisa?</h4><p>Selecione os serviços específicos para encontrarmos profissionais que atendam exatamente ao que você procura.</p><ServiceOptionsPicker category={service.name} value={requestSelectedServices} onChange={setRequestSelectedServices} idPrefix="client-service" showUnknownEquipment/></div>
+                  {requestNotice && expandedCategory === service.name && <div className="request-notice" role="alert">{requestNotice}</div>}
                   <button type="button" onClick={()=>chooseCategory(service)}>Continuar com estes serviços <Icon name="arrow" size={15}/></button>
                 </article>
               ))}
