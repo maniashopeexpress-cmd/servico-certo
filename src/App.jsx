@@ -2872,22 +2872,6 @@ function ClientRequestsPortal({ onNewRequest, onEditDetails, onSwitchAccount, on
                   {['pending_review','needs_changes'].includes(request.status) && <button type="button" onClick={() => setPhotoToRemove({ request, photo })} disabled={request.photoRemoving === photo.path || request.photoUploading} aria-label={'Remover foto '+(index+1)} title="Remover foto" style={{position:'absolute',top:-8,right:-8,width:28,height:28,borderRadius:'50%',border:'2px solid #fff',background:'#dc2626',color:'#fff',fontSize:20,fontWeight:700,lineHeight:1,cursor:'pointer',opacity:request.photoRemoving === photo.path ? .55 : 1}}>{request.photoRemoving === photo.path ? '…' : '×'}</button>}
                 </div>)}
               </div>}
-              {request.photoUploadPreview?.length > 0 && <div aria-live="polite" style={{margin:'12px 0',padding:12,border:'1px solid #bfdbfe',borderRadius:12,background:'#eff6ff'}}>
-                <style>{'@keyframes scPhotoUploadSlide{0%{transform:translateX(-110%)}100%{transform:translateX(260%)}}@keyframes scPhotoUploadSpin{to{transform:rotate(360deg)}}'}</style>
-                <div style={{display:'flex',alignItems:'center',gap:8,marginBottom:10,color:'#1e40af',fontSize:13,fontWeight:700}}>
-                  <span style={{width:16,height:16,border:'2px solid #93c5fd',borderTopColor:'#1d4ed8',borderRadius:'50%',animation:'scPhotoUploadSpin .8s linear infinite'}} />
-                  Enviando {request.photoUploadPreview.length === 1 ? 'foto' : request.photoUploadPreview.length + ' fotos'}…
-                </div>
-                <div style={{display:'flex',gap:10,flexWrap:'wrap'}}>
-                  {request.photoUploadPreview.map((preview,index) => <div key={preview.url} style={{position:'relative',width:104,height:104,overflow:'hidden',borderRadius:10,border:'1px solid #93c5fd',background:'#dbeafe'}}>
-                    <img src={preview.url} alt={'Prévia da foto '+(index+1)+' em envio'} style={{width:'100%',height:'100%',objectFit:'cover',opacity:.78}}/>
-                    <div style={{position:'absolute',left:0,right:0,bottom:0,height:6,overflow:'hidden',background:'rgba(255,255,255,.8)'}}>
-                      <div style={{width:'42%',height:'100%',background:'#2563eb',animation:'scPhotoUploadSlide 1.15s ease-in-out infinite'}}/>
-                    </div>
-                  </div>)}
-                </div>
-                <small style={{display:'block',marginTop:8,color:'#1e40af'}}>Aguarde. Não feche esta solicitação.</small>
-              </div>}
               {photoToRemove?.request.id === request.id && <div role="dialog" aria-label="Confirmar remoção da foto" style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:12,flexWrap:'wrap',padding:'12px 14px',margin:'10px 0',border:'1px solid #e2e8f0',borderRadius:12,background:'#f8fafc'}}>
                 <span style={{fontSize:14,color:'#334155',fontWeight:600}}>Deseja remover esta foto?</span>
                 <div style={{display:'flex',gap:8}}>
