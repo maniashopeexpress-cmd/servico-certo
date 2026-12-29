@@ -3856,6 +3856,7 @@ function App() {
   const [showClientAreaPrompt, setShowClientAreaPrompt] = useState(false)
   const [clientDetailsReturnPage, setClientDetailsReturnPage] = useState('client-portal')
   const [adminExpandedRequestIds, setAdminExpandedRequestIds] = useState([])
+  const [adminExpandedPhotoIds, setAdminExpandedPhotoIds] = useState([])
   const [adminRequests, setAdminRequests] = useState([])
   const [adminPhotoSubmissions, setAdminPhotoSubmissions] = useState([])
   const [selectedAdminRequestIds, setSelectedAdminRequestIds] = useState([])
@@ -5590,13 +5591,18 @@ function App() {
             <span style={{color:'#64748b'}}>{adminRequests.length} pedido(s) no total</span>
           </div>
           {adminRequestView==='photos' ? <div style={{display:'grid',gap:14}}>
-            {adminPhotoSubmissions.length===0 ? <div style={{padding:24,border:'1px solid #e2e8f0',borderRadius:16}}>Nenhuma foto aguardando moderação.</div> : adminPhotoSubmissions.map(photo=><article key={photo.id} style={{padding:18,border:'1px solid #e2e8f0',borderRadius:16,background:'#fff',display:'grid',gap:10}}>
-              <div><strong>Pedido #{photo.request_id} · {photo.category_name || photo.request_title}</strong><div style={{fontSize:13,color:'#64748b'}}>Cliente: {photo.client_name || 'Não informado'} · Enviada em {new Date(photo.created_at).toLocaleString('pt-BR')}</div></div>
-              {photo.photo_url && <a href={photo.photo_url} target="_blank" rel="noreferrer"><img src={photo.photo_url} alt={'Foto adicional do pedido '+photo.request_id} style={{width:'100%',maxWidth:320,maxHeight:280,objectFit:'contain',borderRadius:12,border:'1px solid #e2e8f0',background:'#f8fafc'}}/></a>}
-              <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>
-                <button className="access-primary" disabled={adminLoading} onClick={async()=>{setAdminLoading(true);const {error}=await supabase.rpc('admin_moderate_request_photo',{p_photo_id:photo.id,p_action:'approve',p_reason:null});if(error)setAdminError('Não foi possível aprovar a foto: '+error.message);await loadAdminRequests();setAdminLoading(false)}}>Aprovar foto</button>
-                <button className="nav-link" disabled={adminLoading} onClick={async()=>{const reason=window.prompt('Motivo da recusa (opcional):');if(reason===null)return;setAdminLoading(true);const {error}=await supabase.rpc('admin_moderate_request_photo',{p_photo_id:photo.id,p_action:'reject',p_reason:reason||null});if(error)setAdminError('Não foi possível recusar a foto: '+error.message);await loadAdminRequests();setAdminLoading(false)}}>Recusar foto</button>
+            {adminPhotoSubmissions.length===0 ? <div style={{padding:24,border:'1px solid #e2e8f0',borderRadius:16}}>Nenhuma foto aguardando moderação.</div> : adminPhotoSubmissions.map(photo=><article key={photo.id} style={{padding:16,border:'1px solid #e2e8f0',borderRadius:16,background:'#fff',display:'grid',gap:10}}>
+              <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:12,flexWrap:'wrap'}}>
+                <div><strong>Pedido #{photo.request_id} · {photo.category_name || photo.request_title}</strong><div style={{fontSize:13,color:'#64748b'}}>Cliente: {photo.client_name || 'Não informado'} · Enviada em {new Date(photo.created_at).toLocaleDateString('pt-BR')}</div></div>
+                <button type="button" className="nav-link" aria-expanded={adminExpandedPhotoIds.includes(photo.id)} onClick={() => setAdminExpandedPhotoIds(current => current.includes(photo.id) ? current.filter(id => id !== photo.id) : [...current,photo.id])} style={{fontSize:12,padding:'6px 10px',whiteSpace:'nowrap'}}>{adminExpandedPhotoIds.includes(photo.id) ? 'Recolher' : 'Ver detalhes'}</button>
               </div>
+              {adminExpandedPhotoIds.includes(photo.id) && <>
+                {photo.photo_url && <a href={photo.photo_url} target="_blank" rel="noreferrer"><img src={photo.photo_url} alt={'Foto adicional do pedido '+photo.request_id} style={{width:'100%',maxWidth:320,maxHeight:280,objectFit:'contain',borderRadius:12,border:'1px solid #e2e8f0',background:'#f8fafc'}}/></a>}
+                <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>
+                  <button className="access-primary" disabled={adminLoading} onClick={async()=>{setAdminLoading(true);const {error}=await supabase.rpc('admin_moderate_request_photo',{p_photo_id:photo.id,p_action:'approve',p_reason:null});if(error)setAdminError('Não foi possível aprovar a foto: '+error.message);await loadAdminRequests();setAdminLoading(false)}}>Aprovar foto</button>
+                  <button className="nav-link" disabled={adminLoading} onClick={async()=>{const reason=window.prompt('Motivo da recusa (opcional):');if(reason===null)return;setAdminLoading(true);const {error}=await supabase.rpc('admin_moderate_request_photo',{p_photo_id:photo.id,p_action:'reject',p_reason:reason||null});if(error)setAdminError('Não foi possível recusar a foto: '+error.message);await loadAdminRequests();setAdminLoading(false)}}>Recusar foto</button>
+                </div>
+              </>}
             </article>)}
           </div> : <>
           {adminRequestView==='pending' && adminRequests.some(request => ['pending_review','needs_changes'].includes(request.status) && request.id > 0) && <div style={{display:'flex',gap:12,alignItems:'center',flexWrap:'wrap',padding:16,marginBottom:24,border:'1px solid #e2e8f0',borderRadius:14,background:'#f8fafc'}}>
