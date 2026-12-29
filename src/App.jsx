@@ -10,6 +10,36 @@ function formatPortalDisplayName(value) {
   return parts[0] + ' ' + parts[parts.length - 1]
 }
 
+async function attachSignedPhotoItems(opportunities) {
+  const paths = [...new Set((opportunities || []).flatMap(item => Array.isArray(item.photo_paths) ? item.photo_paths : []))]
+  if (!paths.length) return (opportunities || []).map(item => ({ ...item, photoItems: [], photoError: '' }))
+  const { data, error } = await supabase.storage.from('service-request-photos').createSignedUrls(paths, 3600)
+  if (error) {
+    console.warn('Não foi possível gerar os links temporários das fotos das oportunidades:', error)
+    return (opportunities || []).map(item => ({ ...item, photoItems: [], photoError: item.photo_paths?.length ? 'Não foi possível carregar as fotos agora.' : '' }))
+  }
+  const urlsByPath = new Map((data || []).map((file, index) => [paths[index], file.signedUrl]))
+  return (opportunities || []).map(item => ({
+    ...item,
+    photoItems: (Array.isArray(item.photo_paths) ? item.photo_paths : [])
+      .map(path => ({ path, url: urlsByPath.get(path) }))
+      .filter(photo => photo.url),
+    photoError: '',
+  }))
+}
+
+function RequestPhotoGallery({ photos, requestId, compact = false }) {
+  if (!photos?.length) return null
+  return <div aria-label="Fotos do serviço" style={{ margin: '10px 0 13px' }}>
+    <strong style={{ display: 'block', color: '#16324f', fontSize: 13, marginBottom: 7 }}>Fotos do serviço</strong>
+    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 8, maxWidth: 420 }}>
+      {photos.map((photo, index) => <a key={photo.path} href={photo.url} target="_blank" rel="noreferrer" aria-label={'Ampliar foto ' + (index + 1) + ' do pedido ' + requestId} style={{ display: 'block', aspectRatio: '1 / 1', overflow: 'hidden', borderRadius: 10, border: '1px solid #e2e8f0', background: '#f8fafc' }}>
+        <img src={photo.url} alt={'Foto ' + (index + 1) + ' do serviço do pedido ' + requestId} loading="lazy" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}/>
+      </a>)}
+    </div>
+  </div>
+}
+
 async function cacheCepCoordinates(cep) {
   const digits = String(cep || '').replace(/\D/g, '')
   const { data, error } = await supabase.functions.invoke('resolve-postal-code', { body: { cep: digits } })
@@ -3117,18 +3147,20 @@ function ProfessionalOpportunitiesPortal({ onEditDetails, onSignOut, onSwitchToC
       // A lista de oportunidades é carregada primeiro. A geolocalização roda em segundo plano
       // para não bloquear a tela nem manter o usuário esperando por consultas externas.
       setGeoNotice('Oportunidades carregadas. Atualizando localizações em segundo plano…')
-      const { data, error: rpcError } = await supabase.rpc('professional_list_available_requests_v2')
+      const { data, error: rpcError } = await supabase.rpc('professional_list_available_requests_v3')
       if (rpcError) throw rpcError
       const opportunities = await Promise.all((data || []).map(async item => {
+        if (!item.is_unlocked) return { ...item, client_first_name: null }
         const { data: firstName, error: nameError } = await supabase.rpc('professional_get_client_first_name', { p_request_id: item.request_id })
         if (nameError) throw nameError
         return { ...item, client_first_name: firstName || 'Cliente' }
       }))
+      const opportunitiesWithPhotos = await attachSignedPhotoItems(opportunities)
       const { data: followupRows, error: followupError } = await supabase.from('professional_request_followups')
         .select('request_id,status,is_hidden').eq('professional_id', currentUser.id)
       if (followupError) throw followupError
       setFollowups(Object.fromEntries((followupRows || []).map(row => [row.request_id, { status: row.status, is_hidden: row.is_hidden }])))
-      setItems(opportunities)
+      setItems(opportunitiesWithPhotos)
       setLoading(false)
 
       // Backfill não bloqueante: processa um lote e atualiza a lista quando terminar.
@@ -3145,14 +3177,16 @@ function ProfessionalOpportunitiesPortal({ onEditDetails, onSignOut, onSwitchToC
           setGeoNotice(failed
             ? `Geolocalização em segundo plano: ${processed} de ${total} CEP(s) localizados; ${failed} ainda pendentes. A tela já está disponível.`
             : `Geolocalização atualizada: ${processed} CEP(s) verificados.`)
-          const { data: refreshed, error: refreshError } = await supabase.rpc('professional_list_available_requests_v2')
+          const { data: refreshed, error: refreshError } = await supabase.rpc('professional_list_available_requests_v3')
           if (refreshError) throw refreshError
           const refreshedItems = await Promise.all((refreshed || []).map(async item => {
+            if (!item.is_unlocked) return { ...item, client_first_name: null }
             const { data: firstName, error: nameError } = await supabase.rpc('professional_get_client_first_name', { p_request_id: item.request_id })
             if (nameError) throw nameError
             return { ...item, client_first_name: firstName || 'Cliente' }
           }))
-          setItems(refreshedItems)
+          const refreshedItemsWithPhotos = await attachSignedPhotoItems(refreshedItems)
+          setItems(refreshedItemsWithPhotos)
         } catch (geoError) {
           console.warn('Geolocalização em segundo plano não concluída:', geoError)
           setGeoNotice('A tela está disponível. Algumas localizações continuam pendentes e serão tentadas novamente.')
@@ -3324,8 +3358,10 @@ function ProfessionalOpportunitiesPortal({ onEditDetails, onSignOut, onSwitchToC
             <strong style={{ display: 'block', color: '#16324f', marginBottom: 3 }}>Descrição</strong>
             <p style={{ margin: 0, color: '#334155', whiteSpace: 'pre-wrap', lineHeight: 1.5 }}>{item.description}</p>
           </div>
+          <RequestPhotoGallery photos={item.photoItems} requestId={item.request_id}/>
+          {item.photoError && <p style={{ margin: '6px 0 12px', color: '#b45309', fontSize: 12 }}>{item.photoError}</p>}
           <div style={{ marginBottom: 12, color: '#475569', fontSize: 14, lineHeight: 1.5 }}>
-            <strong style={{ display: 'block', color: '#16324f', marginBottom: 3, fontSize: 14, lineHeight: 1.5, fontWeight: 700 }}>{item.client_first_name || 'Cliente'}</strong>
+            {item.is_unlocked && <strong style={{ display: 'block', color: '#16324f', marginBottom: 3, fontSize: 14, lineHeight: 1.5, fontWeight: 700 }}>{item.client_first_name || 'Cliente'}</strong>}
             {item.is_unlocked && <>
               <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 7, margin: '3px 0 7px' }}>
                 <p style={{ margin: 0 }}>{item.client_phone ? <a aria-label="Ligar para o cliente" href={`tel:+${phoneDigits(item.client_phone).startsWith('55') ? phoneDigits(item.client_phone) : '55' + phoneDigits(item.client_phone)}`} style={{ color: '#176b48', fontSize: 14, fontWeight: 600, textDecoration: 'underline' }}>{item.client_phone}</a> : 'Telefone não informado'}</p>
@@ -3368,6 +3404,8 @@ function ProfessionalOpportunitiesPortal({ onEditDetails, onSignOut, onSwitchToC
                   {!!(item.selected_services || []).length && <span style={{ color: '#64748b' }}>{item.selected_services.join(', ')}</span>}
                   <small style={{ display: 'block', color: '#94a3b8' }}>Pedido #{item.request_id} · {formatDate(item.created_at)}</small>
                   <span style={{ color: '#334155', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', whiteSpace: 'pre-wrap' }}>{item.description}</span>
+                  <RequestPhotoGallery photos={item.photoItems} requestId={item.request_id} compact/>
+                  {item.photoError && <small style={{ color: '#b45309' }}>{item.photoError}</small>}
                   <span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', justifySelf: 'start', marginTop: 5, minHeight: 36, padding: '0 15px', borderRadius: 9, background: '#f97316', color: '#fff', fontSize: 13, fontWeight: 750, boxShadow: '0 3px 8px rgba(249,115,22,.22)' }}>{cardExpanded ? 'Recolher detalhes  ⌃' : 'Ver detalhes  ⌄'}</span>
                 </summary>
                 <div style={{ padding: '0 14px 14px' }}>
