@@ -2363,6 +2363,7 @@ function ClientRequestForm({ services, onBack, onEditDetails, onDone }) {
       const current = Array.isArray(currentData) ? currentData[0] : currentData;
       if (!current?.full_name || !current?.phone || !current?.postal_code || !current?.street || !current?.address_number) throw new Error('Seu cadastro está sem telefone ou endereço completo. Atualize essas informações em “Meus dados” e tente novamente.');
       const title = category + ' — ' + (current.neighborhood || 'São Paulo');
+      await cacheCepCoordinates(current.postal_code);
       const { error: intakeError } = await supabase.rpc('create_pending_service_request', {
         p_submission_key: submissionKey,
         p_category_id: Number(categoryId),
@@ -2963,7 +2964,7 @@ function ProfessionalOpportunitiesPortal({ onEditDetails, onSignOut, onSwitchToC
           console.warn('Não foi possível atualizar a geolocalização do CEP durante a recuperação do perfil profissional.', geoError)
         }
       }
-      if (privateProfile?.service_radius_km) setServiceRadiusKm(Math.min(100, Math.max(1, Number(privateProfile.service_radius_km))))
+      if (privateProfile?.service_radius_km) setServiceRadiusKm(Math.min(25, Math.max(1, Number(privateProfile.service_radius_km))))
 
       const { data, error: rpcError } = await supabase.rpc('professional_list_available_requests')
       if (rpcError) throw rpcError
@@ -3052,7 +3053,7 @@ function ProfessionalOpportunitiesPortal({ onEditDetails, onSignOut, onSwitchToC
           <strong style={{ color: '#16324f' }}>Distância máxima da busca</strong>
           <strong style={{ color: '#176b48', fontSize: 18 }}>{serviceRadiusKm} km</strong>
         </div>
-        <input aria-label="Distância máxima para buscar oportunidades a partir do seu endereço" type="range" min="1" max="100" step="1" value={serviceRadiusKm} onChange={event => setServiceRadiusKm(Number(event.target.value))} style={{ width: '100%', minHeight: 28, accentColor: '#25845a', cursor: 'pointer' }}/>
+        <input aria-label="Distância máxima para buscar oportunidades a partir do seu endereço" type="range" min="1" max="25" step="1" value={serviceRadiusKm} onChange={event => setServiceRadiusKm(Number(event.target.value))} style={{ width: '100%', minHeight: 28, accentColor: '#25845a', cursor: 'pointer' }}/>
         <small style={{ color: '#64748b' }}>Se não encontrar oportunidades, aumente a distância e toque em “Atualizar oportunidades” para refazer a busca. A distância é medida em linha reta a partir do seu endereço.</small>
         <div style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
           <button type="button" className="access-primary" onClick={refreshWithRadius} disabled={loading || savingRadius}>{savingRadius || loading ? 'Atualizando...' : 'Atualizar oportunidades'}</button>
@@ -4606,6 +4607,8 @@ function App() {
       if (activeUser?.email && activeUser.email.toLowerCase() !== draft.email.toLowerCase()) {
         throw new Error('Você já está conectado com outro e-mail. Saia da conta ou use o e-mail cadastrado nela.')
       }
+      requestStage = 'localização do CEP para cálculo de distância';
+      await cacheCepCoordinates(draft.postalCode);
       requestStage = 'preparação dos anexos';
       await savePendingRequestPhotos(draft.submissionKey, requestPhotos)
       localStorage.setItem('servico-certo-pending-request', JSON.stringify(draft))
