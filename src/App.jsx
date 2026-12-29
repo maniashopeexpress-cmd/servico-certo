@@ -4000,9 +4000,11 @@ function App() {
         if (professionalProfileError) console.warn('Não foi possível verificar o perfil profissional:', professionalProfileError)
         if (!active) return
         const isProfessional = accountType === 'professional' || Boolean(professionalProfile?.user_id)
-        const openProfessional = query.get('area') === 'profissional' || intendedArea === 'professional' || (isProfessional && accountType !== 'both')
+        const directProfessionalEntry = query.get('area') === 'profissional'
+        const openProfessional = directProfessionalEntry || intendedArea === 'professional' || (isProfessional && accountType !== 'both')
         if (openProfessional) {
           setCurrentUserAccountLabel('profissional')
+          if (directProfessionalEntry) return
           window.localStorage.removeItem('servico-certo-auth-intended-area')
           await startProfessionalArea()
         } else {
