@@ -3016,6 +3016,24 @@ function ClientPortalDemo() {
 
 function ProfessionalOpportunitiesPortal({ onEditDetails, onSignOut, onSwitchToClient }) {
   const [items, setItems] = useState([])
+  const [clientProfileStatus, setClientProfileStatus] = useState('checking')
+  useEffect(() => {
+    let active = true
+    async function checkClientProfile() {
+      try {
+        const { data, error } = await supabase.rpc('client_get_own_details')
+        if (error) throw error
+        const details = Array.isArray(data) ? data[0] : data
+        const hasClientDetails = Boolean(details?.full_name && details?.phone && details?.postal_code && details?.street && details?.address_number)
+        if (active) setClientProfileStatus(hasClientDetails ? 'complete' : 'missing')
+      } catch (error) {
+        console.warn('Não foi possível verificar o cadastro de cliente vinculado:', error)
+        if (active) setClientProfileStatus('unknown')
+      }
+    }
+    checkClientProfile()
+    return () => { active = false }
+  }, [])
   const [loading, setLoading] = useState(true)
   const [busyId, setBusyId] = useState(null)
   const [error, setError] = useState('')
@@ -3245,11 +3263,11 @@ function ProfessionalOpportunitiesPortal({ onEditDetails, onSignOut, onSwitchToC
           <span className="portal-area-copy"><strong>Área profissional</strong><small>Você está aqui</small></span>
         </button>
       </div>
-      <div className="auth-message portal-area-prompt" style={{ margin: '0 0 24px' }}>
+      {clientProfileStatus === 'missing' && <div className="auth-message portal-area-prompt" style={{ margin: '0 0 24px' }}>
         <strong>Além de profissional, você também precisa de algum serviço?</strong>
         <p>Você também pode contratar serviços pelo Serviço Certo.</p>
         <button type="button" className="access-primary" onClick={onSwitchToClient}>Acessar área do cliente</button>
-      </div>
+      </div>}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, marginBottom: 12 }}>
         <div><span className="section-kicker">ÁREA PROFISSIONAL</span><h1 style={{ margin: '4px 0', color: '#16324f', fontSize: 'clamp(1.45rem,5vw,1.9rem)' }}>Oportunidades na sua região</h1><p style={{ color: '#64748b', margin: 0, fontSize: 13 }}>Veja pedidos e acompanhe seus contatos liberados.</p></div>
         <div style={{ position: 'relative', flexShrink: 0 }}>
