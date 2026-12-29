@@ -4699,12 +4699,14 @@ function App() {
     try {
       const response = await fetch('https://viacep.com.br/ws/' + digits + '/json/')
       if (!response.ok) throw new Error('Não foi possível consultar o CEP agora.')
-      const result = await response.json()
+      const cepData = await response.json()
       if (lookupId !== clientSignupCepLookupSequence.current) return
-      if (result.erro) throw new Error('CEP não encontrado. Confira os números.')
-      if (!isSaoPauloCapital(result.localidade, result.uf)) throw new Error('Nesta fase, o Serviço Certo atende somente a cidade de São Paulo (capital).')
-      setClientSignupCity(result.localidade || '')
-      setClientSignupState(result.uf || '')
+      if (cepData.erro) throw new Error('CEP não encontrado. Confira os números.')
+      if (!isSaoPauloCapital(cepData.localidade, cepData.uf)) throw new Error('Nesta fase, o Serviço Certo atende somente a cidade de São Paulo (capital).')
+      setStreet(cepData.logradouro || '')
+      setNeighborhood(cepData.bairro || '')
+      setClientSignupCity(cepData.localidade || '')
+      setClientSignupState(cepData.uf || '')
       setClientSignupCepVerified(true)
       setClientSignupCepError('')
     } catch (error) {
@@ -4725,12 +4727,12 @@ function App() {
     try {
       const response = await fetch('https://viacep.com.br/ws/' + digits + '/json/')
       if (!response.ok) throw new Error('Não foi possível consultar o CEP agora.')
-      const result = await response.json()
-      if (result.erro) throw new Error('CEP não encontrado. Confira os números.')
-      if (!isSaoPauloCapital(result.localidade, result.uf)) throw new Error('Nesta fase, o Serviço Certo atende somente a cidade de São Paulo (capital).')
+      const cepData = await response.json()
+      if (cepData.erro) throw new Error('CEP não encontrado. Confira os números.')
+      if (!isSaoPauloCapital(cepData.localidade, cepData.uf)) throw new Error('Nesta fase, o Serviço Certo atende somente a cidade de São Paulo (capital).')
 
-      const neighborhoodName = String(result.bairro || '').trim()
-      setStreet(result.logradouro || '')
+      const neighborhoodName = String(cepData.bairro || '').trim()
+      setStreet(cepData.logradouro || '')
       setNeighborhood(neighborhoodName)
       const normalize = value => String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('pt-BR').trim()
       const matchedNeighborhood = neighborhoods.find(item => normalize(item.name) === normalize(neighborhoodName))
@@ -5239,7 +5241,7 @@ function App() {
                     <label>CPF<input className="professional-personal-input" type="text" inputMode="numeric" value={cpf} onChange={e => setCpf(formatProfessionalCpf(e.target.value))} placeholder="000.000.000-00" maxLength={14} autoComplete="off" required/></label>
                   </>}
                   {professionalSignupStep === 5 && <>
-                    <label>CEP<input inputMode="numeric" value={postalCode} onChange={e => {setPostalCode(e.target.value.replace(/\D/g,'').slice(0,8).replace(/(\d{5})(\d)/,'$1-$2'));setProfessionalCepVerified(false);setClientSignupCepError('')}} onBlur={e => {if(e.target.value.replace(/\D/g,'').length===8) lookupProfessionalSignupCep(e.target.value)}} placeholder="00000-000" maxLength={9} required/></label>
+                    <label>CEP<input inputMode="text" autoComplete="postal-code" value={postalCode} onChange={e => {setPostalCode(e.target.value.replace(/\D/g,'').slice(0,8).replace(/(\d{5})(\d)/,'$1-$2'));setProfessionalCepVerified(false);setClientSignupCepError('')}} onBlur={e => {if(e.target.value.replace(/\D/g,'').length===8) lookupProfessionalSignupCep(e.target.value)}} placeholder="00000-000" maxLength={9} required/></label>
                     <button type="button" className="auth-cancel" onClick={() => lookupProfessionalSignupCep()} disabled={loading}>Consultar CEP</button>
                     {clientSignupCepError && <small role="alert" style={{color:'#b91c1c'}}>{clientSignupCepError}</small>}
                     <label>Rua / avenida<input value={street} onChange={e => setStreet(e.target.value)} autoComplete="street-address" placeholder="Nome da rua ou avenida" required/></label>
@@ -5257,7 +5259,7 @@ function App() {
                   <label>Nome<input value={fullName} onChange={e => setFullName(e.target.value)} placeholder="Seu nome" autoComplete="name" required/></label>
                   <label>Celular / WhatsApp<input type="text" name="phone" value={phone} onChange={e => handleSignupPhoneChange(e.target.value)} placeholder="(11) 99999-9999" autoComplete="tel" inputMode="tel" autoCapitalize="off" autoCorrect="off" spellCheck={false} maxLength={15} required aria-invalid={Boolean(phoneError)}/></label>{phoneError && <small id="signup-phone-help" role="alert" style={{color:"var(--danger, #c62828)"}}>{phoneError}</small>}
                   <div style={{borderTop:'1px solid #e2e8f0',paddingTop:14,marginTop:4}}><strong>Seu endereço</strong><small style={{display:'block',color:'#64748b',marginTop:4}}>Usamos o CEP para localizar oportunidades na sua região. Seu endereço completo não será exibido aos profissionais.</small></div>
-                  <label>CEP<input inputMode="numeric" value={postalCode} onChange={e => {const formatted=e.target.value.replace(/\D/g,'').slice(0,8).replace(/(\d{5})(\d)/,'$1-$2');const digits=formatted.replace(/\D/g,'');clientSignupCepLookupSequence.current += 1;setPostalCode(formatted);setClientSignupCepVerified(false);setClientSignupCepError(digits.length === 8 ? 'Consultando CEP...' : '');setStreet('');setNeighborhood('');setClientSignupCity('');setClientSignupState('');setAddressNumber('');setAddressComplement('');if(digits.length === 8) lookupClientSignupCep(formatted)}} placeholder="00000-000" maxLength={9} required/></label>
+                  <label>CEP<input inputMode="text" autoComplete="postal-code" value={postalCode} onChange={e => {const formatted=e.target.value.replace(/\D/g,'').slice(0,8).replace(/(\d{5})(\d)/,'$1-$2');const digits=formatted.replace(/\D/g,'');clientSignupCepLookupSequence.current += 1;setPostalCode(formatted);setClientSignupCepVerified(false);setClientSignupCepError(digits.length === 8 ? 'Consultando CEP...' : '');setStreet('');setNeighborhood('');setClientSignupCity('');setClientSignupState('');setAddressNumber('');setAddressComplement('');if(digits.length === 8) lookupClientSignupCep(formatted)}} placeholder="00000-000" maxLength={9} required/></label>
                   {clientSignupCepError && <small role="alert" style={{color:'#b91c1c'}}>{clientSignupCepError}</small>}
                   {clientSignupCepVerified && <>
                     <div style={{padding:'12px 14px',border:'1px solid #cfe8dc',borderRadius:10,background:'#f2faf6',display:'grid',gap:5}}>
