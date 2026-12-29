@@ -1873,22 +1873,40 @@ html,body,.app-shell{background:#fff;color:#252a2b;color-scheme:light}
   box-shadow: 0 1px 5px rgba(21,128,61,.10) !important;
 }
 
-/* High-specificity override: keep both professional opportunity tabs colored in every state */
-#root .professional-page [role="tablist"] > button.opportunity-tab-blocked,
-#root .professional-page [role="tablist"] > button.opportunity-tab-blocked[aria-selected="false"],
-#root .professional-page [role="tablist"] > button.opportunity-tab-blocked[aria-selected="true"] {
+/* Distinguish selected and unselected professional opportunity tabs */
+#root .professional-page [role="tablist"] > button.opportunity-tab-blocked {
+  transition: background-color .16s ease, border-color .16s ease, color .16s ease;
+}
+#root .professional-page [role="tablist"] > button.opportunity-tab-blocked[aria-selected="false"] {
   background: #fff1f2 !important;
   background-color: #fff1f2 !important;
   border: 1px solid #fecdd3 !important;
   border-color: #fecdd3 !important;
   color: #be123c !important;
 }
-#root .professional-page [role="tablist"] > button.opportunity-tab-unlocked,
-#root .professional-page [role="tablist"] > button.opportunity-tab-unlocked[aria-selected="false"],
-#root .professional-page [role="tablist"] > button.opportunity-tab-unlocked[aria-selected="true"] {
+#root .professional-page [role="tablist"] > button.opportunity-tab-blocked[aria-selected="true"] {
+  background: #ffe4e6 !important;
+  background-color: #ffe4e6 !important;
+  border: 1px solid #fb7185 !important;
+  border-color: #fb7185 !important;
+  color: #9f1239 !important;
+  box-shadow: 0 2px 7px rgba(190,24,93,.16) !important;
+}
+#root .professional-page [role="tablist"] > button.opportunity-tab-unlocked {
+  transition: background-color .16s ease, border-color .16s ease, color .16s ease;
+}
+#root .professional-page [role="tablist"] > button.opportunity-tab-unlocked[aria-selected="false"] {
   background: #ecfdf5 !important;
   background-color: #ecfdf5 !important;
   border: 1px solid #bbf7d0 !important;
   border-color: #bbf7d0 !important;
   color: #15803d !important;
+}
+#root .professional-page [role="tablist"] > button.opportunity-tab-unlocked[aria-selected="true"] {
+  background: #d1fae5 !important;
+  background-color: #d1fae5 !important;
+  border: 1px solid #4ade80 !important;
+  border-color: #4ade80 !important;
+  color: #166534 !important;
+  box-shadow: 0 2px 7px rgba(21,128,61,.16) !important;
 }
