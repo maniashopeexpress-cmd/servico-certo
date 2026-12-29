@@ -152,8 +152,7 @@ begin
     and (6371 * 2 * asin(sqrt(
       power(sin(radians(rg.latitude - pg.latitude) / 2), 2) +
       cos(radians(pg.latitude)) * cos(radians(rg.latitude)) *
-      power(sin(radians(sr.postal_code::text) / 2), 2) * 0
-      + power(sin(radians(rg.longitude - pg.longitude) / 2), 2)
+power(sin(radians(rg.longitude - pg.longitude) / 2), 2)
     ))) <= coalesce(pp.service_radius_km, 10)
     and exists (
       select 1 from public.professional_services ps
