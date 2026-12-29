@@ -3100,9 +3100,9 @@ function ProfessionalOpportunitiesPortal({ onEditDetails, onSignOut, onSwitchToC
       {success && <div role="status" style={{ padding: 14, borderRadius: 12, background: '#ecfdf5', color: '#166534', marginBottom: 16 }}>{success}</div>}
       {loading ? <p>Carregando oportunidades...</p> : items.length === 0 ? <div style={{ padding: 28, border: '1px solid #e2e8f0', borderRadius: 16, textAlign: 'center', background: '#fff' }}><h2 style={{ marginTop: 0, color: '#16324f' }}>Nenhuma oportunidade disponível agora</h2><p style={{ color: '#64748b', marginBottom: 0 }}>Quando um pedido compatível com sua profissão e região for publicado, ele aparecerá aqui.</p></div> : <div style={{ display: 'grid', gap: 22 }}>
         {items.map(item => <article key={item.request_id} style={{ background: '#fff', border: '1px solid #cbd5e1', borderRadius: 16, padding: '22px', boxShadow: '0 8px 24px rgba(15,23,42,.08)', fontFamily: 'inherit', fontSize: 14, lineHeight: 1.5, color: '#475569' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', alignItems: 'center', marginBottom: 8 }}>
+          <div style={{ display: 'grid', gap: 5, marginBottom: 12 }}>
             <span style={{ color: '#64748b', fontSize: 14, fontWeight: 600 }}>Pedido #{item.request_id} · {formatDate(item.created_at)}</span>
-            <span style={{ color: '#334155', fontSize: 14, fontWeight: 600 }}>{item.distance_km == null ? 'Distância indisponível' : `${Number(item.distance_km).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} km de você`}</span>
+            <span style={{ color: item.distance_km == null ? '#64748b' : '#176b48', fontSize: item.distance_km == null ? 13 : 17, lineHeight: 1.3, fontWeight: 700 }}>{item.distance_km == null ? 'Distância indisponível' : `${Number(item.distance_km).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} km de você`}</span>
           </div>
           <div style={{ marginBottom: 12 }}>
             <div style={{ margin: 0, color: '#16324f', fontSize: 14, lineHeight: 1.5, fontWeight: 700 }}>{item.category_name}</div>
