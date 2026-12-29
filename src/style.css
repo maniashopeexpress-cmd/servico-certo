@@ -1828,3 +1828,28 @@ html,body,.app-shell{background:#fff;color:#252a2b;color-scheme:light}
   border-color:var(--orange);
   box-shadow:0 0 0 3px #e96b3218;
 }
+
+/* Padronização dos valores digitados: mesma fonte, tamanho, cor e peso em todos os formulários */
+#root .auth-form input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([type="submit"]),
+#root .auth-form select,
+#root .auth-form textarea,
+#root .request-form input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([type="submit"]),
+#root .request-form select,
+#root .request-form textarea,
+#root .request-location-field > input,
+#root .service-other-field input {
+  font-family: inherit !important;
+  font-size: 16px !important;
+  font-weight: 400 !important;
+  color: #303a34 !important;
+  line-height: 1.5;
+}
+#root .auth-form input::placeholder,
+#root .auth-form textarea::placeholder,
+#root .request-form input::placeholder,
+#root .request-form textarea::placeholder,
+#root .request-location-field > input::placeholder {
+  color: #8a948d !important;
+  font-weight: 400 !important;
+}
+
