@@ -2793,8 +2793,8 @@ function ClientRequestsPortal({ onNewRequest, onEditDetails, onSwitchAccount, on
                       <strong style={{display:'block',fontSize:16,color:'#16324f'}}>{professional.professional_name || 'Profissional'}</strong>
                       <span style={{display:'block',marginTop:2,fontSize:13,color:'#64748b'}}>{professional.profession || request.category_name} · Liberou em {professional.unlocked_at ? new Date(professional.unlocked_at).toLocaleString('pt-BR') : 'data não disponível'}</span>
                       <div style={{display:'grid',gap:5,marginTop:10,fontSize:14,color:'#334155'}}>
-                        <span><b>Telefone:</b> {professional.professional_phone || 'Não informado'}</span>
-                        <span><b>E-mail:</b> {professional.professional_email || 'Não informado'}</span>
+                        <span>{professional.professional_phone || 'Não informado'}</span>
+                        <span>{professional.professional_email || 'Não informado'}</span>
                       </div>
                       <div style={{display:'flex',gap:8,flexWrap:'wrap',marginTop:12}}>
                         {phoneDigits && <a href={'tel:+' + (phoneDigits.startsWith('55') ? phoneDigits : '55' + phoneDigits)} style={{padding:'8px 12px',borderRadius:8,background:'#edf7f1',color:'#216342',fontWeight:700,textDecoration:'none'}}>Ligar</a>}
@@ -3115,11 +3115,11 @@ function ProfessionalOpportunitiesPortal({ onEditDetails, onSignOut, onSwitchToC
           <div style={{ marginBottom: 12, color: '#475569', fontSize: 14, lineHeight: 1.5 }}>
             <strong style={{ display: 'block', color: '#16324f', marginBottom: 3 }}>{item.client_first_name || 'Cliente'}</strong>
             <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 7, margin: '3px 0 7px' }}>
-              <p style={{ margin: 0 }}><strong>Telefone:</strong> {item.client_phone && item.is_unlocked ? <a aria-label="Ligar para o cliente" href={`tel:+${phoneDigits(item.client_phone).startsWith('55') ? phoneDigits(item.client_phone) : '55' + phoneDigits(item.client_phone)}`} style={{ color: '#176b48', fontSize: 14, fontWeight: 600, textDecoration: 'underline' }}>{item.client_phone}</a> : (item.client_phone || 'Não informado')}</p>
+              <p style={{ margin: 0 }}>{item.client_phone && item.is_unlocked ? <a aria-label="Ligar para o cliente" href={`tel:+${phoneDigits(item.client_phone).startsWith('55') ? phoneDigits(item.client_phone) : '55' + phoneDigits(item.client_phone)}`} style={{ color: '#176b48', fontSize: 14, fontWeight: 600, textDecoration: 'underline' }}>{item.client_phone}</a> : (item.client_phone || 'Não informado')}</p>
               {item.is_unlocked && item.client_phone && <a aria-label="Conversar com o cliente pelo WhatsApp" href={`https://wa.me/${phoneDigits(item.client_phone).startsWith('55') ? phoneDigits(item.client_phone) : '55' + phoneDigits(item.client_phone)}?text=${encodeURIComponent('Olá! Estou entrando em contato através da plataforma Serviço Certo. Meu nome é *' + professionalName + '*. Vi sua solicitação referente ao serviço *' + item.category_name + ((item.selected_services || []).length ? ' — ' + item.selected_services.join(', ') : '') + '* e gostaria de conversar.')}`} target="_blank" rel="noreferrer" style={{ display: 'inline-flex', visibility: 'visible', opacity: 1, alignItems: 'center', justifyContent: 'center', gap: 5, margin: 0, padding: '5px 9px', border: '1px solid #cfe9d8', borderRadius: 7, background: '#e8f7ee', color: '#176b48', fontSize: 13, fontWeight: 600, lineHeight: 1.3, minHeight: 0, width: 'auto', textDecoration: 'none' }}>Conversar pelo WhatsApp ↗</a>}
             </div>
-            <p style={{ margin: '3px 0' }}><strong>E-mail:</strong> {item.client_email || 'Não informado'}</p>
-            <p style={{ margin: '3px 0' }}><strong>Endereço:</strong> {[item.client_street, item.client_address_number, item.client_address_complement, item.client_neighborhood, item.client_city, item.client_state].filter(Boolean).join(', ') || 'Região informada'}</p>
+            <p style={{ margin: '3px 0' }}>{item.client_email || 'Não informado'}</p>
+            <p style={{ margin: '3px 0' }}>{[item.client_street, item.client_address_number, item.client_address_complement, item.client_neighborhood, item.client_city, item.client_state].filter(Boolean).join(', ') || 'Região informada'}</p>
           </div>
           {!item.is_unlocked && <button type="button" className="access-primary" style={{ marginTop: 4 }} disabled={busyId !== null} onClick={() => unlock(item)}>{busyId === item.request_id ? 'Desbloqueando...' : 'Desbloquear oportunidade — grátis no teste'}</button>}
         </article>)}
