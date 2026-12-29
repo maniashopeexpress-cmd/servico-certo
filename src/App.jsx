@@ -5169,6 +5169,7 @@ function App() {
             <div>Não é você? <button type="button" onClick={async () => { await supabase.auth.signOut(); setCurrentUserDisplayName(''); setCurrentUserAccountLabel(''); setEmail(''); setIsAuthenticated(false); setIsAdmin(false); setCurrentPage('home'); window.scrollTo(0,0) }} style={{padding:0,border:0,background:'transparent',color:'#64748b',fontSize:12,textDecoration:'underline',cursor:'pointer'}}>Sair</button></div>
           </div>}
           {authSessionReady && !isAuthenticated && <button className="clean-client-login" onClick={() => openAuth('login','client',null)}>Entrar</button>}
+          {authSessionReady && isAuthenticated && currentPage === 'home' && <button className="clean-client-login" onClick={() => { if (isAdmin) { setCurrentPage('admin'); loadAdminRequests() } else if (currentUserAccountLabel === 'profissional') { startProfessionalArea() } else { setCurrentPage('client-portal'); setAuthMode(null) } window.scrollTo(0,0) }}>Minha conta</button>}
         </div>
       </header>}
 
