@@ -3114,7 +3114,7 @@ function ProfessionalOpportunitiesPortal({ onEditDetails, onSignOut, onSwitchToC
       // A lista de oportunidades é carregada primeiro. A geolocalização roda em segundo plano
       // para não bloquear a tela nem manter o usuário esperando por consultas externas.
       setGeoNotice('Oportunidades carregadas. Atualizando localizações em segundo plano…')
-      const { data, error: rpcError } = await supabase.rpc('professional_list_available_requests')
+      const { data, error: rpcError } = await supabase.rpc('professional_list_available_requests_v2')
       if (rpcError) throw rpcError
       const opportunities = await Promise.all((data || []).map(async item => {
         const { data: firstName, error: nameError } = await supabase.rpc('professional_get_client_first_name', { p_request_id: item.request_id })
@@ -3142,7 +3142,7 @@ function ProfessionalOpportunitiesPortal({ onEditDetails, onSignOut, onSwitchToC
           setGeoNotice(failed
             ? `Geolocalização em segundo plano: ${processed} de ${total} CEP(s) localizados; ${failed} ainda pendentes. A tela já está disponível.`
             : `Geolocalização atualizada: ${processed} CEP(s) verificados.`)
-          const { data: refreshed, error: refreshError } = await supabase.rpc('professional_list_available_requests')
+          const { data: refreshed, error: refreshError } = await supabase.rpc('professional_list_available_requests_v2')
           if (refreshError) throw refreshError
           const refreshedItems = await Promise.all((refreshed || []).map(async item => {
             const { data: firstName, error: nameError } = await supabase.rpc('professional_get_client_first_name', { p_request_id: item.request_id })
@@ -3357,6 +3357,7 @@ function ProfessionalOpportunitiesPortal({ onEditDetails, onSignOut, onSwitchToC
                   <span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', justifySelf: 'start', marginTop: 5, minHeight: 36, padding: '0 15px', borderRadius: 9, background: '#f97316', color: '#fff', fontSize: 13, fontWeight: 750, boxShadow: '0 3px 8px rgba(249,115,22,.22)' }}>{cardExpanded ? 'Recolher detalhes  ⌃' : 'Ver detalhes  ⌄'}</span>
                 </summary>
                 <div style={{ padding: '0 14px 14px' }}>
+                  {item.request_status === 'client_inactive' && <div role="status" style={{ margin: '0 0 12px', padding: '10px 12px', borderRadius: 9, background: '#fff7ed', border: '1px solid #fed7aa', color: '#9a3412', fontWeight: 700, fontSize: 13 }}>O cliente desativou esta solicitação. Ela não está mais ativa.</div>}
                   <p style={{ margin: '0 0 3px', whiteSpace: 'pre-wrap' }}>{item.description}</p>
                   <div style={{ display: 'grid', gap: 5, margin: '9px 0 11px', paddingTop: 8, borderTop: '1px solid #f1f5f9' }}>
                     <strong style={{ color: '#16324f', fontSize: 14 }}>{item.client_first_name || 'Cliente'}</strong>
@@ -3366,7 +3367,7 @@ function ProfessionalOpportunitiesPortal({ onEditDetails, onSignOut, onSwitchToC
                   </div>
                   <div style={{ display: 'grid', gap: 7, margin: '10px 0' }}>
                     <label htmlFor={`followup-${item.request_id}`} style={{ color: '#16324f', fontWeight: 700, fontSize: 12 }}>Situação do atendimento</label>
-                    <select id={`followup-${item.request_id}`} value={followups[item.request_id]?.status || 'not_contacted'} disabled={trackingBusyId === item.request_id} onChange={event => saveFollowup(item, event.target.value)} style={{ width: '100%', minHeight: 39, padding: '8px 10px', border: '1px solid #cbd5e1', borderRadius: 9, background: '#fff', color: '#334155', fontSize: 13 }}>
+                    <select id={`followup-${item.request_id}`} value={followups[item.request_id]?.status || 'not_contacted'} disabled={item.request_status === 'client_inactive' || trackingBusyId === item.request_id} onChange={event => saveFollowup(item, event.target.value)} style={{ width: '100%', minHeight: 39, padding: '8px 10px', border: '1px solid #cbd5e1', borderRadius: 9, background: '#fff', color: '#334155', fontSize: 13 }}>
                       <option value="not_contacted">Ainda não atendi</option>
                       <option value="attended">Já atendi o cliente</option>
                       <option value="no_contact">Não consegui contato</option>
@@ -3374,8 +3375,8 @@ function ProfessionalOpportunitiesPortal({ onEditDetails, onSignOut, onSwitchToC
                     </select>
                   </div>
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
-                    <button type="button" onClick={() => setWhatsappChoiceItem(item)} disabled={!phone} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: 42, border: 0, borderRadius: 9, background: phone ? '#15803d' : '#94a3b8', color: '#fff', fontWeight: 700, fontSize: 13, cursor: phone ? 'pointer' : 'not-allowed' }}>WhatsApp</button>
-                    <a href={phone ? `tel:+${phone}` : undefined} aria-disabled={!phone} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: 42, border: '1px solid #d97706', borderRadius: 9, background: '#fff', color: '#a64b0b', textDecoration: 'none', fontWeight: 700, fontSize: 13 }}>Ligar</a>
+                    <button type="button" onClick={() => setWhatsappChoiceItem(item)} disabled={!phone || item.request_status === 'client_inactive'} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: 42, border: 0, borderRadius: 9, background: phone && item.request_status !== 'client_inactive' ? '#15803d' : '#94a3b8', color: '#fff', fontWeight: 700, fontSize: 13, cursor: phone && item.request_status !== 'client_inactive' ? 'pointer' : 'not-allowed' }}>WhatsApp</button>
+                    <a href={phone && item.request_status !== 'client_inactive' ? `tel:+${phone}` : undefined} aria-disabled={!phone || item.request_status === 'client_inactive'} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: 42, border: '1px solid #d97706', borderRadius: 9, background: '#fff', color: '#a64b0b', textDecoration: 'none', fontWeight: 700, fontSize: 13 }}>Ligar</a>
                   </div>
                   <button type="button" disabled={trackingBusyId === item.request_id} onClick={() => hideUnlockedItem(item)} style={{ justifySelf: 'start', border: 0, background: 'transparent', color: '#64748b', padding: '4px 0', fontSize: 12, textDecoration: 'underline', cursor: 'pointer' }}>Remover da minha lista</button>
                 </div>
