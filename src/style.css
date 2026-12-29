@@ -1853,3 +1853,22 @@ html,body,.app-shell{background:#fff;color:#252a2b;color-scheme:light}
   font-weight: 400 !important;
 }
 
+
+
+/* Persistent semantic colors for professional opportunity tabs */
+#root .opportunity-tab-blocked,
+#root .opportunity-tab-blocked[aria-selected="false"],
+#root .opportunity-tab-blocked[aria-selected="true"] {
+  background: #fff1f2 !important;
+  border: 1px solid #fecdd3 !important;
+  color: #be123c !important;
+  box-shadow: 0 1px 5px rgba(190,24,93,.10) !important;
+}
+#root .opportunity-tab-unlocked,
+#root .opportunity-tab-unlocked[aria-selected="false"],
+#root .opportunity-tab-unlocked[aria-selected="true"] {
+  background: #ecfdf5 !important;
+  border: 1px solid #bbf7d0 !important;
+  color: #15803d !important;
+  box-shadow: 0 1px 5px rgba(21,128,61,.10) !important;
+}
