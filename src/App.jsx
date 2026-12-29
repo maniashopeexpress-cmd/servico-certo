@@ -4235,7 +4235,9 @@ function App() {
         if (active) setServices(mapped)
       } catch (error) {
         console.error('Não foi possível carregar as categorias:', error)
-        if (active) setServices(defaultServices.map(service => ({ ...service, dbAvailable: false, active: false })))
+        // A indisponibilidade temporária do Supabase não deve desmontar a home.
+        // Mantemos os oito cartões visíveis; ações que dependem do banco continuam sinalizadas como indisponíveis.
+        if (active) setServices(defaultServices.map(service => ({ ...service, dbAvailable: false, active: true })))
       } finally {
         // A tela de ativação nunca deve ficar presa no estado de carregamento.
         if (active) setServicesReady(true)
