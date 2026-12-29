@@ -2448,6 +2448,28 @@ function ClientRequestForm({ services, onBack, onEditDetails, onDone }) {
 }
 
 function ClientRequestsPortal({ onNewRequest, onEditDetails, onSwitchAccount, onSignOut }) {
+  const [hasProfessionalProfile, setHasProfessionalProfile] = useState(false)
+  useEffect(() => {
+    let active = true
+    async function checkProfessionalProfile() {
+      try {
+        const { data: authData, error: authError } = await supabase.auth.getUser()
+        if (authError) throw authError
+        const userId = authData?.user?.id
+        if (!userId) return
+        const { data, error } = await supabase.from('professional_private_profiles')
+          .select('user_id').eq('user_id', userId).maybeSingle()
+        if (error) throw error
+        if (active) setHasProfessionalProfile(Boolean(data?.user_id))
+      } catch (error) {
+        console.warn('Não foi possível verificar o cadastro profissional vinculado:', error)
+        if (active) setHasProfessionalProfile(false)
+      }
+    }
+    checkProfessionalProfile()
+    return () => { active = false }
+  }, [])
+
   const [requests, setRequests] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -2679,10 +2701,10 @@ function ClientRequestsPortal({ onNewRequest, onEditDetails, onSwitchAccount, on
           <span className="portal-area-icon" aria-hidden="true">⌂</span>
           <span className="portal-area-copy"><strong>Área do cliente</strong><small>{activeArea === "client" ? "Você está aqui" : "Acessar"}</small></span>
         </button>
-        <button type="button" className={"portal-area-tab " + (activeArea === "professional" ? "is-current" : "")} onClick={onSwitchAccount} aria-current={activeArea === "professional" ? "page" : undefined}>
+        {hasProfessionalProfile && <button type="button" className={"portal-area-tab " + (activeArea === "professional" ? "is-current" : "")} onClick={onSwitchAccount} aria-current={activeArea === "professional" ? "page" : undefined}>
           <span className="portal-area-icon" aria-hidden="true">▣</span>
           <span className="portal-area-copy"><strong>Área profissional</strong><small>{activeArea === "professional" ? "Você está aqui" : "Acessar"}</small></span>
-        </button>
+        </button>}
       </div>
       {activeArea === "professional" ? <div className="auth-message portal-area-prompt" role="status"><strong>Você também presta serviços?</strong><p>Cadastre-se para oferecer seus serviços no Serviço Certo.</p><button className="access-primary" onClick={onSwitchAccount}>Cadastrar como profissional</button></div> : <>
       <div className="client-portal-heading">
