@@ -2348,6 +2348,7 @@ function ClientRequestForm({ services, onBack, onEditDetails, onDone }) {
     if (!categoryId || !category) { setNotice('Selecione a profissão ou especialidade.'); return; }
     if (description.trim().split(/\s+/).filter(Boolean).length < 2) { setNotice('Conte brevemente o que precisa ser feito, com pelo menos duas palavras.'); return; }
     const optionIds = getRequestServiceOptionIds(category, selectedServices);
+    const hasAirConditioner = category === 'Ar-condicionado' ? (selectedServices.includes('Aparelho: Sim') ? true : selectedServices.includes('Aparelho: Não') ? false : null) : null;
     if (!optionIds.length) { setNotice('Selecione ao menos um tipo de serviço específico.'); return; }
     setBusy(true);
     const submissionKey = window.crypto?.randomUUID ? window.crypto.randomUUID() : String(Date.now()) + '-' + Math.random().toString(16).slice(2);
@@ -2379,6 +2380,7 @@ function ClientRequestForm({ services, onBack, onEditDetails, onDone }) {
         p_address_number: current.address_number,
         p_address_complement: current.address_complement || '',
         p_address_neighborhood: current.neighborhood || '',
+        p_has_air_conditioner: hasAirConditioner,
       });
       if (intakeError) throw intakeError;
       for (let index=0; index<photos.length; index+=1) {
@@ -2477,8 +2479,11 @@ function ClientRequestsPortal({ onNewRequest, onEditDetails, onSwitchAccount, on
         ])
         if (optionsError) throw optionsError
         if (unlocksError) throw unlocksError
+        const { data: applianceStatus, error: applianceError } = await supabase.rpc('client_get_own_request_appliance_status', { p_request_id: request.id });
+        if (applianceError) throw applianceError;
         const shared = {
           ...request,
+          has_air_conditioner: applianceStatus,
           serviceOptionNames: serviceOptionNames || [],
           unlockedProfessionals: unlockedProfessionals || [],
         }
@@ -2539,7 +2544,7 @@ function ClientRequestsPortal({ onNewRequest, onEditDetails, onSwitchAccount, on
     try {
       const { data, error: optionsError } = await supabase.rpc('client_get_own_request_service_option_ids', { p_request_id: request.id })
       if (optionsError) throw optionsError
-      setEditSelectedServices(getRequestServiceSelectionLabels(request.category_name, data || []))
+      setEditSelectedServices([...(request.has_air_conditioner === null || request.has_air_conditioner === undefined ? [] : ['Aparelho: ' + (request.has_air_conditioner ? 'Sim' : 'Não')]), ...getRequestServiceSelectionLabels(request.category_name, data || [])])
     } catch (err) {
       setRequestActionError(err.message || 'Não foi possível carregar os serviços deste pedido.')
     }
@@ -2551,7 +2556,7 @@ function ClientRequestsPortal({ onNewRequest, onEditDetails, onSwitchAccount, on
       const optionIds = getRequestServiceOptionIds(request.category_name, editSelectedServices)
       if (!optionIds.length) throw new Error('Selecione ao menos um tipo de serviço.')
       const { data, error: updateError } = await supabase.rpc('client_update_own_service_request', {
-        p_request_id: request.id, p_description: editDescription.trim() || 'Sem descrição adicional.', p_service_option_ids: optionIds,
+        p_request_id: request.id, p_description: editDescription.trim() || 'Sem descrição adicional.', p_service_option_ids: optionIds, p_has_air_conditioner: request.category_name === 'Ar-condicionado' ? (editSelectedServices.includes('Aparelho: Sim') ? true : editSelectedServices.includes('Aparelho: Não') ? false : null) : null,
       })
       if (updateError) throw updateError
       if (data !== true) throw new Error('Não foi possível editar esta solicitação. Talvez ela já esteja em atendimento.')
@@ -2704,7 +2709,7 @@ function ClientRequestsPortal({ onNewRequest, onEditDetails, onSwitchAccount, on
                   {['pending_review','needs_changes','open'].includes(request.status) && editingRequestId !== request.id && <button type="button" className="request-edit-button" onClick={() => startEditingRequest(request)}>✎ Editar solicitação</button>}
                 </div>
               </div>
-              {request.serviceOptionNames?.length > 0 && <div style={{fontSize:14,color:'#475569',fontWeight:600,marginTop:5,marginBottom:2}}>{request.serviceOptionNames.join(' · ')}</div>}
+              {request.category_name === 'Ar-condicionado' && request.has_air_conditioner !== null && request.has_air_conditioner !== undefined && <div style={{fontSize:14,color:'#475569',fontWeight:600,marginTop:5,marginBottom:2}}>Já tem o aparelho: {request.has_air_conditioner ? 'Sim' : 'Não'}</div>}{request.serviceOptionNames?.length > 0 && <div style={{fontSize:14,color:'#475569',fontWeight:600,marginTop:5,marginBottom:2}}>{request.serviceOptionNames.join(' · ')}</div>}
               {editingRequestId === request.id ? <div style={{display:'grid',gap:10,margin:'12px 0'}}>
                 <div style={{display:'grid',gap:7}}>
                   <strong style={{fontSize:14,color:'#334155'}}>Categoria principal: {request.category_name}</strong>
@@ -4565,6 +4570,7 @@ function App() {
       state: requestCepResult.state,
       photoNames: requestPhotos.map(file => file.name),
       serviceOptionIds,
+      hasAirConditioner: requestCategory === 'Ar-condicionado' ? (requestSelectedServices.includes('Aparelho: Sim') ? true : requestSelectedServices.includes('Aparelho: Não') ? false : null) : null,
       termsAcceptedAt: new Date().toISOString(),
       termsVersion: '2026-12-14',
       createdAt: new Date().toISOString(),
@@ -4598,6 +4604,7 @@ function App() {
         p_address_number: draft.addressNumber,
         p_address_complement: draft.addressComplement || '',
         p_address_neighborhood: draft.neighborhood || draft.location || '',
+        p_has_air_conditioner: draft.hasAirConditioner,
       })
       if (intakeError) throw intakeError
       if (activeUser) {
