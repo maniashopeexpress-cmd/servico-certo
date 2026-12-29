@@ -3462,14 +3462,14 @@ function App() {
   const [additionalCategoryMenuOpen, setAdditionalCategoryMenuOpen] = useState(false)
   const [categoryMenuOpen, setCategoryMenuOpen] = useState(false)
   const [experienceMenuOpen, setExperienceMenuOpen] = useState(false)
-  // Cada abertura do site começa na home. As telas internas são acessadas pela navegação.
+  // Links de teste podem abrir diretamente o fluxo profissional (?area=profissional).
   const [currentPage, setCurrentPage] = useState(() => {
     const query = new URLSearchParams(window.location.search)
     const hash = new URLSearchParams(window.location.hash.replace(/^#/, ''))
-    return query.has('code') || query.has('token_hash') || hash.has('access_token') || hash.has('error')
-      ? 'auth-return'
-      : 'home'
+    if (query.has('code') || query.has('token_hash') || hash.has('access_token') || hash.has('error')) return 'auth-return'
+    return query.get('area') === 'profissional' ? 'professional-landing' : 'home'
   })
+  const professionalEntryHandled = useRef(false)
   const [isAdmin, setIsAdmin] = useState(false)
   const [isAuthenticated, setIsAuthenticated] = useState(false)
   const [authSessionReady, setAuthSessionReady] = useState(false)
@@ -3956,6 +3956,19 @@ function App() {
     })
     return () => { alive = false; authListener.subscription.unsubscribe() }
   }, [])
+
+  useEffect(() => {
+    const query = new URLSearchParams(window.location.search)
+    if (query.get('area') !== 'profissional' || !authSessionReady || professionalEntryHandled.current) return
+    professionalEntryHandled.current = true
+    window.localStorage.setItem('servico-certo-auth-intended-area', 'professional')
+    if (isAuthenticated) {
+      startProfessionalArea()
+    } else {
+      setCurrentPage('professional-landing')
+      openAuth('login', 'professional', null)
+    }
+  }, [authSessionReady, isAuthenticated])
 
   useEffect(() => {
     let alive = true
