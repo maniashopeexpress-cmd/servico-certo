@@ -2916,6 +2916,12 @@ function ProfessionalOpportunitiesPortal({ onEditDetails, onSignOut, onSwitchToC
   const [serviceRadiusKm, setServiceRadiusKm] = useState(10)
   const [savingRadius, setSavingRadius] = useState(false)
   const [geoNotice, setGeoNotice] = useState('')
+  const [activeTab, setActiveTab] = useState('available')
+  const [unlockedCategory, setUnlockedCategory] = useState('Todas as categorias')
+  const [unlockedDistance, setUnlockedDistance] = useState('any')
+  const [unlockedSort, setUnlockedSort] = useState('recent')
+  const [expandedDescriptions, setExpandedDescriptions] = useState({})
+  const [menuOpen, setMenuOpen] = useState(false)
 
   async function loadOpportunities() {
     setLoading(true)
@@ -3075,13 +3081,22 @@ function ProfessionalOpportunitiesPortal({ onEditDetails, onSignOut, onSwitchToC
         <p>Você também pode contratar serviços pelo Serviço Certo.</p>
         <button type="button" className="access-primary" onClick={onSwitchToClient}>Acessar área do cliente</button>
       </div>
-      <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, alignItems: 'center', flexWrap: 'wrap', marginBottom: 24 }}>
-        <div><span className="section-kicker">ÁREA PROFISSIONAL</span><h1 style={{ margin: '8px 0', color: '#16324f', fontSize: 'clamp(1.8rem,4vw,2.5rem)' }}>Oportunidades na sua região</h1><p style={{ color: '#64748b', margin: 0 }}>Veja os pedidos compatíveis com seus serviços e escolha quais deseja desbloquear.</p></div>
-        <div className="client-portal-actions">
-          <button type="button" className="auth-cancel" onClick={onEditDetails}>Meus dados</button>
-          <button type="button" className="auth-cancel" onClick={onSignOut}>Sair</button>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, marginBottom: 12 }}>
+        <div><span className="section-kicker">ÁREA PROFISSIONAL</span><h1 style={{ margin: '4px 0', color: '#16324f', fontSize: 'clamp(1.45rem,5vw,1.9rem)' }}>Oportunidades na sua região</h1><p style={{ color: '#64748b', margin: 0, fontSize: 13 }}>Veja pedidos e acompanhe seus contatos liberados.</p></div>
+        <div style={{ position: 'relative', flexShrink: 0 }}>
+          <button type="button" aria-label="Menu" aria-expanded={menuOpen} onClick={() => setMenuOpen(v => !v)} style={{ border: '1px solid #e2e8f0', borderRadius: 10, background: '#fff', padding: '8px 11px', fontSize: 20, color: '#16324f' }}>☰</button>
+          {menuOpen && <div style={{ position: 'absolute', right: 0, top: 'calc(100% + 6px)', zIndex: 30, minWidth: 170, padding: 9, border: '1px solid #e2e8f0', borderRadius: 12, background: '#fff', boxShadow: '0 8px 24px rgba(15,23,42,.14)' }}>
+            <strong style={{ display: 'block', padding: '7px 8px', color: '#16324f' }}>{(professionalName || 'Profissional').trim().split(/\s+/)[0]}</strong>
+            <button type="button" className="auth-cancel" style={{ width: '100%', textAlign: 'left' }} onClick={onEditDetails}>Meus dados</button>
+            <button type="button" className="auth-cancel" style={{ width: '100%', textAlign: 'left' }} onClick={onSignOut}>↪ Sair</button>
+          </div>}
         </div>
       </div>
+      <div role="tablist" aria-label="Pedidos profissionais" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 7, padding: 4, borderRadius: 12, background: '#f1f5f9', marginBottom: 12 }}>
+        <button type="button" role="tab" aria-selected={activeTab === 'available'} onClick={() => setActiveTab('available')} style={{ minHeight: 42, border: 0, borderRadius: 9, background: activeTab === 'available' ? '#fff' : 'transparent', color: '#16324f', fontWeight: 700, boxShadow: activeTab === 'available' ? '0 1px 5px rgba(15,23,42,.12)' : 'none' }}>Disponíveis ({items.filter(item => !item.is_unlocked).length})</button>
+        <button type="button" role="tab" aria-selected={activeTab === 'unlocked'} onClick={() => setActiveTab('unlocked')} style={{ minHeight: 42, border: 0, borderRadius: 9, background: activeTab === 'unlocked' ? '#fff' : 'transparent', color: '#16324f', fontWeight: 700, boxShadow: activeTab === 'unlocked' ? '0 1px 5px rgba(15,23,42,.12)' : 'none' }}>Meus desbloqueados ({items.filter(item => item.is_unlocked).length})</button>
+      </div>
+      {activeTab === 'available' && <>
       <div style={{ border: '1px solid #e2e8f0', borderRadius: 14, padding: 16, marginBottom: 18, background: '#fff', display: 'grid', gap: 10 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
           <strong style={{ color: '#16324f' }}>Distância máxima da busca</strong>
@@ -3098,8 +3113,8 @@ function ProfessionalOpportunitiesPortal({ onEditDetails, onSignOut, onSwitchToC
       {error && <div role="alert" style={{ padding: 14, borderRadius: 12, background: '#fff1f2', color: '#9f1239', marginBottom: 16 }}>{error}</div>}
 
       {success && <div role="status" style={{ padding: 14, borderRadius: 12, background: '#ecfdf5', color: '#166534', marginBottom: 16 }}>{success}</div>}
-      {loading ? <p>Carregando oportunidades...</p> : items.length === 0 ? <div style={{ padding: 28, border: '1px solid #e2e8f0', borderRadius: 16, textAlign: 'center', background: '#fff' }}><h2 style={{ marginTop: 0, color: '#16324f' }}>Nenhuma oportunidade disponível agora</h2><p style={{ color: '#64748b', marginBottom: 0 }}>Quando um pedido compatível com sua profissão e região for publicado, ele aparecerá aqui.</p></div> : <div style={{ display: 'grid', gap: 22 }}>
-        {items.map(item => <article key={item.request_id} style={{ background: '#fff', border: '1px solid #cbd5e1', borderRadius: 16, padding: '22px', boxShadow: '0 8px 24px rgba(15,23,42,.08)', fontFamily: 'inherit', fontSize: 14, lineHeight: 1.5, color: '#475569' }}>
+      {loading ? <p>Carregando oportunidades...</p> : availableItems.length === 0 ? <div style={{ padding: 28, border: '1px solid #e2e8f0', borderRadius: 16, textAlign: 'center', background: '#fff' }}><h2 style={{ marginTop: 0, color: '#16324f' }}>Nenhuma oportunidade disponível agora</h2><p style={{ color: '#64748b', marginBottom: 0 }}>Quando um pedido compatível com sua profissão e região for publicado, ele aparecerá aqui.</p></div> : <div style={{ display: 'grid', gap: 22 }}>
+        {availableItems.map(item => <article key={item.request_id} style={{ background: '#fff', border: '1px solid #cbd5e1', borderRadius: 16, padding: '22px', boxShadow: '0 8px 24px rgba(15,23,42,.08)', fontFamily: 'inherit', fontSize: 14, lineHeight: 1.5, color: '#475569' }}>
           <div style={{ display: 'grid', gap: 5, marginBottom: 12 }}>
             <span style={{ color: '#64748b', fontSize: 14, fontWeight: 600 }}>Pedido #{item.request_id} · {formatDate(item.created_at)}</span>
             <span style={{ color: item.distance_km == null ? '#64748b' : '#176b48', fontSize: item.distance_km == null ? 13 : 17, lineHeight: 1.3, fontWeight: 700 }}>{item.distance_km == null ? 'Distância indisponível' : `${Number(item.distance_km).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} km de você`}</span>
@@ -3114,16 +3129,61 @@ function ProfessionalOpportunitiesPortal({ onEditDetails, onSignOut, onSwitchToC
           </div>
           <div style={{ marginBottom: 12, color: '#475569', fontSize: 14, lineHeight: 1.5 }}>
             <strong style={{ display: 'block', color: '#16324f', marginBottom: 3, fontSize: 14, lineHeight: 1.5, fontWeight: 700 }}>{item.client_first_name || 'Cliente'}</strong>
-            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 7, margin: '3px 0 7px' }}>
-              <p style={{ margin: 0 }}>{item.client_phone && item.is_unlocked ? <a aria-label="Ligar para o cliente" href={`tel:+${phoneDigits(item.client_phone).startsWith('55') ? phoneDigits(item.client_phone) : '55' + phoneDigits(item.client_phone)}`} style={{ color: '#176b48', fontSize: 14, fontWeight: 600, textDecoration: 'underline' }}>{item.client_phone}</a> : (item.client_phone || 'Não informado')}</p>
-              {item.is_unlocked && item.client_phone && <a aria-label="Conversar com o cliente pelo WhatsApp" href={`https://wa.me/${phoneDigits(item.client_phone).startsWith('55') ? phoneDigits(item.client_phone) : '55' + phoneDigits(item.client_phone)}?text=${encodeURIComponent('Olá! Estou entrando em contato através da plataforma Serviço Certo. Meu nome é *' + professionalName + '*. Vi sua solicitação referente ao serviço *' + item.category_name + ((item.selected_services || []).length ? ' — ' + item.selected_services.join(', ') : '') + '* e gostaria de conversar.')}`} target="_blank" rel="noreferrer" style={{ display: 'inline-flex', visibility: 'visible', opacity: 1, alignItems: 'center', justifyContent: 'center', gap: 3, margin: 0, padding: '2px 6px', border: '1px solid #cfe9d8', borderRadius: 5, background: '#e8f7ee', color: '#176b48', fontSize: 11, fontWeight: 600, lineHeight: 1.2, minHeight: 0, width: 'auto', textDecoration: 'none' }}>WhatsApp ↗</a>}
-            </div>
-            <p style={{ margin: '3px 0' }}>{item.client_email || 'Não informado'}</p>
-            <p style={{ margin: '3px 0' }}>{[item.client_street, item.client_address_number, item.client_address_complement, item.client_neighborhood, item.client_city, item.client_state].filter(Boolean).join(', ') || 'Região informada'}</p>
+            {item.is_unlocked && <>
+              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 7, margin: '3px 0 7px' }}>
+                <p style={{ margin: 0 }}>{item.client_phone ? <a aria-label="Ligar para o cliente" href={`tel:+${phoneDigits(item.client_phone).startsWith('55') ? phoneDigits(item.client_phone) : '55' + phoneDigits(item.client_phone)}`} style={{ color: '#176b48', fontSize: 14, fontWeight: 600, textDecoration: 'underline' }}>{item.client_phone}</a> : 'Telefone não informado'}</p>
+                {item.client_phone && <a aria-label="Conversar com o cliente pelo WhatsApp" href={`https://wa.me/${phoneDigits(item.client_phone).startsWith('55') ? phoneDigits(item.client_phone) : '55' + phoneDigits(item.client_phone)}?text=${encodeURIComponent('Olá! Estou entrando em contato através da plataforma Serviço Certo. Meu nome é *' + professionalName + '*. Vi sua solicitação referente ao serviço *' + item.category_name + ((item.selected_services || []).length ? ' — ' + item.selected_services.join(', ') : '') + '* e gostaria de conversar.')}`} target="_blank" rel="noreferrer" style={{ display: 'inline-flex', visibility: 'visible', opacity: 1, alignItems: 'center', justifyContent: 'center', gap: 3, margin: 0, padding: '2px 6px', border: '1px solid #cfe9d8', borderRadius: 5, background: '#e8f7ee', color: '#176b48', fontSize: 11, fontWeight: 600, lineHeight: 1.2, minHeight: 0, width: 'auto', textDecoration: 'none' }}>WhatsApp ↗</a>}
+              </div>
+              <p style={{ margin: '3px 0' }}>{item.client_email || 'Não informado'}</p>
+              <p style={{ margin: '3px 0' }}>{[item.client_street, item.client_address_number, item.client_address_complement, item.client_neighborhood, item.client_city, item.client_state].filter(Boolean).join(', ') || 'Região informada'}</p>
+            </>}
+
           </div>
           {!item.is_unlocked && <button type="button" className="access-primary" style={{ marginTop: 4 }} disabled={busyId !== null} onClick={() => unlock(item)}>{busyId === item.request_id ? 'Desbloqueando...' : 'Desbloquear oportunidade — grátis no teste'}</button>}
         </article>)}
       </div>}
+
+      </>}
+      {activeTab === 'unlocked' && <>
+        <div style={{ margin: '2px 0 10px' }}><h2 style={{ margin: '0 0 2px', color: '#16324f', fontSize: 19 }}>Meus pedidos desbloqueados</h2><p style={{ margin: 0, color: '#64748b', fontSize: 13 }}>Contatos de clientes que você já desbloqueou</p></div>
+        <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1.35fr) minmax(0,1fr) minmax(0,1fr)', gap: 6, marginBottom: 11 }}>
+          <select aria-label="Filtrar categoria" value={unlockedCategory} onChange={e => setUnlockedCategory(e.target.value)} style={{ minWidth: 0, width: '100%', padding: '9px 5px', border: '1px solid #cbd5e1', borderRadius: 9, background: '#fff', color: '#334155', fontSize: 11 }}><option>Todas as categorias</option>{[...new Set(items.filter(item => item.is_unlocked).map(item => item.category_name).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pt-BR')).map(category => <option key={category}>{category}</option>)}</select>
+          <select aria-label="Filtrar distância" value={unlockedDistance} onChange={e => setUnlockedDistance(e.target.value)} style={{ minWidth: 0, width: '100%', padding: '9px 4px', border: '1px solid #cbd5e1', borderRadius: 9, background: '#fff', color: '#334155', fontSize: 11 }}><option value="any">Qualquer distância</option><option value="5">Até 5 km</option><option value="10">Até 10 km</option><option value="15">Até 15 km</option><option value="25">Até 25 km</option></select>
+          <select aria-label="Ordenar pedidos" value={unlockedSort} onChange={e => setUnlockedSort(e.target.value)} style={{ minWidth: 0, width: '100%', padding: '9px 4px', border: '1px solid #cbd5e1', borderRadius: 9, background: '#fff', color: '#334155', fontSize: 11 }}><option value="recent">Mais recentes</option><option value="oldest">Mais antigos</option></select>
+        </div>
+        {loading ? <p style={{ textAlign: 'center', color: '#64748b', padding: 20 }}>Carregando seus contatos...</p> : (() => {
+          const unlocked = items.filter(item => item.is_unlocked)
+            .filter(item => unlockedCategory === 'Todas as categorias' || item.category_name === unlockedCategory)
+            .filter(item => unlockedDistance === 'any' || (item.distance_km != null && Number(item.distance_km) <= Number(unlockedDistance)))
+            .sort((a,b) => unlockedSort === 'recent' ? new Date(b.created_at || 0) - new Date(a.created_at || 0) : new Date(a.created_at || 0) - new Date(b.created_at || 0))
+          return unlocked.length === 0 ? <div style={{ padding: 24, border: '1px solid #e2e8f0', borderRadius: 14, textAlign: 'center', background: '#fff' }}><h3 style={{ margin: '0 0 6px', color: '#16324f' }}>Nenhum pedido encontrado</h3><p style={{ margin: 0, color: '#64748b' }}>Os pedidos que você desbloquear aparecerão aqui.</p></div> : <div style={{ display: 'grid', gap: 12 }}>
+            {unlocked.map(item => {
+              const digits = phoneDigits(item.client_phone)
+              const phone = digits ? (digits.startsWith('55') ? digits : '55' + digits) : ''
+              const address = [item.client_street, item.client_address_number, item.client_address_complement, item.client_neighborhood, item.client_city, item.client_state].filter(Boolean).join(', ')
+              const long = String(item.description || '').length > 115
+              const expanded = !!expandedDescriptions[item.request_id]
+              return <article key={item.request_id} style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 14, padding: 14, boxShadow: '0 4px 14px rgba(15,23,42,.06)', color: '#334155', fontSize: 13, lineHeight: 1.4, overflowWrap: 'anywhere' }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}><strong style={{ color: '#16324f', fontSize: 15 }}>{item.category_name || 'Serviço'}</strong><span style={{ flexShrink: 0, borderRadius: 20, background: '#e8f7ee', color: '#176b48', padding: '5px 9px', fontWeight: 700, fontSize: 12 }}>{item.distance_km == null ? 'Distância indisponível' : `${Number(item.distance_km).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} km`}</span></div>
+                {!!(item.selected_services || []).length && <p style={{ margin: '2px 0 0', color: '#64748b' }}>{item.selected_services.join(', ')}</p>}
+                <small style={{ display: 'block', color: '#94a3b8', margin: '4px 0 7px' }}>Pedido #{item.request_id} · {formatDate(item.created_at)}</small>
+                <p style={{ margin: '0 0 3px', display: '-webkit-box', WebkitLineClamp: expanded ? 'unset' : 2, WebkitBoxOrient: 'vertical', overflow: expanded ? 'visible' : 'hidden', whiteSpace: 'pre-wrap' }}>{item.description}</p>
+                {long && <button type="button" onClick={() => setExpandedDescriptions(current => ({ ...current, [item.request_id]: !expanded }))} style={{ border: 0, padding: 0, background: 'transparent', color: '#b45309', fontWeight: 700, fontSize: 12 }}>{expanded ? 'ver menos' : 'ver mais'}</button>}
+                <div style={{ display: 'grid', gap: 5, margin: '9px 0 11px', paddingTop: 8, borderTop: '1px solid #f1f5f9' }}>
+                  <strong style={{ color: '#16324f', fontSize: 14 }}>{item.client_first_name || 'Cliente'}</strong>
+                  {item.client_phone && <a href={`tel:+${phone}`} style={{ color: '#334155', textDecoration: 'none' }}>☎ {item.client_phone}</a>}
+                  {item.client_email && <a href={`mailto:${item.client_email}`} style={{ color: '#334155', textDecoration: 'none' }}>✉ {item.client_email}</a>}
+                  {address && <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`} target="_blank" rel="noreferrer" style={{ color: '#334155', textDecoration: 'none' }}>⌖ {address}</a>}
+                </div>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+                  <a href={phone ? `https://wa.me/${phone}?text=${encodeURIComponent('Olá! Estou entrando em contato através da plataforma Serviço Certo. Meu nome é *' + professionalName + '*. Vi sua solicitação referente ao serviço *' + item.category_name + ((item.selected_services || []).length ? ' — ' + item.selected_services.join(', ') : '') + '* e gostaria de conversar.')}` : undefined} target="_blank" rel="noreferrer" aria-disabled={!phone} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: 42, borderRadius: 9, background: phone ? '#15803d' : '#94a3b8', color: '#fff', textDecoration: 'none', fontWeight: 700, fontSize: 13 }}>WhatsApp</a>
+                  <a href={phone ? `tel:+${phone}` : undefined} aria-disabled={!phone} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: 42, border: '1px solid #d97706', borderRadius: 9, background: '#fff', color: '#a64b0b', textDecoration: 'none', fontWeight: 700, fontSize: 13 }}>Ligar</a>
+                </div>
+              </article>
+            })}
+          </div>
+        })()}
+      </>}
     </section>
   )
 }
