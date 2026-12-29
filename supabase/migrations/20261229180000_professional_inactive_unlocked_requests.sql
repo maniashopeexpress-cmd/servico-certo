@@ -85,7 +85,7 @@ begin
         where sx.request_id = sr.id
       )
     )
-  ) or u.id is not null
+  ) or (sr.status = 'client_inactive' and u.id is not null)
   group by sr.id, sc.name, n.name, u.id, pg.latitude, pg.longitude, rg.latitude, rg.longitude,
     pd.street, pd.address_number, pd.address_complement, pd.neighborhood, pd.city, pd.state,
     cd.street, cd.address_number, cd.address_complement, cd.neighborhood, cd.city, cd.state, sr.status
