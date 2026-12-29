@@ -79,7 +79,7 @@ revoke all on function private.professional_can_view_request_photos(bigint) from
 revoke all on function private.professional_can_view_request_photos(bigint) from anon;
 grant execute on function private.professional_can_view_request_photos(bigint) to authenticated;
 
-create or replace function public.professional_list_available_requests_v2()
+create or replace function public.professional_list_available_requests_v3()
 returns table(
   request_id bigint, title text, description text, category_name text,
   neighborhood_name text, postal_code text, created_at timestamptz,
@@ -177,9 +177,9 @@ begin
 end;
 $function$;
 
-revoke all on function public.professional_list_available_requests_v2() from public;
-revoke all on function public.professional_list_available_requests_v2() from anon;
-grant execute on function public.professional_list_available_requests_v2() to authenticated;
+revoke all on function public.professional_list_available_requests_v3() from public;
+revoke all on function public.professional_list_available_requests_v3() from anon;
+grant execute on function public.professional_list_available_requests_v3() to authenticated;
 
 drop policy if exists "Service request photos read own or admin" on storage.objects;
 create policy "Service request photos read own admin or eligible professionals"
