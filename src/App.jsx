@@ -2811,7 +2811,7 @@ function ClientRequestsPortal({ onNewRequest, onEditDetails, onSwitchAccount, on
                         {phoneDigits && <a href={'https://wa.me/' + whatsappDigits} target="_blank" rel="noreferrer" style={{padding:'8px 12px',borderRadius:8,background:'#e8f7ee',color:'#176b48',fontWeight:700,textDecoration:'none'}}>WhatsApp</a>}
                         {professional.professional_email && <a href={'mailto:' + professional.professional_email} style={{padding:'8px 12px',borderRadius:8,background:'#eff6ff',color:'#1d4ed8',fontWeight:700,textDecoration:'none'}}>Enviar e-mail</a>}
                       </div>
-                    </div></details>
+                    </article>
                   })}
                 </div>
               </section>}
@@ -2908,7 +2908,7 @@ function ClientRequestsPortal({ onNewRequest, onEditDetails, onSwitchAccount, on
                         {phoneDigits && <a href={'https://wa.me/' + whatsappDigits} target="_blank" rel="noreferrer" style={{padding:'8px 12px',borderRadius:8,background:'#e8f7ee',color:'#176b48',fontWeight:700,textDecoration:'none'}}>WhatsApp</a>}
                         {professional.professional_email && <a href={'mailto:' + professional.professional_email} style={{padding:'8px 12px',borderRadius:8,background:'#eff6ff',color:'#1d4ed8',fontWeight:700,textDecoration:'none'}}>Enviar e-mail</a>}
                       </div>
-                    </div></details>
+                    </article>
                   })}
                 </div>
               </section>}
