@@ -2807,8 +2807,9 @@ function ClientRequestsPortal({ onNewRequest, onEditDetails, onSwitchAccount, on
                         <span>{professional.professional_phone ? <a href={'tel:+' + (phoneDigits.startsWith('55') ? phoneDigits : '55' + phoneDigits)} style={{color:'#176b48',fontSize:14,fontWeight:600,textDecoration:'underline'}}>{professional.professional_phone}</a> : 'Não informado'}</span>
                         <span>{professional.professional_email ? <a href={'mailto:' + professional.professional_email} style={{color:'#176b48',fontSize:14,fontWeight:600,textDecoration:'underline'}}>{professional.professional_email}</a> : 'Não informado'}</span>
                       </div>
-                      {phoneDigits && <div style={{display:'flex',alignItems:'center',marginTop:7}}>
-                        <a href={'https://wa.me/' + whatsappDigits} target="_blank" rel="noreferrer" style={{display:'inline-flex',visibility:'visible',opacity:1,alignItems:'center',justifyContent:'center',gap:3,margin:0,padding:'2px 6px',border:'1px solid #cfe9d8',borderRadius:5,background:'#e8f7ee',color:'#176b48',fontSize:11,fontWeight:600,lineHeight:1.2,minHeight:0,width:'auto',textDecoration:'none'}}>WhatsApp ↗</a>
+                      {phoneDigits && <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:8,marginTop:10}}>
+                        <a href={'https://wa.me/' + whatsappDigits} target="_blank" rel="noreferrer" style={{display:'flex',alignItems:'center',justifyContent:'center',minHeight:42,border:0,borderRadius:9,background:'#15803d',color:'#fff',textDecoration:'none',fontWeight:700,fontSize:13}}>WhatsApp</a>
+                        <a href={'tel:+' + (phoneDigits.startsWith('55') ? phoneDigits : '55' + phoneDigits)} style={{display:'flex',alignItems:'center',justifyContent:'center',minHeight:42,border:'1px solid #d97706',borderRadius:9,background:'#fff',color:'#a64b0b',textDecoration:'none',fontWeight:700,fontSize:13}}>Ligar</a>
                       </div>}
                     </article>
                   })}
@@ -2902,11 +2903,10 @@ function ClientRequestsPortal({ onNewRequest, onEditDetails, onSwitchAccount, on
                         <span>{professional.professional_phone || 'Não informado'}</span>
                         <span>{professional.professional_email || 'Não informado'}</span>
                       </div>
-                      <div style={{display:'flex',gap:8,flexWrap:'wrap',marginTop:12}}>
-                        {phoneDigits && <a href={'tel:+' + (phoneDigits.startsWith('55') ? phoneDigits : '55' + phoneDigits)} style={{padding:'8px 12px',borderRadius:8,background:'#edf7f1',color:'#216342',fontWeight:700,textDecoration:'none'}}>Ligar</a>}
-                        {phoneDigits && <a href={'https://wa.me/' + whatsappDigits} target="_blank" rel="noreferrer" style={{padding:'8px 12px',borderRadius:8,background:'#e8f7ee',color:'#176b48',fontWeight:700,textDecoration:'none'}}>WhatsApp</a>}
-                        {professional.professional_email && <a href={'mailto:' + professional.professional_email} style={{padding:'8px 12px',borderRadius:8,background:'#eff6ff',color:'#1d4ed8',fontWeight:700,textDecoration:'none'}}>Enviar e-mail</a>}
-                      </div>
+                      {phoneDigits && <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:8,marginTop:10}}>
+                        <a href={'https://wa.me/' + whatsappDigits} target="_blank" rel="noreferrer" style={{display:'flex',alignItems:'center',justifyContent:'center',minHeight:42,border:0,borderRadius:9,background:'#15803d',color:'#fff',textDecoration:'none',fontWeight:700,fontSize:13}}>WhatsApp</a>
+                        <a href={'tel:+' + (phoneDigits.startsWith('55') ? phoneDigits : '55' + phoneDigits)} style={{display:'flex',alignItems:'center',justifyContent:'center',minHeight:42,border:'1px solid #d97706',borderRadius:9,background:'#fff',color:'#a64b0b',textDecoration:'none',fontWeight:700,fontSize:13}}>Ligar</a>
+                      </div>}
                     </article>
                   })}
                 </div>
