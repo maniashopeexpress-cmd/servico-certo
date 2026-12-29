@@ -2728,6 +2728,11 @@ function ClientRequestsPortal({ onNewRequest, onEditDetails, onSwitchAccount, on
         const { error: uploadError } = await supabase.storage.from('service-request-photos').upload(path, file, { upsert: false, contentType })
         if (uploadError) throw uploadError
         uploaded.push(path)
+        // Obtenha a URL de exibição antes de registrar a foto no banco.
+        // Se a URL falhar, o arquivo ainda é órfão e será removido no catch.
+        const { data: signed, error: signedError } = await supabase.storage.from('service-request-photos').createSignedUrl(path, 3600)
+        if (signedError || !signed?.signedUrl) throw signedError || new Error('Não foi possível preparar a visualização da foto. O arquivo será descartado e nada será registrado.')
+
         const { data: added, error: addError } = await supabase.rpc('client_add_own_request_photo', {
           p_request_id: request.id,
           p_photo_path: path,
@@ -2740,8 +2745,6 @@ function ClientRequestsPortal({ onNewRequest, onEditDetails, onSwitchAccount, on
         }).then(({ error: aiModerationError }) => {
           if (aiModerationError) console.warn('A análise automática da foto não concluiu; ela seguirá para moderação humana:', aiModerationError)
         }).catch(aiModerationError => console.warn('Falha ao iniciar a análise automática da foto; ela seguirá para moderação humana:', aiModerationError))
-        const { data: signed, error: signedError } = await supabase.storage.from('service-request-photos').createSignedUrl(path, 3600)
-        if (signedError || !signed?.signedUrl) throw signedError || new Error('A foto foi salva, mas não foi possível exibi-la agora.')
         setRequests(items => items.map(item => item.id === request.id
           ? { ...item, photoItems: [...(item.photoItems || []), { path, url: signed.signedUrl, moderationStatus: 'pending_review' }] }
           : item))
