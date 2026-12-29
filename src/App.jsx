@@ -4276,17 +4276,26 @@ function App() {
   useEffect(() => {
     let active = true
     async function loadPhoneReferenceData() {
-      const [{ data: areaCodes, error: areaError }, { data: rules, error: rulesError }] = await Promise.all([
-        supabase.from('area_codes').select('ddd'),
-        supabase.from('phone_number_rules').select('ddd, number_type, subscriber_length, first_digit_from, first_digit_to'),
-      ])
-      if (areaError || rulesError) {
-        console.error('Não foi possível carregar as regras oficiais de telefone:', areaError || rulesError)
-        return
-      }
-      if (active) {
-        setValidAreaCodes((areaCodes || []).map(item => String(item.ddd ?? '').replace(/\D/g, '').slice(-2).padStart(2, '0')))
-        setPhoneNumberRules(rules || [])
+      const maxAttempts = 3
+      for (let attempt = 1; attempt <= maxAttempts && active; attempt += 1) {
+        try {
+          const [{ data: areaCodes, error: areaError }, { data: rules, error: rulesError }] = await Promise.all([
+            supabase.from('area_codes').select('ddd'),
+            supabase.from('phone_number_rules').select('ddd, number_type, subscriber_length, first_digit_from, first_digit_to'),
+          ])
+          if (areaError) throw areaError
+          if (rulesError) throw rulesError
+          const normalizedAreaCodes = (areaCodes || []).map(item => String(item.ddd ?? '').replace(/\D/g, '').slice(-2).padStart(2, '0')).filter(Boolean)
+          if (!normalizedAreaCodes.length || !(rules || []).length) throw new Error('As tabelas de referência de telefone retornaram vazias.')
+          if (active) {
+            setValidAreaCodes(normalizedAreaCodes)
+            setPhoneNumberRules(rules || [])
+          }
+          return
+        } catch (error) {
+          console.error(`Falha ao carregar referências de telefone (tentativa ${attempt}/${maxAttempts}):`, error)
+          if (attempt < maxAttempts) await new Promise(resolve => window.setTimeout(resolve, 900 * attempt))
+        }
       }
     }
     loadPhoneReferenceData()
@@ -4347,7 +4356,7 @@ function App() {
 
   function handleRequestPhoneChange(value) {
     setRequestPhone(formatPhone(value))
-    setRequestPhoneError(validAreaCodes.length === 67 && phoneNumberRules.length === 134 ? getBrazilianPhoneError(value, validAreaCodes, phoneNumberRules) : '')
+    setRequestPhoneError(validAreaCodes.length > 0 && phoneNumberRules.length > 0 ? getBrazilianPhoneError(value, validAreaCodes, phoneNumberRules) : '')
   }
 
   async function handleProfessionalSignupStep(event) {
@@ -4355,7 +4364,7 @@ function App() {
     setMessage('')
     const digits = getPhoneDigits(phone)
     if (professionalSignupStep === 0) {
-      if (validAreaCodes.length !== 67 || phoneNumberRules.length !== 134) return showMessage('Aguarde o carregamento das regras de telefone e tente novamente.')
+      if (validAreaCodes.length === 0 || phoneNumberRules.length === 0) return showMessage('Aguarde o carregamento das regras de telefone e tente novamente.')
       const error = getBrazilianPhoneError(phone, validAreaCodes, phoneNumberRules, true)
       if (error || digits.length !== 11) {
         setPhoneError(error || 'Informe um celular válido com DDD.')
@@ -4411,7 +4420,7 @@ function App() {
 
   function handleSignupPhoneChange(value) {
     setPhone(formatPhone(value))
-    setPhoneError(validAreaCodes.length === 67 && phoneNumberRules.length === 134
+    setPhoneError(validAreaCodes.length > 0 && phoneNumberRules.length > 0
       ? getBrazilianPhoneError(value, validAreaCodes, phoneNumberRules)
       : '')
   }
@@ -4529,7 +4538,7 @@ function App() {
       setRequestNotice('Informe seu telefone para que o profissional possa entrar em contato.')
       return
     }
-    if (validAreaCodes.length !== 67 || phoneNumberRules.length !== 134) {
+    if (validAreaCodes.length === 0 || phoneNumberRules.length === 0) {
       setRequestNotice('Não foi possível carregar as regras de validação do telefone. Aguarde um instante e tente novamente.')
       return
     }
@@ -4809,7 +4818,7 @@ function App() {
     setMessage('')
     if (!fullName.trim()) return showMessage('Informe seu nome.')
     if (account === 'client' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) return showMessage('Informe um e-mail válido para acessar sua conta.')
-    if (validAreaCodes.length !== 67 || phoneNumberRules.length !== 134) return showMessage('Não foi possível carregar as regras oficiais de telefone. Aguarde um instante e tente novamente.')
+    if (validAreaCodes.length === 0 || phoneNumberRules.length === 0) return showMessage('Não foi possível carregar as regras oficiais de telefone. Aguarde um instante e tente novamente.')
     const phoneValidationError = getBrazilianPhoneError(phone, validAreaCodes, phoneNumberRules, true)
     if (phoneValidationError) {
       setPhoneError(phoneValidationError)
@@ -5139,9 +5148,9 @@ function App() {
                   <label>Telefone<input type="tel" inputMode="tel" name="request-phone-local" value={requestPhone} onChange={e => handleRequestPhoneChange(e.target.value)} placeholder="(11) 99999-9999" maxLength="20" autoComplete="tel" autoCapitalize="off" spellCheck={false} aria-invalid={Boolean(requestPhoneError)} aria-describedby="request-phone-help" required/></label>{requestPhoneError && <small id="request-phone-help" role="alert" style={{color:'var(--danger, #c62828)'}}>{requestPhoneError}</small>}
                 </div>
                 <div className="request-location-field request-cep-field">
-                  <label htmlFor="request-cep">CEP</label>
+                  <label htmlFor="request-cep">CEP do local do serviço</label>
                   <input id="request-cep" type="text" name="service-cep" inputMode="numeric" value={requestCep} onChange={e => { const digits = e.target.value.replace(/\D/g, '').slice(0, 8); const value = digits.length > 5 ? digits.slice(0, 5) + '-' + digits.slice(5) : digits; setRequestCep(value); setRequestCepResult(null); setRequestCepError(''); setRequestStreet(''); setRequestAddress(''); setRequestAddressNumber(''); setRequestAddressComplement(''); setRequestNotice(''); if (digits.length === 8) lookupRequestCep(value) }} onBlur={() => { if (requestCep.replace(/\D/g, '').length === 8 && !requestCepResult && !requestCepLoading) lookupRequestCep() }} onKeyDown={e => { if (e.key === "Enter") { e.preventDefault(); if (!requestCepResult && !requestCepLoading) lookupRequestCep() } }} placeholder="00000-000" autoComplete="postal-code" maxLength={9} aria-describedby="request-cep-help" required/>
-                  <small id="request-cep-help">Digite os 8 números para localizar seu endereço automaticamente.</small>
+                  <small id="request-cep-help">Informe o CEP do endereço onde o serviço será realizado. Pode ser sua casa, uma empresa ou o endereço de outra pessoa; não precisa ser seu endereço residencial.</small>
                   {requestCepLoading && <small role="status">Consultando CEP...</small>}
                   {requestCepError && <small className="request-cep-error" role="alert">{requestCepError}</small>}
                   {requestCepResult && requestCepResult.allowed && <>
