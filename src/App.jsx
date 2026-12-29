@@ -3483,6 +3483,9 @@ function App() {
   const [isAdmin, setIsAdmin] = useState(false)
   const [isAuthenticated, setIsAuthenticated] = useState(false)
   const [authSessionReady, setAuthSessionReady] = useState(false)
+  const [currentUserDisplayName, setCurrentUserDisplayName] = useState('')
+  const [currentUserAccountLabel, setCurrentUserAccountLabel] = useState('')
+  const initialAuthenticatedRouteHandled = useRef(false)
   const [professionalAreaNotice, setProfessionalAreaNotice] = useState('')
   const [showClientAreaPrompt, setShowClientAreaPrompt] = useState(false)
   const [clientDetailsReturnPage, setClientDetailsReturnPage] = useState('client-portal')
@@ -3966,6 +3969,55 @@ function App() {
     })
     return () => { alive = false; authListener.subscription.unsubscribe() }
   }, [])
+
+  useEffect(() => {
+    if (!authSessionReady || !isAuthenticated || initialAuthenticatedRouteHandled.current) return
+    initialAuthenticatedRouteHandled.current = true
+    let active = true
+    async function routeAuthenticatedUser() {
+      try {
+        const { data: authData, error: authError } = await supabase.auth.getUser()
+        if (authError) throw authError
+        const user = authData?.user
+        if (!user?.id || !active) return
+        const [{ data: profile, error: profileError }, { data: adminAccess, error: adminError }] = await Promise.all([
+          supabase.from('profiles').select('full_name, account_type').eq('id', user.id).maybeSingle(),
+          supabase.rpc('is_current_user_admin'),
+        ])
+        if (!active) return
+        if (profileError) throw profileError
+        const displayName = String(profile?.full_name || user.user_metadata?.full_name || user.user_metadata?.name || user.email || 'Usuário').trim()
+        setCurrentUserDisplayName(displayName)
+        if (!adminError && adminAccess === true) {
+          setCurrentUserAccountLabel('administrador')
+          setCurrentPage('admin')
+          return
+        }
+        const query = new URLSearchParams(window.location.search)
+        const intendedArea = window.localStorage.getItem('servico-certo-auth-intended-area')
+        const accountType = profile?.account_type || user.user_metadata?.account_type
+        const { data: professionalProfile, error: professionalProfileError } = await supabase.from('professional_private_profiles').select('user_id').eq('user_id', user.id).maybeSingle()
+        if (professionalProfileError) console.warn('Não foi possível verificar o perfil profissional:', professionalProfileError)
+        if (!active) return
+        const isProfessional = accountType === 'professional' || Boolean(professionalProfile?.user_id)
+        const openProfessional = query.get('area') === 'profissional' || intendedArea === 'professional' || (isProfessional && accountType !== 'both')
+        if (openProfessional) {
+          setCurrentUserAccountLabel('profissional')
+          window.localStorage.removeItem('servico-certo-auth-intended-area')
+          await startProfessionalArea()
+        } else {
+          setCurrentUserAccountLabel('cliente')
+          setCurrentPage('client-portal')
+          setAuthMode(null)
+          window.scrollTo(0, 0)
+        }
+      } catch (error) {
+        console.error('Não foi possível direcionar a conta autenticada:', error)
+      }
+    }
+    routeAuthenticatedUser()
+    return () => { active = false }
+  }, [authSessionReady, isAuthenticated])
 
   useEffect(() => {
     const query = new URLSearchParams(window.location.search)
@@ -5110,6 +5162,7 @@ function App() {
         </nav>
         <div className="header-actions">
           {isAdmin && <button className="nav-link" onClick={() => { setCurrentPage('admin'); loadAdminRequests(); window.scrollTo(0,0) }}>Administração</button>}
+          {authSessionReady && isAuthenticated && currentUserDisplayName && <div className="auth-identity" style={{display:'flex',alignItems:'center',gap:6,flexWrap:'wrap',fontSize:13,color:'#526171'}}><span>Você está logado como <strong style={{color:'#17212b'}}>{currentUserDisplayName}</strong>{currentUserAccountLabel ? ` (${currentUserAccountLabel})` : ''}. Não é você?</span><button type="button" className="clean-client-login" onClick={async () => { await supabase.auth.signOut(); setCurrentUserDisplayName(''); setCurrentUserAccountLabel(''); setEmail(''); setIsAuthenticated(false); setIsAdmin(false); setCurrentPage('home'); window.scrollTo(0,0) }} style={{padding:0,border:0,background:'transparent',color:'#176b48',textDecoration:'underline'}}>Clique aqui para sair</button></div>}
           {authSessionReady && !isAuthenticated && <button className="clean-client-login" onClick={() => openAuth('login','client',null)}>Entrar</button>}
         </div>
       </header>}
