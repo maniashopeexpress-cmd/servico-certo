@@ -1773,8 +1773,9 @@ html,body,.app-shell{background:#fff;color:#252a2b;color-scheme:light}
 .request-card-category{min-width:0;font-size:12px}
 .request-card-status-actions{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap}
 .request-status-pill{display:inline-flex;align-items:center;flex-shrink:0;padding:7px 11px;border-radius:99px;font-size:13px;font-weight:700;white-space:nowrap}
-.request-edit-button{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:32px;padding:6px 10px;border:1px solid #e8d28b;border-radius:8px;background:#fff9e8;color:#805b12;font-size:13px;font-weight:600;white-space:nowrap}
-.request-edit-button:hover{background:#fff3cf}
+.request-edit-button{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:36px;padding:7px 12px;border:1px solid #e96b32;border-radius:9px;background:#fff7f2;color:#cf5723;font-size:13px;font-weight:700;white-space:nowrap;transition:background .18s,border-color .18s,color .18s}
+.request-edit-button:hover{background:#ffede3;border-color:#cf5723;color:#b8491d}
+.request-edit-button:focus-visible{outline:3px solid #e96b3240;outline-offset:2px}
 .client-portal-shell article p{font-size:14px;line-height:1.6}
 .client-portal-shell article small,.client-portal-shell article>div:last-of-type{font-size:13px}
 @media(max-width:700px){
