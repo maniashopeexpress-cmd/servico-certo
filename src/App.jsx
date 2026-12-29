@@ -4280,7 +4280,7 @@ function App() {
         return
       }
       if (active) {
-        setValidAreaCodes((areaCodes || []).map(item => String(item.ddd).padStart(2, '0')))
+        setValidAreaCodes((areaCodes || []).map(item => String(item.ddd ?? '').replace(/\D/g, '').slice(-2).padStart(2, '0')))
         setPhoneNumberRules(rules || [])
       }
     }
@@ -4342,7 +4342,7 @@ function App() {
 
   function handleRequestPhoneChange(value) {
     setRequestPhone(formatPhone(value))
-    setRequestPhoneError(getBrazilianPhoneError(value, validAreaCodes, phoneNumberRules))
+    setRequestPhoneError(validAreaCodes.length === 67 && phoneNumberRules.length === 134 ? getBrazilianPhoneError(value, validAreaCodes, phoneNumberRules) : '')
   }
 
   async function handleProfessionalSignupStep(event) {
