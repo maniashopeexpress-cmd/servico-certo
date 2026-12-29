@@ -2736,7 +2736,7 @@ function ClientRequestsPortal({ onNewRequest, onEditDetails, onSwitchAccount, on
                 <span style={{fontSize:13,color:"#64748b"}}>Pedido #{request.id}{request.created_at ? " · "+new Date(request.created_at).toLocaleDateString("pt-BR") : ""}</span>
                 {request.serviceOptionNames?.length>0 && <strong style={{fontSize:14,color:"#16324f"}}>{request.serviceOptionNames.join(" · ")}</strong>}
                 {request.description && <span style={{fontSize:14,color:"#526171",lineHeight:1.45,display:"-webkit-box",WebkitLineClamp:2,WebkitBoxOrient:"vertical",overflow:"hidden"}}>{request.description}</span>}
-                <span style={{fontSize:12,color:"#a14a17",fontWeight:700}}>Ver detalhes⌄</span>
+                <span style={{fontSize:12,color:"#a14a17",fontWeight:700}}>{expandedRequestId === request.id ? "Recolher detalhes⌃" : "Ver detalhes⌄"}</span>
               </summary><div style={{padding:"0 18px 18px"}}>
               <div className="request-card-topline">
                 <span className="section-kicker request-card-category">{request.category_name || 'Solicitação'}</span>
@@ -3047,6 +3047,7 @@ function ProfessionalOpportunitiesPortal({ onEditDetails, onSignOut, onSwitchToC
   const [unlockedDistance, setUnlockedDistance] = useState('any')
   const [unlockedSort, setUnlockedSort] = useState('recent')
   const [expandedDescriptions, setExpandedDescriptions] = useState({})
+  const [expandedUnlockedCards, setExpandedUnlockedCards] = useState({})
   const [menuOpen, setMenuOpen] = useState(false)
   const [followups, setFollowups] = useState({})
   const [trackingBusyId, setTrackingBusyId] = useState(null)
@@ -3342,33 +3343,39 @@ function ProfessionalOpportunitiesPortal({ onEditDetails, onSignOut, onSwitchToC
               const address = [item.client_street, item.client_address_number, item.client_address_complement, item.client_neighborhood, item.client_city, item.client_state].filter(Boolean).join(', ')
               const long = String(item.description || '').length > 115
               const expanded = !!expandedDescriptions[item.request_id]
-              return <article key={item.request_id} style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 14, padding: 14, boxShadow: '0 4px 14px rgba(15,23,42,.06)', color: '#334155', fontSize: 13, lineHeight: 1.4, overflowWrap: 'anywhere' }}>
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}><strong style={{ color: '#16324f', fontSize: 15 }}>{item.category_name || 'Serviço'}</strong><span style={{ flexShrink: 0, borderRadius: 20, background: '#e8f7ee', color: '#176b48', padding: '5px 9px', fontWeight: 700, fontSize: 12 }}>{item.distance_km == null ? 'Distância indisponível' : `${Number(item.distance_km).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} km`}</span></div>
-                {!!(item.selected_services || []).length && <p style={{ margin: '2px 0 0', color: '#64748b' }}>{item.selected_services.join(', ')}</p>}
-                <small style={{ display: 'block', color: '#94a3b8', margin: '4px 0 7px' }}>Pedido #{item.request_id} · {formatDate(item.created_at)}</small>
-                <p style={{ margin: '0 0 3px', display: '-webkit-box', WebkitLineClamp: expanded ? 'unset' : 2, WebkitBoxOrient: 'vertical', overflow: expanded ? 'visible' : 'hidden', whiteSpace: 'pre-wrap' }}>{item.description}</p>
-                {long && <button type="button" onClick={() => setExpandedDescriptions(current => ({ ...current, [item.request_id]: !expanded }))} style={{ border: 0, padding: 0, background: 'transparent', color: '#b45309', fontWeight: 700, fontSize: 12 }}>{expanded ? 'ver menos' : 'ver mais'}</button>}
-                <div style={{ display: 'grid', gap: 5, margin: '9px 0 11px', paddingTop: 8, borderTop: '1px solid #f1f5f9' }}>
-                  <strong style={{ color: '#16324f', fontSize: 14 }}>{item.client_first_name || 'Cliente'}</strong>
-                  {item.client_phone && <a href={`tel:+${phone}`} style={{ color: '#334155', textDecoration: 'none' }}>☎ {item.client_phone}</a>}
-                  {item.client_email && <a href={`mailto:${item.client_email}`} style={{ color: '#334155', textDecoration: 'none' }}>✉ {item.client_email}</a>}
-                  {address && <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`} target="_blank" rel="noreferrer" style={{ color: '#334155', textDecoration: 'none' }}>⌖ {address}</a>}
+              const cardExpanded = !!expandedUnlockedCards[item.request_id]
+              return <details key={item.request_id} onToggle={event => setExpandedUnlockedCards(current => ({ ...current, [item.request_id]: event.currentTarget.open }))} style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 14, boxShadow: '0 4px 14px rgba(15,23,42,.06)', color: '#334155', fontSize: 13, lineHeight: 1.4, overflowWrap: 'anywhere' }}>
+                <summary style={{ listStyle: 'none', cursor: 'pointer', padding: 14, display: 'grid', gap: 5 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}><strong style={{ color: '#16324f', fontSize: 15 }}>{item.category_name || 'Serviço'}</strong><span style={{ flexShrink: 0, borderRadius: 20, background: '#e8f7ee', color: '#176b48', padding: '5px 9px', fontWeight: 700, fontSize: 12 }}>{item.distance_km == null ? 'Distância indisponível' : `${Number(item.distance_km).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} km`}</span></div>
+                  {!!(item.selected_services || []).length && <span style={{ color: '#64748b' }}>{item.selected_services.join(', ')}</span>}
+                  <small style={{ display: 'block', color: '#94a3b8' }}>Pedido #{item.request_id} · {formatDate(item.created_at)}</small>
+                  <span style={{ color: '#334155', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', whiteSpace: 'pre-wrap' }}>{item.description}</span>
+                  <span style={{ color: '#a14a17', fontSize: 12, fontWeight: 700 }}>{cardExpanded ? 'Recolher detalhes⌃' : 'Ver detalhes⌄'}</span>
+                </summary>
+                <div style={{ padding: '0 14px 14px' }}>
+                  <p style={{ margin: '0 0 3px', whiteSpace: 'pre-wrap' }}>{item.description}</p>
+                  <div style={{ display: 'grid', gap: 5, margin: '9px 0 11px', paddingTop: 8, borderTop: '1px solid #f1f5f9' }}>
+                    <strong style={{ color: '#16324f', fontSize: 14 }}>{item.client_first_name || 'Cliente'}</strong>
+                    {item.client_phone && <a href={`tel:+${phone}`} style={{ color: '#334155', textDecoration: 'none' }}>☎ {item.client_phone}</a>}
+                    {item.client_email && <a href={`mailto:${item.client_email}`} style={{ color: '#334155', textDecoration: 'none' }}>✉ {item.client_email}</a>}
+                    {address && <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`} target="_blank" rel="noreferrer" style={{ color: '#334155', textDecoration: 'none' }}>⌖ {address}</a>}
+                  </div>
+                  <div style={{ display: 'grid', gap: 7, margin: '10px 0' }}>
+                    <label htmlFor={`followup-${item.request_id}`} style={{ color: '#16324f', fontWeight: 700, fontSize: 12 }}>Situação do atendimento</label>
+                    <select id={`followup-${item.request_id}`} value={followups[item.request_id]?.status || 'not_contacted'} disabled={trackingBusyId === item.request_id} onChange={event => saveFollowup(item, event.target.value)} style={{ width: '100%', minHeight: 39, padding: '8px 10px', border: '1px solid #cbd5e1', borderRadius: 9, background: '#fff', color: '#334155', fontSize: 13 }}>
+                      <option value="not_contacted">Ainda não atendi</option>
+                      <option value="attended">Já atendi o cliente</option>
+                      <option value="no_contact">Não consegui contato</option>
+                      <option value="not_interested">Não tenho interesse</option>
+                    </select>
+                  </div>
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+                    <button type="button" onClick={() => setWhatsappChoiceItem(item)} disabled={!phone} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: 42, border: 0, borderRadius: 9, background: phone ? '#15803d' : '#94a3b8', color: '#fff', fontWeight: 700, fontSize: 13, cursor: phone ? 'pointer' : 'not-allowed' }}>WhatsApp</button>
+                    <a href={phone ? `tel:+${phone}` : undefined} aria-disabled={!phone} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: 42, border: '1px solid #d97706', borderRadius: 9, background: '#fff', color: '#a64b0b', textDecoration: 'none', fontWeight: 700, fontSize: 13 }}>Ligar</a>
+                  </div>
+                  <button type="button" disabled={trackingBusyId === item.request_id} onClick={() => hideUnlockedItem(item)} style={{ justifySelf: 'start', border: 0, background: 'transparent', color: '#64748b', padding: '4px 0', fontSize: 12, textDecoration: 'underline', cursor: 'pointer' }}>Remover da minha lista</button>
                 </div>
-                <div style={{ display: 'grid', gap: 7, margin: '10px 0' }}>
-                  <label htmlFor={`followup-${item.request_id}`} style={{ color: '#16324f', fontWeight: 700, fontSize: 12 }}>Situação do atendimento</label>
-                  <select id={`followup-${item.request_id}`} value={followups[item.request_id]?.status || 'not_contacted'} disabled={trackingBusyId === item.request_id} onChange={event => saveFollowup(item, event.target.value)} style={{ width: '100%', minHeight: 39, padding: '8px 10px', border: '1px solid #cbd5e1', borderRadius: 9, background: '#fff', color: '#334155', fontSize: 13 }}>
-                    <option value="not_contacted">Ainda não atendi</option>
-                    <option value="attended">Já atendi o cliente</option>
-                    <option value="no_contact">Não consegui contato</option>
-                    <option value="not_interested">Não tenho interesse</option>
-                  </select>
-                </div>
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
-                  <button type="button" onClick={() => setWhatsappChoiceItem(item)} disabled={!phone} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: 42, border: 0, borderRadius: 9, background: phone ? '#15803d' : '#94a3b8', color: '#fff', fontWeight: 700, fontSize: 13, cursor: phone ? 'pointer' : 'not-allowed' }}>WhatsApp</button>
-                  <a href={phone ? `tel:+${phone}` : undefined} aria-disabled={!phone} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: 42, border: '1px solid #d97706', borderRadius: 9, background: '#fff', color: '#a64b0b', textDecoration: 'none', fontWeight: 700, fontSize: 13 }}>Ligar</a>
-                </div>
-                <button type="button" disabled={trackingBusyId === item.request_id} onClick={() => hideUnlockedItem(item)} style={{ justifySelf: 'start', border: 0, background: 'transparent', color: '#64748b', padding: '4px 0', fontSize: 12, textDecoration: 'underline', cursor: 'pointer' }}>Remover da minha lista</button>
-              </article>
+              </details>
             })}
           </div>
         })()}
