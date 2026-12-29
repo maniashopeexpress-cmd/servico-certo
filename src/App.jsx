@@ -1991,7 +1991,7 @@ function ServiceOptionsPicker({ category, value = [], onChange, idPrefix = 'serv
       <fieldset className="service-option-group">
         <legend>Você já tem o aparelho de ar-condicionado?</legend>
         <div className="service-option-grid">
-          {['Sim', 'Não'].map(answer => <label className="service-option-check" key={answer}><input type="radio" name={idPrefix+'-has-air-conditioner'} checked={hasAirConditioner === answer} onChange={() => setAirConditioner(answer)}/><span>{answer}</span></label>)}
+          {['Sim', 'Não'].map(answer => <label className="service-option-check" key={answer}><input type="radio" name={idPrefix+'-has-air-conditioner'} required checked={hasAirConditioner === answer} onChange={() => setAirConditioner(answer)}/><span>{answer}</span></label>)}
         </div>
       </fieldset>
       <fieldset className="service-option-group">
@@ -4482,9 +4482,13 @@ function App() {
       setRequestNotice('Escolha a categoria do serviço.')
       return
     }
-    if (requestCategory === 'Ar-condicionado' && !requestSelectedServices.some(item => item === 'Aparelho: Sim' || item === 'Aparelho: Não')) {
-      setRequestNotice('Informe se você já tem o aparelho de ar-condicionado.')
-      return
+    if (requestCategory === 'Ar-condicionado') {
+      const hasAnsweredAppliance = requestSelectedServices.filter(item => item === 'Aparelho: Sim' || item === 'Aparelho: Não').length === 1
+      if (!hasAnsweredAppliance) {
+        setRequestNotice('Obrigatório: informe se você já tem o aparelho de ar-condicionado. Selecione Sim ou Não para continuar.')
+        document.querySelector('.air-conditioning-picker input[type="radio"]')?.focus()
+        return
+      }
     }
     const serviceOptionIds = getRequestServiceOptionIds(requestCategory, requestSelectedServices)
     if (!serviceOptionIds.length) {
