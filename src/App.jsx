@@ -2055,6 +2055,18 @@ function getPhoneDigits(value) {
   return digits
 }
 
+const BRAZIL_AREA_CODES = [
+  '11','12','13','14','15','16','17','18','19','21','22','24','27','28',
+  '31','32','33','34','35','37','38','41','42','43','44','45','46',
+  '47','48','49','51','53','54','55','61','62','63','64','65','66','67',
+  '68','69','71','73','74','75','77','79','81','82','83','84','85','86',
+  '87','88','89','91','92','93','94','95','96','97','98','99',
+]
+const BRAZIL_PHONE_RULES = BRAZIL_AREA_CODES.flatMap(ddd => [
+  { ddd, number_type: 'mobile', subscriber_length: 9, first_digit_from: 9, first_digit_to: 9 },
+  { ddd, number_type: 'landline', subscriber_length: 8, first_digit_from: 2, first_digit_to: 5 },
+])
+
 function getBrazilianPhoneError(value, validAreaCodes, phoneNumberRules, requireComplete = false) {
   const digits = getPhoneDigits(value)
   if (!digits) return ''
@@ -3478,8 +3490,8 @@ function App() {
   const [requestCepLoading, setRequestCepLoading] = useState(false)
   const [requestCepError, setRequestCepError] = useState('')
   const [neighborhoods, setNeighborhoods] = useState([])
-  const [validAreaCodes, setValidAreaCodes] = useState([])
-  const [phoneNumberRules, setPhoneNumberRules] = useState([])
+  const [validAreaCodes] = useState(BRAZIL_AREA_CODES)
+  const [phoneNumberRules] = useState(BRAZIL_PHONE_RULES)
 
   const professionalSignupDraftHydrated = useRef(false)
   useEffect(() => {
@@ -4273,34 +4285,6 @@ function App() {
     return () => { active = false }
   }, [])
 
-  useEffect(() => {
-    let active = true
-    async function loadPhoneReferenceData() {
-      const maxAttempts = 3
-      for (let attempt = 1; attempt <= maxAttempts && active; attempt += 1) {
-        try {
-          const [{ data: areaCodes, error: areaError }, { data: rules, error: rulesError }] = await Promise.all([
-            supabase.from('area_codes').select('ddd'),
-            supabase.from('phone_number_rules').select('ddd, number_type, subscriber_length, first_digit_from, first_digit_to'),
-          ])
-          if (areaError) throw areaError
-          if (rulesError) throw rulesError
-          const normalizedAreaCodes = (areaCodes || []).map(item => String(item.ddd ?? '').replace(/\D/g, '').slice(-2).padStart(2, '0')).filter(Boolean)
-          if (!normalizedAreaCodes.length || !(rules || []).length) throw new Error('As tabelas de referência de telefone retornaram vazias.')
-          if (active) {
-            setValidAreaCodes(normalizedAreaCodes)
-            setPhoneNumberRules(rules || [])
-          }
-          return
-        } catch (error) {
-          console.error(`Falha ao carregar referências de telefone (tentativa ${attempt}/${maxAttempts}):`, error)
-          if (attempt < maxAttempts) await new Promise(resolve => window.setTimeout(resolve, 900 * attempt))
-        }
-      }
-    }
-    loadPhoneReferenceData()
-    return () => { active = false }
-  }, [])
 
   useEffect(() => {
     let active = true
