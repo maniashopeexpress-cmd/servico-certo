@@ -2821,18 +2821,19 @@ function ClientRequestsPortal({ onNewRequest, onEditDetails, onSwitchAccount, on
                 {request.description && <span style={{fontSize:14,color:"#526171",lineHeight:1.45,display:"-webkit-box",WebkitLineClamp:2,WebkitBoxOrient:"vertical",overflow:"hidden"}}>{request.description}</span>}
                 <span style={{display:"inline-flex",alignItems:"center",justifyContent:"center",justifySelf:"start",marginTop:4,minHeight:36,padding:"0 15px",borderRadius:9,background:"#f97316",color:"#fff",fontSize:13,fontWeight:750,boxShadow:"0 3px 8px rgba(249,115,22,.22)"}}>{expandedRequestId === request.id ? "Recolher detalhes  ⌃" : "Ver detalhes  ⌄"}</span>
               </summary><div style={{padding:"0 18px 18px"}}>
-              <div className="request-card-topline">
-                <span className="section-kicker request-card-category">{request.category_name || 'Solicitação'}</span>
-                <div className="request-card-status-actions">
-                  <span className="request-status-pill" style={{background:request.status==='pending_review'?'#fff7e6':'#edf7f1',color:request.status==='pending_review'?'#8a5a00':'#216342'}}>{statusLabels[request.status] || 'Em acompanhamento'}</span>
-                  {['pending_review','needs_changes','open'].includes(request.status) && editingRequestId !== request.id && <button type="button" className="request-edit-button" onClick={() => startEditingRequest(request)}>✎ Editar solicitação</button>}
+              {editingRequestId !== request.id && <>
+                <div className="request-card-topline">
+                  <span className="section-kicker request-card-category">{request.category_name || 'Solicitação'}</span>
+                  <div className="request-card-status-actions">
+                    <span className="request-status-pill" style={{background:request.status==='pending_review'?'#fff7e6':'#edf7f1',color:request.status==='pending_review'?'#8a5a00':'#216342'}}>{statusLabels[request.status] || 'Em acompanhamento'}</span>
+                    {['pending_review','needs_changes','open'].includes(request.status) && <button type="button" className="request-edit-button" onClick={() => startEditingRequest(request)}>Editar</button>}
+                  </div>
                 </div>
-              </div>
-              {request.category_name === 'Ar-condicionado' && request.has_air_conditioner !== null && request.has_air_conditioner !== undefined && <div style={{fontSize:14,color:'#475569',fontWeight:600,marginTop:5,marginBottom:2}}>Já tem o aparelho: {request.has_air_conditioner ? 'Sim' : 'Não'}</div>}{request.serviceOptionNames?.length > 0 && <div style={{fontSize:14,color:'#475569',fontWeight:600,marginTop:5,marginBottom:2}}>{request.serviceOptionNames.join(' · ')}</div>}
+                {request.category_name === 'Ar-condicionado' && request.has_air_conditioner !== null && request.has_air_conditioner !== undefined && <div style={{fontSize:14,color:'#475569',fontWeight:600,marginTop:5,marginBottom:2}}>Já tem o aparelho: {request.has_air_conditioner ? 'Sim' : 'Não'}</div>}
+                {request.serviceOptionNames?.length > 0 && <div style={{fontSize:14,color:'#475569',fontWeight:600,marginTop:5,marginBottom:2}}>{request.serviceOptionNames.join(' · ')}</div>}
+              </>}
               {editingRequestId === request.id ? <div style={{display:'grid',gap:10,margin:'12px 0'}}>
                 <div style={{display:'grid',gap:7}}>
-                  <strong style={{fontSize:14,color:'#334155'}}>Categoria principal: {request.category_name}</strong>
-                  <span style={{fontSize:13,color:'#64748b'}}>A categoria principal não pode ser alterada. Escolha os serviços dentro desta categoria:</span>
                   <ServiceOptionsPicker category={request.category_name} value={editSelectedServices} onChange={setEditSelectedServices} idPrefix={'edit-request-'+request.id} showUnknownEquipment/>
                 </div>
                 <label style={{display:'grid',gap:5,fontSize:13,fontWeight:600,color:'#334155'}}>Descrição do serviço
