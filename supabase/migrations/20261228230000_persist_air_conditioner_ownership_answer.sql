@@ -203,5 +203,5 @@ $function$;
 
 REVOKE ALL ON FUNCTION public.client_get_own_request_appliance_status(bigint) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.client_get_own_request_appliance_status(bigint) TO authenticated;
-REVOKE ALL ON FUNCTION public.client_update_own_service_request(bigint,text,bigint[],boolean) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.client_update_own_service_request(bigint,text,bigint[],boolean) FROM anon, PUBLIC;
 GRANT EXECUTE ON FUNCTION public.client_update_own_service_request(bigint,text,bigint[],boolean) TO authenticated;
