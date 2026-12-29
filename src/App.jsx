@@ -2686,37 +2686,42 @@ function ClientRequestsPortal({ onNewRequest, onEditDetails, onSwitchAccount, on
     event.target.value = ''
     if (!selected.length) return
     photoPickerRequestId.current = request.id
+    photoUploadInProgress.current = true
     const current = requests.find(item => item.id === request.id) || request
     const existing = current.photoItems || []
     const remaining = 5 - existing.length
     if (selected.length > remaining) {
       setPhotoErrorDialog(remaining > 0 ? 'Você pode adicionar mais ' + remaining + ' foto(s). O limite é de 5 por pedido.' : 'Este pedido já atingiu o limite de 5 fotos.')
+      photoUploadInProgress.current = false
+      photoPickerRequestId.current = null
       return
     }
     const allowed = ['image/jpeg','image/png','image/webp','image/heic','image/heif']
     for (const file of selected) {
-      if (!allowed.includes((file.type || '').toLowerCase()) && !/\.(jpe?g|png|webp|heic|heif)$/i.test(file.name)) {
+      if (!allowed.includes((file.type || '').toLowerCase()) && !/\\.(jpe?g|png|webp|heic|heif)$/i.test(file.name)) {
         setPhotoErrorDialog('Use imagens JPG, PNG, WebP ou HEIC/HEIF.')
+        photoUploadInProgress.current = false
+        photoPickerRequestId.current = null
         return
       }
       if (file.size > 5 * 1024 * 1024) {
         setPhotoErrorDialog('Cada foto pode ter no máximo 5 MB.')
+        photoUploadInProgress.current = false
+        photoPickerRequestId.current = null
         return
       }
     }
-    const { data: sessionData, error: sessionError } = await supabase.auth.getSession()
-    if (sessionError || !sessionData.session?.user) {
-      setPhotoErrorDialog('Sua sessão expirou. Entre novamente para adicionar fotos.')
-      return
-    }
-    const user = sessionData.session.user
-    photoUploadInProgress.current = true
-    const uploaded = []
     const uploadPreviews = selected.map(file => ({ url: URL.createObjectURL(file), name: file.name }))
+    setPhotoErrorDialog('')
     setRequests(items => items.map(item => item.id === request.id ? { ...item, photoUploading: true, photoUploadPreview: uploadPreviews } : item))
+    const uploaded = []
+    const registered = []
     try {
+      const { data: sessionData, error: sessionError } = await supabase.auth.getSession()
+      if (sessionError || !sessionData.session?.user) throw sessionError || new Error('Sua sessão expirou. Entre novamente para adicionar fotos.')
+      const user = sessionData.session.user
       for (const file of selected) {
-        const safeName = file.name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-zA-Z0-9._-]/g, '-').slice(-70) || 'foto'
+        const safeName = file.name.normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').replace(/[^a-zA-Z0-9._-]/g, '-').slice(-70) || 'foto'
         const unique = (typeof crypto !== 'undefined' && crypto.randomUUID) ? crypto.randomUUID() : Date.now() + '-' + Math.random().toString(36).slice(2)
         const path = user.id + '/pedido-' + request.id + '/' + unique + '-' + safeName
         const contentType = file.type || (file.name.toLowerCase().endsWith('.png') ? 'image/png' : file.name.toLowerCase().endsWith('.webp') ? 'image/webp' : 'image/jpeg')
@@ -2729,35 +2734,28 @@ function ClientRequestsPortal({ onNewRequest, onEditDetails, onSwitchAccount, on
         })
         if (addError) throw addError
         if (added !== true) throw new Error('Não foi possível incluir a foto. Confira se a solicitação permite novos anexos e se há espaço entre as 5 fotos permitidas.')
-        // A função valida a sessão e o vínculo da foto antes de iniciar a análise.
+        registered.push(path)
         void supabase.functions.invoke('moderate-service-request', {
           body: { request_id: request.id, mode: 'photo', photo_path: path },
         }).then(({ error: aiModerationError }) => {
-          if (aiModerationError) console.warn('A análise automática da foto não concluiu; ela seguirá para moderação humana:', aiModerationError);
-        }).catch(aiModerationError => console.warn('Falha ao iniciar a análise automática da foto; ela seguirá para moderação humana:', aiModerationError));
+          if (aiModerationError) console.warn('A análise automática da foto não concluiu; ela seguirá para moderação humana:', aiModerationError)
+        }).catch(aiModerationError => console.warn('Falha ao iniciar a análise automática da foto; ela seguirá para moderação humana:', aiModerationError))
         const { data: signed, error: signedError } = await supabase.storage.from('service-request-photos').createSignedUrl(path, 3600)
         if (signedError || !signed?.signedUrl) throw signedError || new Error('A foto foi salva, mas não foi possível exibi-la agora.')
         setRequests(items => items.map(item => item.id === request.id
           ? { ...item, photoItems: [...(item.photoItems || []), { path, url: signed.signedUrl, moderationStatus: 'pending_review' }] }
           : item))
       }
-      if (uploaded.length) {
-        await loadRequests();
-        setPhotoErrorDialog('Foto(s) enviada(s). A IA fará a análise automática; se houver dúvida, a foto ficará aguardando conferência da equipe.')
-      }
+      setPhotoErrorDialog('Foto(s) enviada(s) e registrada(s). A análise automática será iniciada; se houver dúvida, a equipe fará a conferência. Esta tela continuará aberta.')
     } catch (error) {
-      const pathsToClean = uploaded
-      if (pathsToClean.length) {
-        const latest = requests.find(item => item.id === request.id)
-        const { data: refreshed } = await supabase.rpc('client_list_own_service_requests')
-        const row = (refreshed || []).find(item => item.id === request.id)
-        const savedPaths = row?.photo_paths || []
-        const orphaned = pathsToClean.filter(path => !savedPaths.includes(path))
-        if (orphaned.length) await supabase.storage.from('service-request-photos').remove(orphaned)
-        if (latest) console.warn('Falha ao concluir inclusão de fotos:', error)
+      const orphaned = uploaded.filter(path => !registered.includes(path))
+      if (orphaned.length) {
+        const { error: cleanupError } = await supabase.storage.from('service-request-photos').remove(orphaned)
+        if (cleanupError) console.warn('Não foi possível limpar arquivos sem registro:', cleanupError.message)
       }
-      setPhotoErrorDialog((error?.message || '').toLowerCase().includes('permission denied') ? 'Não foi possível concluir o envio por uma restrição de acesso às fotos. A permissão está sendo corrigida. Tente novamente em instantes.' : (error.message || 'Não foi possível adicionar as fotos.'))
-      await loadRequests()
+      console.error('Falha ao adicionar fotos à solicitação:', error)
+      const detail = error?.message || 'Erro inesperado durante o envio.'
+      setPhotoErrorDialog('Não foi possível concluir o envio. ' + detail + ' O editor continuará aberto para você conferir e tentar novamente.')
     } finally {
       photoUploadInProgress.current = false
       photoPickerRequestId.current = null
@@ -2903,7 +2901,7 @@ function ClientRequestsPortal({ onNewRequest, onEditDetails, onSwitchAccount, on
                     <span aria-hidden="true" style={{fontSize:26,lineHeight:1,color:'#e96b32'}}>＋</span>
                     <span>Acrescentar fotos</span>
                   </button>
-                  <small style={{color:'#64748b'}}>{request.photoUploading ? 'Enviando foto(s)...' : (request.photoItems?.length || 0) + ' de 5 fotos'}</small>
+                  <small style={{color:'#64748b'}}>{(request.photoItems?.length || 0) + ' de 5 fotos'}</small>
                 </div>
                 <input id={'client-request-files-'+request.id} type="file" accept="image/*" multiple style={{display:'none'}} onChange={event => addRequestPhotos(request,event)}/>
               </>}
@@ -2913,7 +2911,7 @@ function ClientRequestsPortal({ onNewRequest, onEditDetails, onSwitchAccount, on
                 {request.neighborhood_name && <span>{request.neighborhood_name}</span>}
                 <span>{request.created_at ? new Date(request.created_at).toLocaleDateString('pt-BR') : ''}</span>
               </div>
-              {(request.unlockedProfessionals || []).length > 0 && <section aria-label="Profissionais que desbloquearam esta solicitação" style={{marginTop:16,padding:'13px 14px',border:'1px solid #e2e8f0',borderRadius:12,background:'#fff'}}>
+              {(request.unlockedProfessionals || []).length > 0 && <section aria-label="Profissionais que desbloquearam esta solicitação" style={{margin:'16px -9px 0',width:'calc(100% + 18px)',boxSizing:'border-box',padding:'14px 16px',border:'1px solid #e2e8f0',borderRadius:13,background:'#fff',boxShadow:'0 5px 16px rgba(15,23,42,.10)'}}>
                 <h3 style={{margin:'0 0 3px',fontSize:13,fontWeight:600,lineHeight:1.45,color:'#475569'}}>Profissionais que liberaram os dados</h3>
                 <p style={{margin:'0 0 10px',fontSize:12,lineHeight:1.45,color:'#84909d'}}>Eles visualizaram seu pedido e podem entrar em contato com você.</p>
                 <div style={{display:'grid',gap:0}}>
