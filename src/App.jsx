@@ -2695,13 +2695,14 @@ function ClientRequestsPortal({ onNewRequest, onEditDetails, onSwitchAccount, on
           p_photo_path: path,
         })
         if (addError) throw addError
-        if (added !== true) throw new Error('Não foi possível incluir a foto. Confira se o pedido ainda está em análise e se há espaço entre as 5 fotos permitidas.')
+        if (added !== true) throw new Error('Não foi possível incluir a foto. Confira se a solicitação permite novos anexos e se há espaço entre as 5 fotos permitidas.')
         const { data: signed, error: signedError } = await supabase.storage.from('service-request-photos').createSignedUrl(path, 3600)
         if (signedError || !signed?.signedUrl) throw signedError || new Error('A foto foi salva, mas não foi possível exibi-la agora.')
         setRequests(items => items.map(item => item.id === request.id
-          ? { ...item, photoItems: [...(item.photoItems || []), { path, url: signed.signedUrl }] }
+          ? { ...item, photoItems: [...(item.photoItems || []), { path, url: signed.signedUrl, moderationStatus: 'pending_review' }] }
           : item))
       }
+      if (uploaded.length) window.alert('Foto(s) enviada(s) para moderação. Elas aparecerão para os profissionais após a aprovação.')
     } catch (error) {
       const pathsToClean = uploaded
       if (pathsToClean.length) {
@@ -2791,7 +2792,7 @@ function ClientRequestsPortal({ onNewRequest, onEditDetails, onSwitchAccount, on
                 <label style={{display:'grid',gap:5,fontSize:13,fontWeight:600,color:'#334155'}}>Descrição do serviço
                   <textarea value={editDescription} onChange={event => setEditDescription(event.target.value)} maxLength={2000} rows={4} style={{width:'100%',padding:12,border:'1px solid #cbd5e1',borderRadius:9,fontSize:15,resize:'vertical'}}/>
                 </label>
-                {['pending_review','needs_changes'].includes(request.status) && <div style={{display:'flex',alignItems:'center',gap:10,flexWrap:'wrap',margin:'2px 0 4px'}}>
+                {!['rejected','archived','cancelled'].includes(request.status) && <div style={{display:'flex',alignItems:'center',gap:10,flexWrap:'wrap',margin:'2px 0 4px'}}>
                   <button type="button" onClick={() => document.getElementById('client-request-files-'+request.id)?.click()} disabled={request.photoUploading || (request.photoItems?.length || 0) >= 5} style={{display:'inline-flex',alignItems:'center',justifyContent:'center',gap:7,minHeight:38,padding:'8px 13px',border:'1px solid #dbe4ea',borderRadius:9,background:'#fff',color:'#334155',fontWeight:700,fontSize:13,cursor:'pointer',opacity:(request.photoItems?.length || 0) >= 5 ? .55 : 1}}>
                     <span aria-hidden="true" style={{fontSize:18,lineHeight:1,color:'#2563eb'}}>＋</span>
                     Adicionar fotos
@@ -3158,10 +3159,12 @@ function ProfessionalOpportunitiesPortal({ onEditDetails, onSignOut, onSwitchToC
       const { data, error: rpcError } = await supabase.rpc('professional_list_available_requests_v3')
       if (rpcError) throw rpcError
       const opportunities = await Promise.all((data || []).map(async item => {
-        if (!item.is_unlocked) return { ...item, client_first_name: null }
+        const { data: photoPaths, error: photoPathsError } = await supabase.rpc('professional_list_visible_request_photo_paths', { p_request_id: item.request_id })
+        if (photoPathsError) throw photoPathsError
+        if (!item.is_unlocked) return { ...item, photo_paths: photoPaths || [], client_first_name: null }
         const { data: firstName, error: nameError } = await supabase.rpc('professional_get_client_first_name', { p_request_id: item.request_id })
         if (nameError) throw nameError
-        return { ...item, client_first_name: firstName || 'Cliente' }
+        return { ...item, photo_paths: photoPaths || [], client_first_name: firstName || 'Cliente' }
       }))
       const opportunitiesWithPhotos = await attachSignedPhotoItems(opportunities)
       const { data: followupRows, error: followupError } = await supabase.from('professional_request_followups')
@@ -3188,10 +3191,12 @@ function ProfessionalOpportunitiesPortal({ onEditDetails, onSignOut, onSwitchToC
           const { data: refreshed, error: refreshError } = await supabase.rpc('professional_list_available_requests_v3')
           if (refreshError) throw refreshError
           const refreshedItems = await Promise.all((refreshed || []).map(async item => {
-            if (!item.is_unlocked) return { ...item, client_first_name: null }
+            const { data: photoPaths, error: photoPathsError } = await supabase.rpc('professional_list_visible_request_photo_paths', { p_request_id: item.request_id })
+            if (photoPathsError) throw photoPathsError
+            if (!item.is_unlocked) return { ...item, photo_paths: photoPaths || [], client_first_name: null }
             const { data: firstName, error: nameError } = await supabase.rpc('professional_get_client_first_name', { p_request_id: item.request_id })
             if (nameError) throw nameError
-            return { ...item, client_first_name: firstName || 'Cliente' }
+            return { ...item, photo_paths: photoPaths || [], client_first_name: firstName || 'Cliente' }
           }))
           const refreshedItemsWithPhotos = await attachSignedPhotoItems(refreshedItems)
           setItems(refreshedItemsWithPhotos)
@@ -3822,6 +3827,7 @@ function App() {
   const [showClientAreaPrompt, setShowClientAreaPrompt] = useState(false)
   const [clientDetailsReturnPage, setClientDetailsReturnPage] = useState('client-portal')
   const [adminRequests, setAdminRequests] = useState([])
+  const [adminPhotoSubmissions, setAdminPhotoSubmissions] = useState([])
   const [selectedAdminRequestIds, setSelectedAdminRequestIds] = useState([])
   const [adminRequestView, setAdminRequestView] = useState('pending')
   const [adminLoading, setAdminLoading] = useState(false)
@@ -4413,6 +4419,13 @@ function App() {
     try {
       const { data, error } = await supabase.rpc('admin_list_service_requests')
       if (error) throw error
+      const { data: pendingPhotoRows, error: pendingPhotoError } = await supabase.rpc('admin_list_pending_request_photos')
+      if (pendingPhotoError) throw pendingPhotoError
+      const pendingPhotosWithUrls = await Promise.all((pendingPhotoRows || []).map(async photo => {
+        const { data: signed, error: signedError } = await supabase.storage.from('service-request-photos').createSignedUrl(photo.photo_path, 3600)
+        return { ...photo, photo_url: signedError ? null : signed?.signedUrl }
+      }))
+      setAdminPhotoSubmissions(pendingPhotosWithUrls)
       const requestsWithPhotos = await Promise.all((data || []).map(async request => {
         const signedPhotos = await Promise.all((request.photo_paths || []).map(async path => {
           const { data: signed, error: signedError } = await supabase.storage.from('service-request-photos').createSignedUrl(path, 3600)
@@ -5534,11 +5547,22 @@ function App() {
             <button className={adminRequestView==='published'?'access-primary':'nav-link'} onClick={()=>{setAdminRequestView('published');setSelectedAdminRequestIds([])}}>Publicados ({adminRequests.filter(request=>['open','reserved','in_progress','completed'].includes(request.status)).length})</button>
             <button className={adminRequestView==='archived'?'access-primary':'nav-link'} onClick={()=>{setAdminRequestView('archived');setSelectedAdminRequestIds([])}}>Arquivados ({adminRequests.filter(request=>request.status==='archived').length})</button>
             <button className={adminRequestView==='inactive'?'access-primary':'nav-link'} onClick={()=>{setAdminRequestView('inactive');setSelectedAdminRequestIds([])}}>Desativados ({adminRequests.filter(request=>request.status==='client_inactive').length})</button>
+            <button className={adminRequestView==='photos'?'access-primary':'nav-link'} onClick={()=>{setAdminRequestView('photos');setSelectedAdminRequestIds([])}}>Fotos para analisar ({adminPhotoSubmissions.length})</button>
           </div>
           <div style={{display:'flex',gap:12,alignItems:'center',flexWrap:'wrap',marginBottom:16}}>
             <button className="access-primary" onClick={loadAdminRequests} disabled={adminLoading}>{adminLoading?'Atualizando...':'Atualizar pedidos'}</button>
             <span style={{color:'#64748b'}}>{adminRequests.length} pedido(s) no total</span>
           </div>
+          {adminRequestView==='photos' ? <div style={{display:'grid',gap:14}}>
+            {adminPhotoSubmissions.length===0 ? <div style={{padding:24,border:'1px solid #e2e8f0',borderRadius:16}}>Nenhuma foto aguardando moderação.</div> : adminPhotoSubmissions.map(photo=><article key={photo.id} style={{padding:18,border:'1px solid #e2e8f0',borderRadius:16,background:'#fff',display:'grid',gap:10}}>
+              <div><strong>Pedido #{photo.request_id} · {photo.category_name || photo.request_title}</strong><div style={{fontSize:13,color:'#64748b'}}>Cliente: {photo.client_name || 'Não informado'} · Enviada em {new Date(photo.created_at).toLocaleString('pt-BR')}</div></div>
+              {photo.photo_url && <a href={photo.photo_url} target="_blank" rel="noreferrer"><img src={photo.photo_url} alt={'Foto adicional do pedido '+photo.request_id} style={{width:'100%',maxWidth:320,maxHeight:280,objectFit:'contain',borderRadius:12,border:'1px solid #e2e8f0',background:'#f8fafc'}}/></a>}
+              <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>
+                <button className="access-primary" disabled={adminLoading} onClick={async()=>{setAdminLoading(true);const {error}=await supabase.rpc('admin_moderate_request_photo',{p_photo_id:photo.id,p_action:'approve',p_reason:null});if(error)setAdminError('Não foi possível aprovar a foto: '+error.message);await loadAdminRequests();setAdminLoading(false)}}>Aprovar foto</button>
+                <button className="nav-link" disabled={adminLoading} onClick={async()=>{const reason=window.prompt('Motivo da recusa (opcional):');if(reason===null)return;setAdminLoading(true);const {error}=await supabase.rpc('admin_moderate_request_photo',{p_photo_id:photo.id,p_action:'reject',p_reason:reason||null});if(error)setAdminError('Não foi possível recusar a foto: '+error.message);await loadAdminRequests();setAdminLoading(false)}}>Recusar foto</button>
+              </div>
+            </article>)}
+          </div> : <>
           {adminRequestView==='pending' && adminRequests.some(request => ['pending_review','needs_changes'].includes(request.status) && request.id > 0) && <div style={{display:'flex',gap:12,alignItems:'center',flexWrap:'wrap',padding:16,marginBottom:24,border:'1px solid #e2e8f0',borderRadius:14,background:'#f8fafc'}}>
             <label style={{display:'flex',gap:8,alignItems:'center',fontWeight:700,cursor:'pointer'}}>
               <input type="checkbox" checked={adminRequests.filter(request => ['pending_review','needs_changes'].includes(request.status) && request.id > 0).every(request => selectedAdminRequestIds.includes(request.id))} onChange={event => setSelectedAdminRequestIds(event.target.checked ? adminRequests.filter(request => ['pending_review','needs_changes'].includes(request.status) && request.id > 0).map(request => request.id) : [])}/>
@@ -5581,6 +5605,7 @@ function App() {
               </div>}
             </article>)}
           </div>}
+          </>}
         </section> : currentPage === 'home' ? <>
         <section className="clean-hero clean-hero-simple" id="inicio">
           <div className="clean-hero-copy">
