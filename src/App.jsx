@@ -2684,7 +2684,6 @@ function ClientRequestsPortal({ onNewRequest, onEditDetails, onSwitchAccount, on
     const selected = Array.from(event.target.files || [])
     event.target.value = ''
     if (!selected.length) return
-    photoUploadInProgress.current = true
     photoPickerRequestId.current = request.id
     const current = requests.find(item => item.id === request.id) || request
     const existing = current.photoItems || []
@@ -2710,6 +2709,7 @@ function ClientRequestsPortal({ onNewRequest, onEditDetails, onSwitchAccount, on
       return
     }
     const user = sessionData.session.user
+    photoUploadInProgress.current = true
     const uploaded = []
     const uploadPreviews = selected.map(file => ({ url: URL.createObjectURL(file), name: file.name }))
     setRequests(items => items.map(item => item.id === request.id ? { ...item, photoUploading: true, photoUploadPreview: uploadPreviews } : item))
