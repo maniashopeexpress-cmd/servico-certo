@@ -4147,6 +4147,11 @@ function App() {
 
   async function startProfessionalArea() {
     setProfessionalAreaNotice('');
+    // Abre imediatamente a entrada profissional; a checagem da sessão decide
+    // em seguida se mostramos a apresentação pública ou o painel autenticado.
+    setAuthMode(null);
+    setCurrentPage('professional-landing');
+    window.scrollTo(0, 0);
     try {
       const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
       if (sessionError) throw sessionError;
