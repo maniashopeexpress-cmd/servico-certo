@@ -2736,7 +2736,7 @@ function ClientRequestsPortal({ onNewRequest, onEditDetails, onSwitchAccount, on
                 <span style={{fontSize:13,color:"#64748b"}}>Pedido #{request.id}{request.created_at ? " · "+new Date(request.created_at).toLocaleDateString("pt-BR") : ""}</span>
                 {request.serviceOptionNames?.length>0 && <strong style={{fontSize:14,color:"#16324f"}}>{request.serviceOptionNames.join(" · ")}</strong>}
                 {request.description && <span style={{fontSize:14,color:"#526171",lineHeight:1.45,display:"-webkit-box",WebkitLineClamp:2,WebkitBoxOrient:"vertical",overflow:"hidden"}}>{request.description}</span>}
-                <span style={{fontSize:12,color:"#a14a17",fontWeight:700}}>{expandedRequestId === request.id ? "Recolher detalhes⌃" : "Ver detalhes⌄"}</span>
+                <span style={{display:"inline-flex",alignItems:"center",justifyContent:"center",justifySelf:"start",marginTop:4,minHeight:36,padding:"0 15px",borderRadius:9,background:"#f97316",color:"#fff",fontSize:13,fontWeight:750,boxShadow:"0 3px 8px rgba(249,115,22,.22)"}}>{expandedRequestId === request.id ? "Recolher detalhes  ⌃" : "Ver detalhes  ⌄"}</span>
               </summary><div style={{padding:"0 18px 18px"}}>
               <div className="request-card-topline">
                 <span className="section-kicker request-card-category">{request.category_name || 'Solicitação'}</span>
@@ -2833,7 +2833,7 @@ function ClientRequestsPortal({ onNewRequest, onEditDetails, onSwitchAccount, on
                 <span style={{fontSize:13,color:"#64748b"}}>Pedido #{request.id}{request.created_at ? " · "+new Date(request.created_at).toLocaleDateString("pt-BR") : ""}</span>
                 {request.serviceOptionNames?.length>0 && <strong style={{fontSize:14,color:"#16324f"}}>{request.serviceOptionNames.join(" · ")}</strong>}
                 {request.description && <span style={{fontSize:14,color:"#526171",lineHeight:1.45,display:"-webkit-box",WebkitLineClamp:2,WebkitBoxOrient:"vertical",overflow:"hidden"}}>{request.description}</span>}
-                <span style={{fontSize:12,color:"#a14a17",fontWeight:700}}>Ver detalhes⌄</span>
+                <span style={{display:"inline-flex",alignItems:"center",justifyContent:"center",justifySelf:"start",marginTop:4,minHeight:36,padding:"0 15px",borderRadius:9,background:"#f97316",color:"#fff",fontSize:13,fontWeight:750,boxShadow:"0 3px 8px rgba(249,115,22,.22)"}}>Ver detalhes  ⌄</span>
               </summary><div style={{padding:"0 18px 18px"}}>
               <div className="request-card-topline">
                 <span className="section-kicker request-card-category">{request.category_name || 'Solicitação'}</span>
@@ -3344,13 +3344,13 @@ function ProfessionalOpportunitiesPortal({ onEditDetails, onSignOut, onSwitchToC
               const long = String(item.description || '').length > 115
               const expanded = !!expandedDescriptions[item.request_id]
               const cardExpanded = !!expandedUnlockedCards[item.request_id]
-              return <details key={item.request_id} onToggle={event => setExpandedUnlockedCards(current => ({ ...current, [item.request_id]: event.currentTarget.open }))} style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 14, boxShadow: '0 4px 14px rgba(15,23,42,.06)', color: '#334155', fontSize: 13, lineHeight: 1.4, overflowWrap: 'anywhere' }}>
+              return <details key={item.request_id} onToggle={event => { const isOpen = event.currentTarget.open; setExpandedUnlockedCards(current => ({ ...current, [item.request_id]: isOpen })) }} style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 14, boxShadow: '0 4px 14px rgba(15,23,42,.06)', color: '#334155', fontSize: 13, lineHeight: 1.4, overflowWrap: 'anywhere' }}>
                 <summary style={{ listStyle: 'none', cursor: 'pointer', padding: 14, display: 'grid', gap: 5 }}>
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}><strong style={{ color: '#16324f', fontSize: 15 }}>{item.category_name || 'Serviço'}</strong><span style={{ flexShrink: 0, borderRadius: 20, background: '#e8f7ee', color: '#176b48', padding: '5px 9px', fontWeight: 700, fontSize: 12 }}>{item.distance_km == null ? 'Distância indisponível' : `${Number(item.distance_km).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} km`}</span></div>
                   {!!(item.selected_services || []).length && <span style={{ color: '#64748b' }}>{item.selected_services.join(', ')}</span>}
                   <small style={{ display: 'block', color: '#94a3b8' }}>Pedido #{item.request_id} · {formatDate(item.created_at)}</small>
                   <span style={{ color: '#334155', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', whiteSpace: 'pre-wrap' }}>{item.description}</span>
-                  <span style={{ color: '#a14a17', fontSize: 12, fontWeight: 700 }}>{cardExpanded ? 'Recolher detalhes⌃' : 'Ver detalhes⌄'}</span>
+                  <span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', justifySelf: 'start', marginTop: 5, minHeight: 36, padding: '0 15px', borderRadius: 9, background: '#f97316', color: '#fff', fontSize: 13, fontWeight: 750, boxShadow: '0 3px 8px rgba(249,115,22,.22)' }}>{cardExpanded ? 'Recolher detalhes  ⌃' : 'Ver detalhes  ⌄'}</span>
                 </summary>
                 <div style={{ padding: '0 14px 14px' }}>
                   <p style={{ margin: '0 0 3px', whiteSpace: 'pre-wrap' }}>{item.description}</p>
