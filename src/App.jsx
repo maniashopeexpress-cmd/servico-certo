@@ -3269,12 +3269,12 @@ function ProfessionalOpportunitiesPortal({ onEditDetails, onSignOut, onSwitchToC
         <button type="button" className="access-primary" onClick={onSwitchToClient}>Acessar área do cliente</button>
       </div>}
       <div className="professional-heading">
-        <h1>Oportunidades na sua região</h1>
-        <p>Veja pedidos e acompanhe seus contatos liberados.</p>
+        <h1>Oportunidades</h1>
+        <p>Encontre serviços na sua região e acompanhe os contatos liberados.</p>
       </div>
-      <div role="tablist" aria-label="Pedidos profissionais" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 7, padding: 4, borderRadius: 12, background: '#f1f5f9', marginBottom: 12 }}>
-        <button type="button" role="tab" aria-selected={activeTab === 'available'} onClick={() => setActiveTab('available')} style={{ minHeight: 42, border: 0, borderRadius: 9, background: activeTab === 'available' ? '#fff' : 'transparent', color: '#16324f', fontWeight: 700, boxShadow: activeTab === 'available' ? '0 1px 5px rgba(15,23,42,.12)' : 'none' }}>Disponíveis ({items.filter(item => !item.is_unlocked).length})</button>
-        <button type="button" role="tab" aria-selected={activeTab === 'unlocked'} onClick={() => setActiveTab('unlocked')} style={{ minHeight: 42, border: 0, borderRadius: 9, background: activeTab === 'unlocked' ? '#fff' : 'transparent', color: '#16324f', fontWeight: 700, boxShadow: activeTab === 'unlocked' ? '0 1px 5px rgba(15,23,42,.12)' : 'none' }}>Meus desbloqueados ({visibleUnlockedItems.length})</button>
+      <div role="tablist" aria-label="Oportunidades profissionais" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 7, padding: 4, borderRadius: 12, background: '#f1f5f9', marginBottom: 12 }}>
+        <button type="button" role="tab" aria-selected={activeTab === 'available'} onClick={() => setActiveTab('available')} style={{ minHeight: 44, border: activeTab === 'available' ? '1px solid #fecdd3' : '1px solid transparent', borderRadius: 9, background: activeTab === 'available' ? '#fff1f2' : 'transparent', color: activeTab === 'available' ? '#be123c' : '#64748b', fontWeight: 750, boxShadow: activeTab === 'available' ? '0 1px 5px rgba(190,24,93,.10)' : 'none' }}>Bloqueadas ({items.filter(item => !item.is_unlocked).length})</button>
+        <button type="button" role="tab" aria-selected={activeTab === 'unlocked'} onClick={() => setActiveTab('unlocked')} style={{ minHeight: 44, border: activeTab === 'unlocked' ? '1px solid #bbf7d0' : '1px solid transparent', borderRadius: 9, background: activeTab === 'unlocked' ? '#ecfdf5' : 'transparent', color: activeTab === 'unlocked' ? '#15803d' : '#64748b', fontWeight: 750, boxShadow: activeTab === 'unlocked' ? '0 1px 5px rgba(21,128,61,.10)' : 'none' }}>Desbloqueadas ({visibleUnlockedItems.length})</button>
       </div>
       {activeTab === 'available' && <>
       <div style={{ border: '1px solid #e2e8f0', borderRadius: 14, padding: 16, marginBottom: 18, background: '#fff', display: 'grid', gap: 10 }}>
