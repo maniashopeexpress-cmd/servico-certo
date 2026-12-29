@@ -2749,7 +2749,7 @@ function ClientRequestsPortal({ onNewRequest, onEditDetails, onSwitchAccount, on
           ? { ...item, photoItems: [...(item.photoItems || []), { path, url: signed.signedUrl, moderationStatus: 'pending_review' }] }
           : item))
       }
-      setPhotoErrorDialog('Foto(s) enviada(s) e registrada(s). A análise automática será iniciada; se houver dúvida, a equipe fará a conferência. Esta tela continuará aberta.')
+      setPhotoErrorDialog('success')
     } catch (error) {
       const orphaned = uploaded.filter(path => !registered.includes(path))
       if (orphaned.length) {
@@ -2847,7 +2847,7 @@ function ClientRequestsPortal({ onNewRequest, onEditDetails, onSwitchAccount, on
                 </div>}
                 {photoErrorDialog && <div role="status" style={{display:'flex',alignItems:'flex-start',gap:10,padding:'12px 14px',margin:'8px 0',border:'1px solid '+(photoErrorDialog.startsWith('Foto(s) enviada(s)')?'#b7dfc4':'#f1c5b4'),borderRadius:12,background:photoErrorDialog.startsWith('Foto(s) enviada(s)')?'#f1fbf4':'#fff7f2',color:photoErrorDialog.startsWith('Foto(s) enviada(s)')?'#285c3b':'#713b2b',fontSize:13,lineHeight:1.5}}>
                   <span aria-hidden="true" style={{fontSize:18,color:photoErrorDialog.startsWith('Foto(s) enviada(s)')?'#26834a':'#d65f32'}}>{photoErrorDialog.startsWith('Foto(s) enviada(s)')?'✓':'ⓘ'}</span>
-                  <div style={{flex:1}}><strong style={{display:'block',marginBottom:3,color:photoErrorDialog.startsWith('Foto(s) enviada(s)')?'#28633e':'#a84625'}}>{photoErrorDialog.startsWith('Foto(s) enviada(s)')?'Sua foto está em análise':'Não foi possível concluir'}</strong>{photoErrorDialog}</div>
+                  <div style={{flex:1}}><strong style={{display:'block',marginBottom:3,color:photoErrorDialog.startsWith('Foto(s) enviada(s)')?'#28633e':'#a84625'}}>{photoErrorDialog === 'success'?'Sua foto está em análise':'Não foi possível concluir'}</strong>{photoErrorDialog !== 'success' && photoErrorDialog}</div>
                   <button type="button" onClick={()=>setPhotoErrorDialog('')} aria-label="Fechar aviso" style={{border:0,background:'transparent',color:'#a84625',fontSize:20,lineHeight:1}}>×</button>
                 </div>}
                 {request.photoItems?.length > 0 && <div aria-label="Fotos da solicitação" style={{display:'flex',gap:12,flexWrap:'wrap',margin:'4px 0 12px'}}>
