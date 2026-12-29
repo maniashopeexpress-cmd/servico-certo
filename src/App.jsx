@@ -2063,20 +2063,25 @@ function getBrazilianPhoneError(value, validAreaCodes, phoneNumberRules, require
   if (!validAreaCodes.includes(ddd)) return 'DDD inválido. Por favor, informe somente DDDs válidos do Brasil.'
   const local = digits.slice(2)
   if (!local) return ''
+  // No Brasil, celular válido tem 9 dígitos e começa por 9.
+  // Telefone fixo tem 8 dígitos e começa de 2 a 5. Não aceite 6, 7 ou 8.
+  const firstDigit = local[0]
+  if (firstDigit === '9') {
+    if (local.length > 9) return 'Celular inválido. Informe 9 dígitos começando por 9.'
+    if (requireComplete && local.length !== 9) return 'Celular incompleto. Informe os 9 dígitos começando por 9.'
+  } else if (/^[2-5]$/.test(firstDigit)) {
+    if (local.length > 8) return 'Telefone fixo inválido. Informe 8 dígitos começando de 2 a 5.'
+    if (requireComplete && local.length !== 8) return 'Telefone fixo incompleto. Informe os 8 dígitos começando de 2 a 5.'
+  } else {
+    return 'Número inválido. Celular deve começar por 9; telefone fixo deve começar de 2 a 5.'
+  }
   const rule = phoneNumberRules.find(item => {
     const ruleDdd = String(item.ddd ?? '').replace(/\D/g, '').slice(-2).padStart(2, '0')
     return ruleDdd === ddd &&
-      Number(item.first_digit_from) <= Number(local[0]) &&
-      Number(item.first_digit_to) >= Number(local[0])
+      Number(item.first_digit_from) <= Number(firstDigit) &&
+      Number(item.first_digit_to) >= Number(firstDigit)
   })
-  if (!rule) return 'Número inválido. Celular deve começar por 9; telefone fixo deve começar de 2 a 5.'
-  const expectedLength = Number(rule.subscriber_length)
-  if (local.length > expectedLength) return rule.number_type === 'mobile'
-    ? 'Celular inválido. Informe 9 dígitos começando por 9.'
-    : 'Telefone fixo inválido. Informe 8 dígitos começando de 2 a 5.'
-  if (requireComplete && local.length !== expectedLength) return rule.number_type === 'mobile'
-    ? 'Celular incompleto. Informe os 9 dígitos começando por 9.'
-    : 'Telefone fixo incompleto. Informe os 8 dígitos começando de 2 a 5.'
+  if (!rule) return 'Número inválido. Confira o DDD e o início do telefone.'
   return ''
 }
 
@@ -5128,7 +5133,9 @@ function App() {
                   {requestCepLoading && <small role="status">Consultando CEP...</small>}
                   {requestCepError && <small className="request-cep-error" role="alert">{requestCepError}</small>}
                   {requestCepResult && requestCepResult.allowed && <>
-                    <div className="request-cep-result is-allowed" role="status"><strong>Endereço localizado</strong><span>{requestStreet || 'Logradouro não informado pelo CEP'}</span><span>{requestCepResult.neighborhood || 'Bairro não informado pela busca'} — {requestCepResult.city}/{requestCepResult.state}</span></div>
+                    <div className="request-cep-result is-allowed" role="status"><strong>Endereço localizado</strong><span>{requestCepResult.neighborhood || 'Bairro não informado pela busca'} — {requestCepResult.city}/{requestCepResult.state}</span></div>
+                    <label htmlFor="request-address-street">Rua / avenida</label>
+                    <input id="request-address-street" type="text" value={requestStreet || 'Logradouro não informado pelo CEP'} readOnly aria-readonly="true" style={{background:'#f1f5f9',color:'#64748b',opacity:1,cursor:'not-allowed'}}/>
                     <label htmlFor="request-address-number">Número</label>
                     <input id="request-address-number" type="text" value={requestAddressNumber} onChange={e => setRequestAddressNumber(e.target.value)} placeholder="Número do imóvel" autoComplete="address-line2" required/>
                     <label htmlFor="request-address-complement">Complemento (opcional)</label>
