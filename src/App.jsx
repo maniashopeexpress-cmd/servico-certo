@@ -2803,15 +2803,13 @@ function ClientRequestsPortal({ onNewRequest, onEditDetails, onSwitchAccount, on
                     return <article key={professional.professional_id} style={{padding:12,border:'1px solid #e2e8f0',borderRadius:10,background:'#fff'}}>
                       <strong style={{display:'block',fontSize:14,lineHeight:1.5,fontWeight:700,color:'#334155'}}>{professional.professional_name || 'Profissional'}</strong>
                       <span style={{display:'block',marginTop:2,fontSize:13,color:'#64748b'}}>{professional.profession || request.category_name} · Liberou em {professional.unlocked_at ? new Date(professional.unlocked_at).toLocaleString('pt-BR') : 'data não disponível'}</span>
-                      <div style={{display:'grid',gap:5,marginTop:10,fontSize:14,lineHeight:1.5,color:'#475569'}}>
-                        <span>{professional.professional_phone || 'Não informado'}</span>
-                        <span>{professional.professional_email || 'Não informado'}</span>
+                      <div style={{display:'grid',gap:5,marginTop:8,fontSize:14,lineHeight:1.5,color:'#475569'}}>
+                        <span>{professional.professional_phone ? <a href={'tel:+' + (phoneDigits.startsWith('55') ? phoneDigits : '55' + phoneDigits)} style={{color:'#176b48',fontSize:14,fontWeight:600,textDecoration:'underline'}}>{professional.professional_phone}</a> : 'Não informado'}</span>
+                        <span>{professional.professional_email ? <a href={'mailto:' + professional.professional_email} style={{color:'#176b48',fontSize:14,fontWeight:600,textDecoration:'underline'}}>{professional.professional_email}</a> : 'Não informado'}</span>
                       </div>
-                      <div style={{display:'flex',gap:8,flexWrap:'wrap',marginTop:12}}>
-                        {phoneDigits && <a href={'tel:+' + (phoneDigits.startsWith('55') ? phoneDigits : '55' + phoneDigits)} style={{padding:'8px 12px',borderRadius:8,background:'#f1f5f9',color:'#334155',fontWeight:700,textDecoration:'none'}}>Ligar</a>}
-                        {phoneDigits && <a href={'https://wa.me/' + whatsappDigits} target="_blank" rel="noreferrer" style={{padding:'8px 12px',borderRadius:8,background:'#f1f5f9',color:'#334155',fontWeight:700,textDecoration:'none'}}>WhatsApp</a>}
-                        {professional.professional_email && <a href={'mailto:' + professional.professional_email} style={{padding:'8px 12px',borderRadius:8,background:'#f1f5f9',color:'#334155',fontWeight:700,textDecoration:'none'}}>Enviar e-mail</a>}
-                      </div>
+                      {phoneDigits && <div style={{display:'flex',alignItems:'center',marginTop:7}}>
+                        <a href={'https://wa.me/' + whatsappDigits} target="_blank" rel="noreferrer" style={{display:'inline-flex',visibility:'visible',opacity:1,alignItems:'center',justifyContent:'center',gap:3,margin:0,padding:'2px 6px',border:'1px solid #cfe9d8',borderRadius:5,background:'#e8f7ee',color:'#176b48',fontSize:11,fontWeight:600,lineHeight:1.2,minHeight:0,width:'auto',textDecoration:'none'}}>WhatsApp ↗</a>
+                      </div>}
                     </article>
                   })}
                 </div>
