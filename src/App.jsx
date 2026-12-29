@@ -2966,6 +2966,14 @@ function ProfessionalOpportunitiesPortal({ onEditDetails, onSignOut, onSwitchToC
       }
       if (privateProfile?.service_radius_km) setServiceRadiusKm(Math.min(25, Math.max(1, Number(privateProfile.service_radius_km))))
 
+      // Antes da busca, tenta completar a geolocalização de todos os CEPs já cadastrados,
+      // inclusive solicitações ainda em análise; a aprovação não interfere no cálculo geográfico.
+      for (let batch = 0; batch < 10; batch += 1) {
+        const { data: geoData, error: geoError } = await supabase.functions.invoke('resolve-postal-code', { body: { mode: 'backfill' } })
+        if (geoError) throw new Error('Não foi possível atualizar a geolocalização dos CEPs: ' + geoError.message)
+        if (!geoData?.success) throw new Error(geoData?.error || 'Não foi possível atualizar a geolocalização dos CEPs.')
+        if (!geoData.has_more) break
+      }
       const { data, error: rpcError } = await supabase.rpc('professional_list_available_requests')
       if (rpcError) throw rpcError
       const opportunities = await Promise.all((data || []).map(async item => {
