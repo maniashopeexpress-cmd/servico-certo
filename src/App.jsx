@@ -3106,7 +3106,7 @@ function ProfessionalOpportunitiesPortal({ onEditDetails, onSignOut, onSwitchToC
           </div>
           <div style={{ marginBottom: 12 }}>
             <div style={{ margin: 0, color: '#16324f', fontSize: 14, lineHeight: 1.5, fontWeight: 700 }}>{item.category_name}</div>
-            {!!(item.selected_services || []).length && <p style={{ margin: 0, color: '#475569', fontSize: 14, lineHeight: 1.5, fontWeight: 600 }}>{item.selected_services.join(', ')}</p>}
+            {!!(item.selected_services || []).length && <p style={{ margin: 0, color: '#475569', fontSize: 14, lineHeight: 1.5, fontWeight: 400 }}>{item.selected_services.join(', ')}</p>}
           </div>
           <div style={{ marginBottom: 12 }}>
             <strong style={{ display: 'block', color: '#16324f', marginBottom: 3 }}>Descrição</strong>
