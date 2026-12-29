@@ -2845,16 +2845,23 @@ function ClientRequestsPortal({ onNewRequest, onEditDetails, onSwitchAccount, on
                   <small style={{color:'#64748b'}}>{(request.photoItems?.length || 0) + ' de 5 fotos'}</small>
                   <input id={'client-request-files-'+request.id} type="file" accept="image/*" multiple style={{display:'none'}} onChange={event => addRequestPhotos(request,event)}/>
                 </div>}
-                {photoErrorDialog && <div role="status" style={{display:'flex',alignItems:'flex-start',gap:10,padding:'12px 14px',margin:'8px 0',border:'1px solid '+(photoErrorDialog.startsWith('Foto(s) enviada(s)')?'#b7dfc4':'#f1c5b4'),borderRadius:12,background:photoErrorDialog.startsWith('Foto(s) enviada(s)')?'#f1fbf4':'#fff7f2',color:photoErrorDialog.startsWith('Foto(s) enviada(s)')?'#285c3b':'#713b2b',fontSize:13,lineHeight:1.5}}>
-                  <span aria-hidden="true" style={{fontSize:18,color:photoErrorDialog.startsWith('Foto(s) enviada(s)')?'#26834a':'#d65f32'}}>{photoErrorDialog.startsWith('Foto(s) enviada(s)')?'✓':'ⓘ'}</span>
-                  <div style={{flex:1}}><strong style={{display:'block',marginBottom:3,color:photoErrorDialog.startsWith('Foto(s) enviada(s)')?'#28633e':'#a84625'}}>{photoErrorDialog === 'success'?'Sua foto está em análise':'Não foi possível concluir'}</strong>{photoErrorDialog !== 'success' && photoErrorDialog}</div>
-                  <button type="button" onClick={()=>setPhotoErrorDialog('')} aria-label="Fechar aviso" style={{border:0,background:'transparent',color:'#a84625',fontSize:20,lineHeight:1}}>×</button>
+                {photoErrorDialog && <div role="status" style={{display:'flex',alignItems:'flex-start',gap:10,padding:'12px 14px',margin:'8px 0',border:'1px solid '+(photoErrorDialog === 'success'?'#b7dfc4':'#f1c5b4'),borderRadius:12,background:photoErrorDialog === 'success'?'#f1fbf4':'#fff7f2',color:photoErrorDialog === 'success'?'#285c3b':'#713b2b',fontSize:13,lineHeight:1.5}}>
+                  <span aria-hidden="true" style={{fontSize:18,color:photoErrorDialog === 'success'?'#26834a':'#d65f32'}}>{photoErrorDialog === 'success'?'✓':'ⓘ'}</span>
+                  <div style={{flex:1}}><strong style={{display:'block',marginBottom:photoErrorDialog === 'success'?0:3,color:photoErrorDialog === 'success'?'#28633e':'#a84625'}}>{photoErrorDialog === 'success'?'Foto enviada':'Não foi possível concluir'}</strong>{photoErrorDialog !== 'success' && photoErrorDialog}</div>
+                  <button type="button" onClick={()=>setPhotoErrorDialog('')} aria-label="Fechar aviso" style={{border:0,background:'transparent',color:photoErrorDialog === 'success'?'#28633e':'#a84625',fontSize:20,lineHeight:1}}>×</button>
                 </div>}
                 {request.photoItems?.length > 0 && <div aria-label="Fotos da solicitação" style={{display:'flex',gap:12,flexWrap:'wrap',margin:'4px 0 12px'}}>
                   {request.photoItems.map((photo,index) => <div key={photo.path} style={{position:'relative',width:104,height:104}}>
                     <a href={photo.url} target="_blank" rel="noreferrer" aria-label={'Abrir foto '+(index+1)}><img src={photo.url} alt={'Foto anexada ao pedido '+request.id} loading="lazy" style={{width:104,height:104,objectFit:'cover',borderRadius:10,border:'1px solid #e2e8f0'}}/></a>
                     {photo.moderationStatus === 'pending_review' && <span style={{position:'absolute',left:4,right:4,bottom:4,padding:'3px 4px',borderRadius:6,background:'rgba(255,247,237,.96)',color:'#9a3412',fontSize:10,fontWeight:700,textAlign:'center'}}>Em análise</span>}
                     {['pending_review','needs_changes'].includes(request.status) && <button type="button" onClick={() => setPhotoToRemove({ request, photo })} disabled={request.photoRemoving === photo.path || request.photoUploading} aria-label={'Remover foto '+(index+1)} title="Remover foto" style={{position:'absolute',top:-8,right:-8,width:28,height:28,borderRadius:'50%',border:'2px solid #fff',background:'#dc2626',color:'#fff',fontSize:20,fontWeight:700,lineHeight:1,cursor:'pointer',opacity:request.photoRemoving === photo.path ? .55 : 1}}>{request.photoRemoving === photo.path ? '…' : '×'}</button>}
+                    {photoToRemove?.request.id === request.id && photoToRemove?.photo.path === photo.path && <div role="dialog" aria-label="Confirmar remoção da foto" style={{position:'absolute',zIndex:30,top:'calc(100% + 8px)',left:0,width:280,maxWidth:'min(280px, calc(100vw - 56px))',boxSizing:'border-box',display:'grid',gap:9,padding:'11px 12px',border:'1px solid #cbd5e1',borderRadius:12,background:'#fff',boxShadow:'0 10px 28px rgba(15,23,42,.20)'}}>
+                      <span style={{fontSize:13,color:'#334155',fontWeight:650}}>Deseja remover a foto?</span>
+                      <div style={{display:'flex',gap:8,justifyContent:'flex-end'}}>
+                        <button type="button" onClick={() => setPhotoToRemove(null)} className="auth-cancel" style={{padding:'7px 11px'}}>Cancelar</button>
+                        <button type="button" onClick={() => removeRequestPhoto(photoToRemove.request,photoToRemove.photo)} disabled={request.photoRemoving === photo.path} style={{padding:'7px 11px',border:0,borderRadius:9,background:'#dc2626',color:'#fff',fontWeight:700,cursor:'pointer'}}>Remover</button>
+                      </div>
+                    </div>}
                   </div>)}
                 </div>}
                 <small style={{color:'#64748b'}}>Ao salvar, a solicitação volta para análise antes de ser distribuída novamente.</small>
@@ -2869,13 +2876,6 @@ function ClientRequestsPortal({ onNewRequest, onEditDetails, onSwitchAccount, on
                   <a href={photo.url} target="_blank" rel="noreferrer" aria-label={'Abrir foto '+(index+1)}><img src={photo.url} alt={'Foto anexada ao pedido '+request.id} loading="lazy" style={{width:104,height:104,objectFit:'cover',borderRadius:10,border:'1px solid #e2e8f0'}}/></a>
                   {photo.moderationStatus === 'pending_review' && <span style={{position:'absolute',left:4,right:4,bottom:4,padding:'3px 4px',borderRadius:6,background:'rgba(255,247,237,.96)',color:'#9a3412',fontSize:10,fontWeight:700,textAlign:'center'}}>Em análise</span>}
                 </div>)}
-              </div>}
-              {photoToRemove?.request.id === request.id && <div role="dialog" aria-label="Confirmar remoção da foto" style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:12,flexWrap:'wrap',padding:'12px 14px',margin:'10px 0',border:'1px solid #e2e8f0',borderRadius:12,background:'#f8fafc'}}>
-                <span style={{fontSize:14,color:'#334155',fontWeight:600}}>Deseja remover esta foto?</span>
-                <div style={{display:'flex',gap:8}}>
-                  <button type="button" onClick={() => setPhotoToRemove(null)} className="auth-cancel" style={{padding:'8px 14px'}}>Cancelar</button>
-                  <button type="button" onClick={() => removeRequestPhoto(photoToRemove.request,photoToRemove.photo)} disabled={request.photoRemoving === photoToRemove.photo.path} style={{padding:'8px 14px',border:0,borderRadius:9,background:'#dc2626',color:'#fff',fontWeight:700,cursor:'pointer'}}>Remover</button>
-                </div>
               </div>}
               {editingRequestId !== request.id && ['pending_review','needs_changes'].includes(request.status) && <>
                 <div style={{display:'flex',alignItems:'center',gap:12,flexWrap:'wrap',margin:'14px 0'}}>
