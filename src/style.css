@@ -1911,3 +1911,6 @@ html,body,.app-shell{background:#fff;color:#252a2b;color-scheme:light}
   color: #166534 !important;
   box-shadow: 0 2px 7px rgba(21,128,61,.16) !important;
 }
+
+@keyframes photo-upload-progress{0%{transform:translateX(-120%)}100%{transform:translateX(290%)}}
+.photo-upload-progress-indicator{animation:photo-upload-progress 1.25s ease-in-out infinite}
