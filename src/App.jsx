@@ -1948,8 +1948,13 @@ function getRequestServiceSelectionLabels(category, ids) {
     if (selected.has(13)) values.push('Serviço: Higienização');
     if (selected.has(10)) values.push('Serviço: Carga de fluido e detecção de vazamentos');
     if ([14,15,16,17].some(id => selected.has(id))) values.push('Serviço: Instalação');
-    if ([14,15,16,17].every(id => selected.has(id))) values.push('Equipamento: Não sei / Não tenho certeza');
-    else if (selected.has(17)) values.push('Equipamento: Split');
+    // Os quatro IDs juntos representam a escolha "Não sei / Não tenho certeza".
+    // Não devem ser exibidos novamente como quatro equipamentos selecionados.
+    if ([14,15,16,17].every(id => selected.has(id))) {
+      values.push('Equipamento: Não sei / Não tenho certeza');
+      return values;
+    }
+    if (selected.has(17)) values.push('Equipamento: Split');
     if (selected.has(16)) values.push('Equipamento: Multi Split');
     if (selected.has(15)) values.push('Equipamento: Cassete e Piso-Teto');
     if (selected.has(14)) values.push('Equipamento: Ar-condicionado de janela');
