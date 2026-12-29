@@ -3096,7 +3096,7 @@ function ProfessionalOpportunitiesPortal({ onEditDetails, onSignOut, onSwitchToC
         </div>
       </div>
       {error && <div role="alert" style={{ padding: 14, borderRadius: 12, background: '#fff1f2', color: '#9f1239', marginBottom: 16 }}>{error}</div>}
-      {geoNotice && <div role="status" style={{ padding: 12, borderRadius: 12, background: '#f8fafc', color: '#475569', fontSize: 13, marginBottom: 16 }}>{geoNotice}</div>}
+
       {success && <div role="status" style={{ padding: 14, borderRadius: 12, background: '#ecfdf5', color: '#166534', marginBottom: 16 }}>{success}</div>}
       {loading ? <p>Carregando oportunidades...</p> : items.length === 0 ? <div style={{ padding: 28, border: '1px solid #e2e8f0', borderRadius: 16, textAlign: 'center', background: '#fff' }}><h2 style={{ marginTop: 0, color: '#16324f' }}>Nenhuma oportunidade disponível agora</h2><p style={{ color: '#64748b', marginBottom: 0 }}>Quando um pedido compatível com sua profissão e região for publicado, ele aparecerá aqui.</p></div> : <div style={{ display: 'grid', gap: 16 }}>
         {items.map(item => <article key={item.request_id} style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 16, padding: '20px', boxShadow: '0 6px 18px rgba(15,23,42,.04)' }}>
