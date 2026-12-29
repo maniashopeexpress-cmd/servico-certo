@@ -2913,16 +2913,16 @@ function ClientRequestsPortal({ onNewRequest, onEditDetails, onSwitchAccount, on
                 {request.neighborhood_name && <span>{request.neighborhood_name}</span>}
                 <span>{request.created_at ? new Date(request.created_at).toLocaleDateString('pt-BR') : ''}</span>
               </div>
-              {(request.unlockedProfessionals || []).length > 0 && <section aria-label="Profissionais que desbloquearam esta solicitação" style={{marginTop:18,paddingTop:16,borderTop:'1px solid #e2e8f0'}}>
-                <h3 style={{margin:'0 0 6px',fontSize:14,fontWeight:700,lineHeight:1.5,color:'#16324f'}}>Profissionais que liberaram os dados</h3>
-                <p style={{margin:'0 0 12px',fontSize:14,lineHeight:1.5,color:'#64748b'}}>Estes profissionais visualizaram sua solicitação e liberaram o acesso para entrar em contato com você.</p>
-                <div style={{display:'grid',gap:10}}>
-                  {request.unlockedProfessionals.map(professional => {
+              {(request.unlockedProfessionals || []).length > 0 && <section aria-label="Profissionais que desbloquearam esta solicitação" style={{marginTop:16,padding:'13px 14px',border:'1px solid #e2e8f0',borderRadius:12,background:'#fff'}}>
+                <h3 style={{margin:'0 0 3px',fontSize:13,fontWeight:600,lineHeight:1.45,color:'#475569'}}>Profissionais que liberaram os dados</h3>
+                <p style={{margin:'0 0 10px',fontSize:12,lineHeight:1.45,color:'#84909d'}}>Eles visualizaram seu pedido e podem entrar em contato com você.</p>
+                <div style={{display:'grid',gap:0}}>
+                  {request.unlockedProfessionals.map((professional,index) => {
                     const phoneDigits = String(professional.professional_phone || '').replace(/\D/g,'')
                     const whatsappDigits = phoneDigits.startsWith('55') ? phoneDigits : '55' + phoneDigits
-                    return <article key={professional.professional_id} style={{padding:12,border:'1px solid #e2e8f0',borderRadius:10,background:'#fff'}}>
-                      <strong style={{display:'block',fontSize:14,lineHeight:1.5,fontWeight:700,color:'#334155'}}>{formatPortalDisplayName(professional.professional_name) || 'Profissional'} — {professional.profession || request.category_name}</strong>
-                      <span style={{display:'block',marginTop:2,fontSize:13,color:'#64748b'}}>Teve acesso ao seu pedido em {professional.unlocked_at ? new Date(professional.unlocked_at).toLocaleDateString('pt-BR') : 'data não disponível'}</span>
+                    return <article key={professional.professional_id} style={{padding:index===0?'2px 0 0':'12px 0 0',marginTop:index===0?0:12,borderTop:index===0?'0':'1px solid #edf0f2'}}>
+                      <strong style={{display:'block',fontSize:14,lineHeight:1.45,fontWeight:700,color:'#334155'}}>{formatPortalDisplayName(professional.professional_name) || 'Profissional'} — {professional.profession || request.category_name}</strong>
+                      <span style={{display:'block',marginTop:2,fontSize:12,color:'#7b8794'}}>Acesso liberado em {professional.unlocked_at ? new Date(professional.unlocked_at).toLocaleDateString('pt-BR') : 'data não disponível'}</span>
                       <div style={{display:'grid',gap:5,marginTop:8,fontSize:14,lineHeight:1.5,color:'#475569'}}>
                         <span>☎ {professional.professional_phone ? <a href={'tel:+' + (phoneDigits.startsWith('55') ? phoneDigits : '55' + phoneDigits)} style={{color:'inherit',fontSize:'inherit',fontWeight:400,textDecoration:'none'}}>{professional.professional_phone}</a> : 'Não informado'}</span>
                         <span>✉ {professional.professional_email ? <a href={'mailto:' + professional.professional_email} style={{color:'inherit',fontSize:'inherit',fontWeight:400,textDecoration:'none'}}>{professional.professional_email}</a> : 'Não informado'}</span>
@@ -3009,17 +3009,17 @@ function ClientRequestsPortal({ onNewRequest, onEditDetails, onSwitchAccount, on
                 {request.neighborhood_name && <span>{request.neighborhood_name}</span>}
                 <span>{request.created_at ? new Date(request.created_at).toLocaleDateString('pt-BR') : ''}</span>
               </div>
-              {(request.unlockedProfessionals || []).length > 0 && <section aria-label="Profissionais que desbloquearam esta solicitação" style={{marginTop:18,paddingTop:16,borderTop:'1px solid #e2e8f0'}}>
-                <h3 style={{margin:'0 0 6px',fontSize:14,fontWeight:700,lineHeight:1.5,color:'#16324f'}}>Profissionais que liberaram os dados</h3>
-                <p style={{margin:'0 0 12px',fontSize:14,lineHeight:1.5,color:'#64748b'}}>Estes profissionais visualizaram sua solicitação e liberaram o acesso para entrar em contato com você.</p>
-                <div style={{display:'grid',gap:10}}>
-                  {request.unlockedProfessionals.map(professional => {
+              {(request.unlockedProfessionals || []).length > 0 && <section aria-label="Profissionais que desbloquearam esta solicitação" style={{marginTop:16,padding:'13px 14px',border:'1px solid #e2e8f0',borderRadius:12,background:'#fff'}}>
+                <h3 style={{margin:'0 0 3px',fontSize:13,fontWeight:600,lineHeight:1.45,color:'#475569'}}>Profissionais que liberaram os dados</h3>
+                <p style={{margin:'0 0 10px',fontSize:12,lineHeight:1.45,color:'#84909d'}}>Eles visualizaram seu pedido e podem entrar em contato com você.</p>
+                <div style={{display:'grid',gap:0}}>
+                  {request.unlockedProfessionals.map((professional,index) => {
                     const phoneDigits = String(professional.professional_phone || '').replace(/\D/g,'')
                     const whatsappDigits = phoneDigits.startsWith('55') ? phoneDigits : '55' + phoneDigits
-                    return <article key={professional.professional_id} style={{padding:14,border:'1px solid #dbe7e0',borderRadius:12,background:'#f8fcf9'}}>
-                      <strong style={{display:'block',fontSize:14,lineHeight:1.5,fontWeight:700,color:'#334155'}}>{formatPortalDisplayName(professional.professional_name) || 'Profissional'} — {professional.profession || request.category_name}</strong>
-                      <span style={{display:'block',marginTop:2,fontSize:13,color:'#64748b'}}>Teve acesso ao seu pedido em {professional.unlocked_at ? new Date(professional.unlocked_at).toLocaleDateString('pt-BR') : 'data não disponível'}</span>
-                      <div style={{display:'grid',gap:5,marginTop:10,fontSize:14,lineHeight:1.5,color:'#475569'}}>
+                    return <article key={professional.professional_id} style={{padding:index===0?'2px 0 0':'12px 0 0',marginTop:index===0?0:12,borderTop:index===0?'0':'1px solid #edf0f2'}}>
+                      <strong style={{display:'block',fontSize:14,lineHeight:1.45,fontWeight:700,color:'#334155'}}>{formatPortalDisplayName(professional.professional_name) || 'Profissional'} — {professional.profession || request.category_name}</strong>
+                      <span style={{display:'block',marginTop:2,fontSize:12,color:'#7b8794'}}>Acesso liberado em {professional.unlocked_at ? new Date(professional.unlocked_at).toLocaleDateString('pt-BR') : 'data não disponível'}</span>
+                      <div style={{display:'grid',gap:5,marginTop:8,fontSize:14,lineHeight:1.5,color:'#475569'}}>
                         <span>☎ {professional.professional_phone ? <a href={'tel:+' + (phoneDigits.startsWith('55') ? phoneDigits : '55' + phoneDigits)} style={{color:'inherit',fontSize:'inherit',fontWeight:400,textDecoration:'none'}}>{professional.professional_phone}</a> : 'Não informado'}</span>
                         <span>✉ {professional.professional_email ? <a href={'mailto:' + professional.professional_email} style={{color:'inherit',fontSize:'inherit',fontWeight:400,textDecoration:'none'}}>{professional.professional_email}</a> : 'Não informado'}</span>
                       </div>
