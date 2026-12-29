@@ -169,7 +169,8 @@ Deno.serve(async (req: Request) => {
     const body = await req.json();
     const supabaseUrl = Deno.env.get("SUPABASE_URL");
     const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-    const geoapifyKey = Deno.env.get("GEOAPIFY_API_KEY") || undefined;\n    const googleKey = Deno.env.get("GOOGLE_MAPS_API_KEY") || undefined;
+    const geoapifyKey = Deno.env.get("GEOAPIFY_API_KEY") || undefined;
+    const googleKey = Deno.env.get("GOOGLE_MAPS_API_KEY") || undefined;
     if (!supabaseUrl || !serviceKey) throw new Error("Configuração interna indisponível.");
     const admin = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
     if (body?.mode === "backfill") {
@@ -197,7 +198,8 @@ Deno.serve(async (req: Request) => {
           if (result.found) {
             processed++;
             if (result.source === "brasilapi") brasilapi++;
-            else if (result.source === "geoapify") geoapify++;\n            else if (result.source === "google_geocoding") google++;
+            else if (result.source === "geoapify") geoapify++;
+            else if (result.source === "google_geocoding") google++;
             else cachedCount++;
           } else {
             failed++;
@@ -211,8 +213,8 @@ Deno.serve(async (req: Request) => {
         }
       }
       return new Response(JSON.stringify({
-        success: true, processed, failed, brasilapi, google, cached: cachedCount,
-        google_key_configured: Boolean(googleKey), total_distinct_ceps: ceps.length,
+        success: true, processed, failed, brasilapi, geoapify, google, cached: cachedCount,
+        geoapify_key_configured: Boolean(geoapifyKey), google_key_configured: Boolean(googleKey), total_distinct_ceps: ceps.length,
         has_more: offset + batch.length < ceps.length, next_offset: offset + batch.length,
         failure_reasons: failureReasons,
       }), { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } });
