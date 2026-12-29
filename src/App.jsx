@@ -2443,6 +2443,11 @@ function ClientRequestForm({ services, onBack, onEditDetails, onDone }) {
       });
       if (createError) throw createError;
       if (!requestId) throw new Error('O banco não confirmou a gravação do pedido.');
+      // A análise roda no servidor. Em caso de falha, o pedido continua privado para revisão humana.
+      const { error: aiModerationError } = await supabase.functions.invoke('moderate-service-request', {
+        body: { request_id: requestId, mode: 'request' },
+      });
+      if (aiModerationError) console.warn('A análise automática não concluiu; o pedido seguirá para moderação humana:', aiModerationError);
       onDone?.();
     } catch (error) {
       if (uploadedPaths.length) {
@@ -2701,13 +2706,21 @@ function ClientRequestsPortal({ onNewRequest, onEditDetails, onSwitchAccount, on
         })
         if (addError) throw addError
         if (added !== true) throw new Error('Não foi possível incluir a foto. Confira se a solicitação permite novos anexos e se há espaço entre as 5 fotos permitidas.')
+        // A função valida a sessão e o vínculo da foto antes de iniciar a análise.
+        const { error: aiModerationError } = await supabase.functions.invoke('moderate-service-request', {
+          body: { request_id: request.id, mode: 'photo', photo_path: path },
+        });
+        if (aiModerationError) console.warn('A análise automática da foto não concluiu; ela seguirá para moderação humana:', aiModerationError);
         const { data: signed, error: signedError } = await supabase.storage.from('service-request-photos').createSignedUrl(path, 3600)
         if (signedError || !signed?.signedUrl) throw signedError || new Error('A foto foi salva, mas não foi possível exibi-la agora.')
         setRequests(items => items.map(item => item.id === request.id
           ? { ...item, photoItems: [...(item.photoItems || []), { path, url: signed.signedUrl, moderationStatus: 'pending_review' }] }
           : item))
       }
-      if (uploaded.length) window.alert('Foto(s) enviada(s) para moderação. Elas aparecerão para os profissionais após a aprovação.')
+      if (uploaded.length) {
+        await loadRequests();
+        window.alert('Foto(s) enviada(s). A IA fará a análise automática; se houver dúvida, a foto ficará aguardando conferência da equipe.')
+      }
     } catch (error) {
       const pathsToClean = uploaded
       if (pathsToClean.length) {
