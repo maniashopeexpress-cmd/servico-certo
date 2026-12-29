@@ -4624,13 +4624,34 @@ function App() {
   }
 
   function returnToCategorySelection() {
+    // Volta para a home como destino definitivo, sem deixar estado de navegação
+    // anterior restaurar a tela de categoria depois do clique.
     setRequestOpen(false)
-    setExpandedCategory('')
+    setRequestStep('details')
     setRequestCategory('')
     setRequestSelectedServices([])
     setRequestCategoryExpanded(false)
+    setRequestSelectionConfirmed(false)
+    setExpandedCategory('')
+    setAuthMode(null)
+    setSelectedCategory(null)
     setCurrentPage('home')
-    window.scrollTo({ top: 0, behavior: 'smooth' })
+
+    const homeSnapshot = {
+      __scApp: true,
+      currentPage: 'home',
+      authMode: null,
+      requestOpen: false,
+      requestStep: 'details',
+      selectedCategory: null,
+    }
+    lastAppHistoryRef.current = JSON.stringify(homeSnapshot)
+    window.history.replaceState(
+      { ...(window.history.state || {}), ...homeSnapshot },
+      '',
+      window.location.pathname + window.location.search
+    )
+    window.scrollTo({ top: 0, behavior: 'instant' })
   }
 
   function closeRequestToSelectedCategory() {
