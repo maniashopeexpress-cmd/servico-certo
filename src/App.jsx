@@ -3855,6 +3855,7 @@ function App() {
   const [professionalAreaNotice, setProfessionalAreaNotice] = useState('')
   const [showClientAreaPrompt, setShowClientAreaPrompt] = useState(false)
   const [clientDetailsReturnPage, setClientDetailsReturnPage] = useState('client-portal')
+  const [adminExpandedRequestIds, setAdminExpandedRequestIds] = useState([])
   const [adminRequests, setAdminRequests] = useState([])
   const [adminPhotoSubmissions, setAdminPhotoSubmissions] = useState([])
   const [selectedAdminRequestIds, setSelectedAdminRequestIds] = useState([])
@@ -5559,6 +5560,12 @@ function App() {
               <button type="button" role="menuitem" onClick={() => {setHomeAccountMenuOpen(false);setCurrentPage('professional-setup');window.scrollTo(0,0)}} style={{padding:'10px 12px',border:0,borderRadius:8,background:'transparent',color:'#16324f',textAlign:'left',font:'inherit'}}>Meus dados</button>
               <button type="button" role="menuitem" onClick={async () => {setHomeAccountMenuOpen(false);await onSignOut()}} style={{padding:'10px 12px',border:0,borderRadius:8,background:'transparent',color:'#b91c1c',textAlign:'left',font:'inherit'}}>Sair</button>
             </div>}
+          </div> : currentPage === 'admin' && authSessionReady && isAuthenticated ? <div style={{position:'relative'}}>
+            <button type="button" className="clean-client-login" aria-expanded={homeAccountMenuOpen} onClick={() => setHomeAccountMenuOpen(open => !open)}>Meu Perfil</button>
+            {homeAccountMenuOpen && <div role="menu" style={{position:'absolute',right:0,top:'calc(100% + 8px)',zIndex:30,minWidth:160,padding:6,display:'grid',gap:4,background:'#fff',border:'1px solid #e2e8f0',borderRadius:12,boxShadow:'0 8px 24px rgba(15,23,42,.14)'}}>
+              <button type="button" role="menuitem" onClick={() => {setHomeAccountMenuOpen(false);setClientDetailsReturnPage('admin');setCurrentPage(currentUserAccountLabel === 'profissional' ? 'professional-setup' : 'client-details');window.scrollTo(0,0)}} style={{padding:'10px 12px',border:0,borderRadius:8,background:'transparent',color:'#16324f',textAlign:'left',font:'inherit'}}>Meus dados</button>
+              <button type="button" role="menuitem" onClick={async () => {setHomeAccountMenuOpen(false);await supabase.auth.signOut();setCurrentUserDisplayName('');setCurrentUserAccountLabel('');setEmail('');setIsAuthenticated(false);setIsAdmin(false);setCurrentPage('home');window.scrollTo(0,0)}} style={{padding:'10px 12px',border:0,borderRadius:8,background:'transparent',color:'#b91c1c',textAlign:'left',font:'inherit'}}>Sair</button>
+            </div>}
           </div> : authSessionReady && isAuthenticated && currentUserDisplayName && <div className="auth-identity" style={{display:'flex',flexDirection:'column',alignItems:'flex-start',gap:3,fontSize:13,color:'#526171',flex:'1 0 100%',width:'100%',marginTop:14,paddingTop:10,borderTop:'1px solid #e8edf0',lineHeight:1.5}}>
             <div>Você está logado como <strong style={{color:'#17212b'}}>{(currentUserDisplayName || '').trim().split(/\s+/)[0]}</strong>.</div>
             <div>Não é você? <button type="button" onClick={async () => { await supabase.auth.signOut(); setCurrentUserDisplayName(''); setCurrentUserAccountLabel(''); setEmail(''); setIsAuthenticated(false); setIsAdmin(false); setCurrentPage('home'); window.scrollTo(0,0) }} style={{padding:0,border:0,background:'transparent',color:'#64748b',fontSize:12,textDecoration:'underline',cursor:'pointer'}}>Sair</button></div>
@@ -5612,8 +5619,13 @@ function App() {
                   {['pending_review','needs_changes','open'].includes(request.status) && request.id > 0 && <input type="checkbox" aria-label={`Selecionar pedido ${request.id}`} checked={selectedAdminRequestIds.includes(request.id)} onChange={event => setSelectedAdminRequestIds(current => event.target.checked ? [...current,request.id] : current.filter(id => id !== request.id))}/>}
                   <strong>Pedido #{request.id} · {request.category_name||request.title}</strong>
                 </div>
-                <span style={{fontSize:12,fontWeight:700,padding:'6px 10px',borderRadius:999,background:request.status==='pending_review'?'#fff7ed':'#f1f5f9',color:request.status==='pending_review'?'#c2410c':'#475569'}}>{({email_unverified:'E-mail ainda não confirmado',pending_review:'Aguardando análise',needs_changes:'Aguardando ajustes',open:'Publicado',reserved:'Reservado',rejected:'Recusado',archived:'Arquivado',client_inactive:'Desativado pelo cliente',in_progress:'Em andamento',completed:'Concluído',cancelled:'Cancelado'})[request.status]||request.status}</span>
+                <div style={{display:'flex',alignItems:'center',gap:8,flexWrap:'wrap',justifyContent:'flex-end'}}>
+                  <span style={{fontSize:12,fontWeight:700,padding:'6px 10px',borderRadius:999,background:request.status==='pending_review'?'#fff7ed':'#f1f5f9',color:request.status==='pending_review'?'#c2410c':'#475569'}}>{({email_unverified:'E-mail ainda não confirmado',pending_review:'Aguardando análise',needs_changes:'Aguardando ajustes',open:'Publicado',reserved:'Reservado',rejected:'Recusado',archived:'Arquivado',client_inactive:'Desativado pelo cliente',in_progress:'Em andamento',completed:'Concluído',cancelled:'Cancelado'})[request.status]||request.status}</span>
+                  <button type="button" className="nav-link" aria-expanded={adminExpandedRequestIds.includes(request.id)} onClick={() => setAdminExpandedRequestIds(current => current.includes(request.id) ? current.filter(id => id !== request.id) : [...current,request.id])} style={{fontSize:12,padding:'6px 10px',whiteSpace:'nowrap'}}>{adminExpandedRequestIds.includes(request.id) ? 'Recolher' : 'Ver detalhes'}</button>
+                </div>
               </div>
+              {request.description && <p style={{margin:'10px 0 0',fontSize:13,color:'#526171',lineHeight:1.45,display:'-webkit-box',WebkitLineClamp:2,WebkitBoxOrient:'vertical',overflow:'hidden'}}>{request.description}</p>}
+              {adminExpandedRequestIds.includes(request.id) && <>
               {request.status==='email_unverified' && <p style={{margin:'12px 0',padding:'10px 12px',borderRadius:10,background:'#fff7ed',color:'#9a3412',fontSize:13}}>Solicitação recebida para testes. O cliente ainda precisa confirmar o e-mail. Ela permanece privada e não será encaminhada aos profissionais até a confirmação e sua aprovação.</p>}
               <p style={{margin:'12px 0',whiteSpace:'pre-wrap'}}>{request.description}</p>
               <div style={{fontSize:13,color:'#64748b',display:'grid',gap:5}}>
@@ -5632,6 +5644,7 @@ function App() {
               {request.id > 0 && <div style={{display:'flex',justifyContent:'flex-end',marginTop:12,paddingTop:12,borderTop:'1px solid #f1f5f9'}}>
                 <button className="nav-link" style={{color:'#b91c1c'}} onClick={()=>deleteAdminRequest(request)} disabled={adminLoading}>Excluir pedido</button>
               </div>}
+              </>}
             </article>)}
           </div>}
           </>}
