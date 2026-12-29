@@ -2885,8 +2885,8 @@ function ClientRequestsPortal({ onNewRequest, onEditDetails, onSwitchAccount, on
               </div>}
               {editingRequestId !== request.id && ['pending_review','needs_changes'].includes(request.status) && <>
                 <div style={{display:'flex',alignItems:'center',gap:12,flexWrap:'wrap',margin:'14px 0'}}>
-                  <button type="button" onClick={() => { photoPickerRequestId.current = request.id; document.getElementById('client-request-files-'+request.id)?.click() }} disabled={request.photoUploading || (request.photoItems?.length || 0) >= 5} style={{width:116,minHeight:92,display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',gap:7,border:'1.5px dashed #94a3b8',borderRadius:12,background:'#f8fafc',color:'#334155',fontWeight:700,fontSize:13,cursor:'pointer',opacity:(request.photoItems?.length || 0) >= 5 ? .55 : 1}}>
-                    <span aria-hidden="true" style={{fontSize:26,lineHeight:1,color:'#2563eb'}}>＋</span>
+                  <button type="button" onClick={() => { photoPickerRequestId.current = request.id; document.getElementById('client-request-files-'+request.id)?.click() }} disabled={request.photoUploading || (request.photoItems?.length || 0) >= 5} style={{width:116,minHeight:92,display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',gap:7,border:'1.5px dashed #e96b32',borderRadius:12,background:'#fff7f2',color:'#252a2b',fontWeight:700,fontSize:13,cursor:'pointer',transition:'background .18s,border-color .18s',opacity:(request.photoItems?.length || 0) >= 5 ? .55 : 1}}>
+                    <span aria-hidden="true" style={{fontSize:26,lineHeight:1,color:'#e96b32'}}>＋</span>
                     <span>Acrescentar fotos</span>
                   </button>
                   <small style={{color:'#64748b'}}>{request.photoUploading ? 'Enviando foto(s)...' : (request.photoItems?.length || 0) + ' de 5 fotos'}</small>
