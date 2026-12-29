@@ -2967,29 +2967,9 @@ function ProfessionalOpportunitiesPortal({ onEditDetails, onSignOut, onSwitchToC
       }
       if (privateProfile?.service_radius_km) setServiceRadiusKm(Math.min(25, Math.max(1, Number(privateProfile.service_radius_km))))
 
-      // Antes da busca, tenta completar a geolocalização de todos os CEPs já cadastrados,
-      // inclusive solicitações ainda em análise; a aprovação não interfere no cálculo geográfico.
-      let geoOffset = 0
-      let geoFailed = 0
-      let geoProcessed = 0
-      let geoTotal = 0
-      const geoFailureReasons = {}
-      for (let batch = 0; batch < 40; batch += 1) {
-        const { data: geoData, error: geoError } = await supabase.functions.invoke('resolve-postal-code', { body: { mode: 'backfill', offset: geoOffset } })
-        if (geoError) throw new Error('Não foi possível atualizar a geolocalização dos CEPs: ' + geoError.message)
-        if (!geoData?.success) throw new Error(geoData?.error || 'Não foi possível atualizar a geolocalização dos CEPs.')
-        geoFailed += Number(geoData.failed || 0)
-        geoProcessed += Number(geoData.processed || 0)
-        geoTotal = Number(geoData.total_distinct_ceps || geoTotal)
-        Object.entries(geoData.failure_reasons || {}).forEach(([reason, count]) => {
-          geoFailureReasons[reason] = (geoFailureReasons[reason] || 0) + Number(count || 0)
-        })
-        if (!geoData.has_more) break
-        geoOffset = Number(geoData.next_offset || (geoOffset + 25))
-      }
-      setGeoNotice(geoFailed
-        ? `Geolocalização: ${geoProcessed} de ${geoTotal} CEP(s) localizados; ${geoFailed} ainda sem coordenadas. A busca exibe apenas oportunidades com distância calculável.`
-        : `Geolocalização concluída: ${geoProcessed} CEP(s) verificados.`)
+      // A lista de oportunidades é carregada primeiro. A geolocalização roda em segundo plano
+      // para não bloquear a tela nem manter o usuário esperando por consultas externas.
+      setGeoNotice('Oportunidades carregadas. Atualizando localizações em segundo plano…')
       const { data, error: rpcError } = await supabase.rpc('professional_list_available_requests')
       if (rpcError) throw rpcError
       const opportunities = await Promise.all((data || []).map(async item => {
@@ -2998,6 +2978,35 @@ function ProfessionalOpportunitiesPortal({ onEditDetails, onSignOut, onSwitchToC
         return { ...item, client_first_name: firstName || 'Cliente' }
       }))
       setItems(opportunities)
+      setLoading(false)
+
+      // Backfill não bloqueante: processa um lote e atualiza a lista quando terminar.
+      void (async () => {
+        try {
+          const { data: geoData, error: geoError } = await supabase.functions.invoke('resolve-postal-code', {
+            body: { mode: 'backfill', offset: 0 },
+          })
+          if (geoError) throw geoError
+          if (!geoData?.success) throw new Error(geoData?.error || 'Falha ao atualizar CEPs')
+          const failed = Number(geoData.failed || 0)
+          const processed = Number(geoData.processed || 0)
+          const total = Number(geoData.total_distinct_ceps || 0)
+          setGeoNotice(failed
+            ? `Geolocalização em segundo plano: ${processed} de ${total} CEP(s) localizados; ${failed} ainda pendentes. A tela já está disponível.`
+            : `Geolocalização atualizada: ${processed} CEP(s) verificados.`)
+          const { data: refreshed, error: refreshError } = await supabase.rpc('professional_list_available_requests')
+          if (refreshError) throw refreshError
+          const refreshedItems = await Promise.all((refreshed || []).map(async item => {
+            const { data: firstName, error: nameError } = await supabase.rpc('professional_get_client_first_name', { p_request_id: item.request_id })
+            if (nameError) throw nameError
+            return { ...item, client_first_name: firstName || 'Cliente' }
+          }))
+          setItems(refreshedItems)
+        } catch (geoError) {
+          console.warn('Geolocalização em segundo plano não concluída:', geoError)
+          setGeoNotice('A tela está disponível. Algumas localizações continuam pendentes e serão tentadas novamente.')
+        }
+      })()
     } catch (err) {
       setError(err.message || 'Não foi possível carregar as oportunidades.')
     } finally {
