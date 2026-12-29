@@ -2526,6 +2526,8 @@ function ClientRequestsPortal({ onNewRequest, onEditDetails, onSwitchAccount, on
   const [requestActionError, setRequestActionError] = useState('')
   const [activeArea, setActiveArea] = useState('client')
   const [expandedRequestId, setExpandedRequestId] = useState(null)
+  const photoPickerRequestId = useRef(null)
+  const photoUploadInProgress = useRef(false)
 
   async function loadRequests() {
     setLoading(true)
@@ -2577,12 +2579,28 @@ function ClientRequestsPortal({ onNewRequest, onEditDetails, onSwitchAccount, on
   useEffect(() => { loadRequests() }, [])
 
   useEffect(() => {
+    let pickerReturnTimer
     const refreshWhenVisible = () => {
-      if (document.visibilityState === 'visible') loadRequests()
+      if (document.visibilityState !== 'visible') return
+      // O seletor de arquivos tira o foco da página. Não recarregue a lista
+      // nesse retorno: isso desmonta o cartão e cancela a seleção da foto.
+      if (photoPickerRequestId.current) {
+        window.clearTimeout(pickerReturnTimer)
+        const pickerId = photoPickerRequestId.current
+        pickerReturnTimer = window.setTimeout(() => {
+          if (photoPickerRequestId.current === pickerId && !photoUploadInProgress.current) {
+            photoPickerRequestId.current = null
+            loadRequests()
+          }
+        }, 1200)
+        return
+      }
+      loadRequests()
     }
     window.addEventListener('focus', refreshWhenVisible)
     document.addEventListener('visibilitychange', refreshWhenVisible)
     return () => {
+      window.clearTimeout(pickerReturnTimer)
       window.removeEventListener('focus', refreshWhenVisible)
       document.removeEventListener('visibilitychange', refreshWhenVisible)
     }
@@ -2666,6 +2684,8 @@ function ClientRequestsPortal({ onNewRequest, onEditDetails, onSwitchAccount, on
     const selected = Array.from(event.target.files || [])
     event.target.value = ''
     if (!selected.length) return
+    photoUploadInProgress.current = true
+    photoPickerRequestId.current = request.id
     const current = requests.find(item => item.id === request.id) || request
     const existing = current.photoItems || []
     const remaining = 5 - existing.length
@@ -2737,6 +2757,8 @@ function ClientRequestsPortal({ onNewRequest, onEditDetails, onSwitchAccount, on
       window.alert(error.message || 'Não foi possível adicionar as fotos.')
       await loadRequests()
     } finally {
+      photoUploadInProgress.current = false
+      photoPickerRequestId.current = null
       setRequests(items => items.map(item => item.id === request.id ? { ...item, photoUploading: false } : item))
     }
   }
@@ -2813,7 +2835,7 @@ function ClientRequestsPortal({ onNewRequest, onEditDetails, onSwitchAccount, on
                   <textarea value={editDescription} onChange={event => setEditDescription(event.target.value)} maxLength={2000} rows={4} style={{width:'100%',padding:12,border:'1px solid #cbd5e1',borderRadius:9,fontSize:15,resize:'vertical'}}/>
                 </label>
                 {!['rejected','archived','cancelled'].includes(request.status) && <div style={{display:'flex',alignItems:'center',gap:10,flexWrap:'wrap',margin:'2px 0 4px'}}>
-                  <button type="button" onClick={() => document.getElementById('client-request-files-'+request.id)?.click()} disabled={request.photoUploading || (request.photoItems?.length || 0) >= 5} style={{display:'inline-flex',alignItems:'center',justifyContent:'center',gap:7,minHeight:38,padding:'8px 13px',border:'1px solid #dbe4ea',borderRadius:9,background:'#fff',color:'#334155',fontWeight:700,fontSize:13,cursor:'pointer',opacity:(request.photoItems?.length || 0) >= 5 ? .55 : 1}}>
+                  <button type="button" onClick={() => { photoPickerRequestId.current = request.id; document.getElementById('client-request-files-'+request.id)?.click() }} disabled={request.photoUploading || (request.photoItems?.length || 0) >= 5} style={{display:'inline-flex',alignItems:'center',justifyContent:'center',gap:7,minHeight:38,padding:'8px 13px',border:'1px solid #dbe4ea',borderRadius:9,background:'#fff',color:'#334155',fontWeight:700,fontSize:13,cursor:'pointer',opacity:(request.photoItems?.length || 0) >= 5 ? .55 : 1}}>
                     <span aria-hidden="true" style={{fontSize:18,lineHeight:1,color:'#2563eb'}}>＋</span>
                     Adicionar fotos
                   </button>
@@ -2845,7 +2867,7 @@ function ClientRequestsPortal({ onNewRequest, onEditDetails, onSwitchAccount, on
               </div>}
               {editingRequestId !== request.id && ['pending_review','needs_changes'].includes(request.status) && <>
                 <div style={{display:'flex',alignItems:'center',gap:12,flexWrap:'wrap',margin:'14px 0'}}>
-                  <button type="button" onClick={() => document.getElementById('client-request-files-'+request.id)?.click()} disabled={request.photoUploading || (request.photoItems?.length || 0) >= 5} style={{width:116,minHeight:92,display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',gap:7,border:'1.5px dashed #94a3b8',borderRadius:12,background:'#f8fafc',color:'#334155',fontWeight:700,fontSize:13,cursor:'pointer',opacity:(request.photoItems?.length || 0) >= 5 ? .55 : 1}}>
+                  <button type="button" onClick={() => { photoPickerRequestId.current = request.id; document.getElementById('client-request-files-'+request.id)?.click() }} disabled={request.photoUploading || (request.photoItems?.length || 0) >= 5} style={{width:116,minHeight:92,display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',gap:7,border:'1.5px dashed #94a3b8',borderRadius:12,background:'#f8fafc',color:'#334155',fontWeight:700,fontSize:13,cursor:'pointer',opacity:(request.photoItems?.length || 0) >= 5 ? .55 : 1}}>
                     <span aria-hidden="true" style={{fontSize:26,lineHeight:1,color:'#2563eb'}}>＋</span>
                     <span>Acrescentar fotos</span>
                   </button>
@@ -2941,7 +2963,7 @@ function ClientRequestsPortal({ onNewRequest, onEditDetails, onSwitchAccount, on
               </div>}
               {['pending_review','needs_changes'].includes(request.status) && <>
                 <div style={{display:'flex',alignItems:'center',gap:12,flexWrap:'wrap',margin:'14px 0'}}>
-                  <button type="button" onClick={() => document.getElementById('client-request-files-'+request.id)?.click()} disabled={request.photoUploading || (request.photoItems?.length || 0) >= 5} style={{width:116,minHeight:92,display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',gap:7,border:'1.5px dashed #94a3b8',borderRadius:12,background:'#f8fafc',color:'#334155',fontWeight:700,fontSize:13,cursor:'pointer',opacity:(request.photoItems?.length || 0) >= 5 ? .55 : 1}}>
+                  <button type="button" onClick={() => { photoPickerRequestId.current = request.id; document.getElementById('client-request-files-'+request.id)?.click() }} disabled={request.photoUploading || (request.photoItems?.length || 0) >= 5} style={{width:116,minHeight:92,display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',gap:7,border:'1.5px dashed #94a3b8',borderRadius:12,background:'#f8fafc',color:'#334155',fontWeight:700,fontSize:13,cursor:'pointer',opacity:(request.photoItems?.length || 0) >= 5 ? .55 : 1}}>
                     <span aria-hidden="true" style={{fontSize:26,lineHeight:1,color:'#2563eb'}}>＋</span>
                     <span>Acrescentar fotos</span>
                   </button>
