@@ -4299,47 +4299,25 @@ function App() {
         } else if (active && (accountType === 'client' || accountType === 'both')) {
           setAuthMode(null)
           setPendingVerification(false)
-          const savedRequestRaw = window.localStorage.getItem('servico-certo-resume-request')
-          if (savedRequestRaw) {
-            try {
-              const savedRequest = JSON.parse(savedRequestRaw)
-              const { data: ownDetails, error: ownDetailsError } = await supabase.rpc('client_get_own_details')
-              if (ownDetailsError) throw ownDetailsError
-              const details = Array.isArray(ownDetails) ? ownDetails[0] : ownDetails
-              setRequestCategory(savedRequest.category || '')
-              setRequestSelectedServices(Array.isArray(savedRequest.selectedServices) ? savedRequest.selectedServices : [])
-              // Após o login, retornar à etapa de seleção que antecede o e-mail.
-              // A profissão e os serviços ficam visíveis e podem ser conferidos/alterados.
-              setRequestSelectionConfirmed(false)
-              setRequestEmail(user.email || '')
-              setRequestName(details?.full_name || '')
-              setRequestPhone(details?.phone ? formatPhone(String(details.phone).replace(/\D/g, '')) : '')
-              if (details?.postal_code) {
-                const digits = String(details.postal_code).replace(/\D/g, '').slice(0, 8)
-                const formattedCep = digits.length > 5 ? digits.slice(0, 5) + '-' + digits.slice(5) : digits
-                setRequestCep(formattedCep)
-                await lookupRequestCep(formattedCep, details)
-              } else {
-                setRequestCep('')
-                setRequestCepResult(null)
-                setRequestAddressNumber('')
-                setRequestAddressComplement('')
-              }
-              setRequestStep('details')
-              setRequestNotice('')
-              setRequestOpen(true)
-              window.localStorage.removeItem('servico-certo-resume-request')
-              setCurrentPage('home')
-              window.scrollTo(0, 0)
-            } catch (resumeError) {
-              console.warn('Não foi possível retomar automaticamente o novo pedido após o login.', resumeError)
-              setCurrentPage('client-portal')
-              window.scrollTo(0, 0)
-            }
-          } else {
-            setCurrentPage('client-portal')
-            window.scrollTo(0, 0)
-          }
+          // A confirmação do e-mail encerra a etapa de autenticação.
+          // O cliente inicia uma nova solicitação manualmente pelo portal.
+          window.localStorage.removeItem('servico-certo-resume-request')
+          setRequestOpen(false)
+          setRequestSelectionConfirmed(false)
+          setRequestCategory('')
+          setRequestSelectedServices([])
+          setRequestEmail('')
+          setRequestName('')
+          setRequestPhone('')
+          setRequestCep('')
+          setRequestCepResult(null)
+          setRequestAddressNumber('')
+          setRequestAddressComplement('')
+          setRequestStep('email')
+          setRequestNotice('')
+          setAuthMode(null)
+          setCurrentPage('client-portal')
+          window.scrollTo(0, 0)
         } else if (active) {
           // Nunca deixar a tela intermediária girando indefinidamente.
           setCurrentPage('home')
