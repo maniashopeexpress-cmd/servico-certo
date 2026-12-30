@@ -114,6 +114,64 @@ Deno.serve(async (req: Request) => {
       return json({ users });
     }
 
+    if (action === "bulk_ban" || action === "bulk_delete") {
+      const ids = [...new Set((Array.isArray(body.user_ids) ? body.user_ids : []).map((id: any) => String(id)))];
+      if (!ids.length || ids.length > 100 || ids.some((id: string) => !/^[0-9a-f-]{36}$/i.test(id))) {
+        return json({ error: "Selecione entre 1 e 100 usuários válidos." }, 400);
+      }
+      const verb = action === "bulk_ban" ? "BANIR" : "EXCLUIR";
+      if (String(body.confirm_phrase || "") !== `${verb} ${ids.length}`) {
+        return json({ error: `Confirme digitando exatamente: ${verb} ${ids.length}` }, 400);
+      }
+      const authUsers: any[] = [];
+      for (let page = 1; page <= 20; page++) {
+        const { data, error } = await admin.auth.admin.listUsers({ page, perPage: 1000 });
+        if (error) throw error;
+        authUsers.push(...(data.users || []));
+        if ((data.users || []).length < 1000) break;
+      }
+      const results: any[] = [];
+      for (const id of ids) {
+        try {
+          if (id === auth.user.id) { results.push({ user_id:id,status:"skipped",reason:"Sua própria conta é protegida." }); continue; }
+          const { data: isAdmin, error: adminError } = await admin.rpc("admin_user_is_admin", { p_user_id:id });
+          if (adminError) throw adminError;
+          if (isAdmin) { results.push({ user_id:id,status:"skipped",reason:"Conta administrativa protegida." }); continue; }
+          const target = authUsers.find((u:any)=>u.id===id);
+          if (!target) { results.push({ user_id:id,status:"skipped",reason:"Usuário não encontrado." }); continue; }
+          if (action === "bulk_ban") {
+            const { error: banError } = await callerClient.rpc("admin_ban_user", { p_user_id:id, p_reason:String(body.reason||"").slice(0,1000) });
+            if (banError) throw banError;
+            const { error: authBanError } = await admin.auth.admin.updateUserById(id,{ban_duration:"876000h"});
+            if (authBanError) throw authBanError;
+            results.push({user_id:id,status:"success"});
+          } else {
+            const { data: impact, error: impactError } = await admin.rpc("admin_user_impact_counts",{p_user_id:id});
+            if (impactError) throw impactError;
+            const protectedKeys=["service_requests","photo_submissions","request_activity","private_request_details","professional_unlocks","professional_followups","contracts","conversations","proposals","reviews","service_completions"];
+            const blockers=protectedKeys.filter((key)=>Number(impact?.[key]||0)>0);
+            if (blockers.length) { results.push({user_id:id,status:"skipped",reason:"Possui histórico operacional; exclusão bloqueada."}); continue; }
+            const cleanup = await Promise.all([
+              admin.from("professional_service_options").delete().eq("professional_id",id),
+              admin.from("professional_services").delete().eq("professional_id",id),
+              admin.from("professional_private_profiles").delete().eq("user_id",id),
+              admin.from("professional_public_stats").delete().eq("professional_id",id),
+              admin.from("profiles").delete().eq("id",id),
+              admin.schema("private").from("client_private_details").delete().eq("user_id",id),
+            ]);
+            const cleanupError=cleanup.find((r:any)=>r.error)?.error;
+            if(cleanupError) throw cleanupError;
+            const {error:deleteError}=await admin.auth.admin.deleteUser(id);
+            if(deleteError) throw deleteError;
+            results.push({user_id:id,status:"success"});
+          }
+        } catch (err) {
+          results.push({user_id:id,status:"error",reason:err instanceof Error?err.message:"Falha inesperada."});
+        }
+      }
+      return json({ok:true,action,results,success_count:results.filter(r=>r.status==="success").length,skipped_count:results.filter(r=>r.status==="skipped").length,error_count:results.filter(r=>r.status==="error").length});
+    }
+
     const userId = String(body.user_id || "");
     if (!/^[0-9a-f-]{36}$/i.test(userId)) return json({ error: "Usuário inválido." }, 400);
     if (userId === auth.user.id) return json({ error: "Sua própria conta não pode ser editada ou excluída por esta tela." }, 403);
