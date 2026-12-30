@@ -3866,7 +3866,7 @@ function AdminUserManagement({ onBack }) {
   const [selected, setSelected] = useState(null);
   const [edit, setEdit] = useState({ full_name: "", email: "", phone: "" });
   const [confirmEmail, setConfirmEmail] = useState("");
-  const [showDelete, setShowDelete] = useState(false);
+  const [showBan, setShowBan] = useState(false);\n  const [banReason, setBanReason] = useState("");
 
   async function callAdmin(body) {
     const { data, error: invokeError } = await supabase.functions.invoke("admin-manage-users", { body });
@@ -3910,15 +3910,15 @@ function AdminUserManagement({ onBack }) {
     } catch (e) { setError(e.message || "Não foi possível salvar o cadastro."); }
     finally { setBusy(false); }
   }
-  async function deleteUser() {
+  async function banUser() {
     if (!selected) return;
     setBusy(true); setError(""); setNotice("");
     try {
-      const result = await callAdmin({ action: "delete", user_id: selected.id, confirm_email: confirmEmail });
-      setNotice(result.message || "Conta excluída.");
-      setSelected(null); setShowDelete(false); setConfirmEmail("");
+      const result = await callAdmin({ action: "ban", user_id: selected.id, confirm_email: confirmEmail, reason: banReason });
+      setNotice(result.message || "Usuário banido.");
+      setShowBan(false); setConfirmEmail(""); setBanReason("");
       await loadUsers();
-    } catch (e) { setError(e.message || "Não foi possível excluir a conta."); }
+    } catch (e) { setError(e.message || "Não foi possível banir o usuário."); }
     finally { setBusy(false); }
   }
 
@@ -3937,8 +3937,8 @@ function AdminUserManagement({ onBack }) {
     {loading ? <p>Carregando usuários...</p> : <div className="user-admin-grid">
       <div style={{display:"grid",gap:10,alignContent:"start"}}>
         <strong>{filtered.length} usuário(s)</strong>
-        {filtered.map(user => <button type="button" key={user.id} onClick={()=>{setSelected(user);setEdit({full_name:user.full_name||"",email:user.email||"",phone:user.phone||""});setShowDelete(false);setConfirmEmail("");setError("");setNotice("")}} style={{textAlign:"left",padding:14,borderRadius:14,border:"1px solid "+(selected?.id===user.id?"#16834b":"#dbe4ed"),background:selected?.id===user.id?"#f0fdf4":"#fff",cursor:"pointer",display:"grid",gap:4}}>
-          <strong>{user.full_name || "Nome não informado"}</strong><span style={{fontSize:13,color:"#475569"}}>{user.email}</span><span style={{fontSize:12,color:"#64748b"}}>{user.account_type} · {user.is_active?"Ativo":"Inativo"}{user.is_admin?" · Administrador":""}</span>
+        {filtered.map(user => <button type="button" key={user.id} onClick={()=>{setSelected(user);setEdit({full_name:user.full_name||"",email:user.email||"",phone:user.phone||""});setShowBan(false);setConfirmEmail("");setBanReason("");setError("");setNotice("")}} style={{textAlign:"left",padding:14,borderRadius:14,border:"1px solid "+(selected?.id===user.id?"#16834b":"#dbe4ed"),background:selected?.id===user.id?"#f0fdf4":"#fff",cursor:"pointer",display:"grid",gap:4}}>
+          <strong>{user.full_name || "Nome não informado"}</strong><span style={{fontSize:13,color:"#475569"}}>{user.email}</span><span style={{fontSize:12,color:"#64748b"}}>{user.account_type} · {user.is_banned?"Banido":user.is_active?"Ativo":"Inativo"}{user.is_admin?" · Administrador":""}</span>
         </button>)}
       </div>
       <div>
@@ -3959,12 +3959,13 @@ function AdminUserManagement({ onBack }) {
             <p style={{fontSize:12,color:"#64748b",marginBottom:0}}>Total de registros relacionados: {impactTotal}</p>
           </div>
           {!selected.is_admin && <div style={{borderTop:"1px solid #fee2e2",paddingTop:12,display:"grid",gap:9}}>
-            <strong style={{color:"#991b1b"}}>Excluir conta</strong>
-            {hasHistory ? <p style={{fontSize:13,color:"#64748b",margin:0}}>A exclusão está bloqueada porque existem solicitações ou histórico operacional. Isso evita apagar registros que precisam ser preservados. Você ainda pode editar os dados do cadastro.</p> : <>
-              <p style={{fontSize:13,color:"#64748b",margin:0}}>Esta conta não possui histórico operacional. A exclusão é definitiva e remove o acesso.</p>
-              {!showDelete ? <button type="button" className="user-admin-action" style={{color:"#b91c1c",borderColor:"#fecaca"}} onClick={()=>setShowDelete(true)}>Excluir usuário</button> : <>
+            <strong style={{color:"#991b1b"}}>Acesso à plataforma</strong>
+            {selected.is_banned ? <p style={{fontSize:13,color:"#991b1b",margin:0,fontWeight:700}}>Este usuário já está banido. O acesso permanece bloqueado e o histórico foi preservado.</p> : <>
+              <p style={{fontSize:13,color:"#64748b",margin:0}}>Banir bloqueia o acesso como cliente e profissional, impede novo cadastro com o mesmo e-mail ou CPF e preserva o histórico para auditoria. Endereço coincidente será registrado como sinal para revisão, não como bloqueio automático de familiares.</p>
+              {!showBan ? <button type="button" className="user-admin-action" style={{background:"#b91c1c",color:"#fff",borderColor:"#b91c1c"}} onClick={()=>setShowBan(true)}>Banir usuário</button> : <>
+                <label className="user-admin-field">Motivo do banimento<textarea value={banReason} onChange={e=>setBanReason(e.target.value)} rows={3} placeholder="Descreva o motivo (registro administrativo)"/></label>
                 <label className="user-admin-field">Digite o e-mail do usuário para confirmar<input value={confirmEmail} onChange={e=>setConfirmEmail(e.target.value)} placeholder={selected.email}/></label>
-                <div style={{display:"flex",gap:8,flexWrap:"wrap"}}><button type="button" className="user-admin-action" onClick={()=>{setShowDelete(false);setConfirmEmail("")}}>Cancelar</button><button type="button" className="user-admin-action" style={{background:"#b91c1c",color:"#fff",borderColor:"#b91c1c"}} disabled={busy || confirmEmail.trim().toLowerCase()!==selected.email.toLowerCase()} onClick={deleteUser}>Confirmar exclusão definitiva</button></div>
+                <div style={{display:"flex",gap:8,flexWrap:"wrap"}}><button type="button" className="user-admin-action" onClick={()=>{setShowBan(false);setConfirmEmail("");setBanReason("")}}>Cancelar</button><button type="button" className="user-admin-action" style={{background:"#b91c1c",color:"#fff",borderColor:"#b91c1c"}} disabled={busy || confirmEmail.trim().toLowerCase()!==selected.email.toLowerCase()} onClick={banUser}>{busy?"Banindo...":"Confirmar banimento"}</button></div>
               </>}
             </>}
           </div>}
@@ -5728,6 +5729,12 @@ function App() {
     setLoading(true)
     setMessage('')
     try {
+      const { data: isBanned, error: banCheckError } = await supabase.rpc('check_banned_email', { p_email: email.trim() })
+      if (banCheckError) throw banCheckError
+      if (isBanned === true) {
+        showMessage('Esta conta está bloqueada. Acredita que houve algum engano? Envie um e-mail para suporte@servicocerto.tec.br.')
+        return
+      }
       const { error } = await supabase.auth.signInWithOtp({
         email: email.trim(),
         options: { shouldCreateUser: false, emailRedirectTo: AUTH_REDIRECT_URL },
