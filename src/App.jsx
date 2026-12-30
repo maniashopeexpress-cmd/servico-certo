@@ -2491,7 +2491,7 @@ function ClientRequestForm({ services, onBack, onEditDetails, onDone }) {
   </section>;
 }
 
-function ClientRequestsPortal({ onNewRequest, onEditDetails, onSwitchAccount, onSignOut, showProfessionalTab = false }) {
+function ClientRequestsPortal({ onNewRequest, onEditDetails, onSwitchAccount, onAdminProfessionalSetup, onSignOut, showProfessionalTab = false }) {
   const [hasProfessionalProfile, setHasProfessionalProfile] = useState(false)
   useEffect(() => {
     let active = true
@@ -2814,7 +2814,7 @@ function ClientRequestsPortal({ onNewRequest, onEditDetails, onSwitchAccount, on
           <span className="portal-area-copy"><strong>Área profissional</strong></span>
         </button>}
       </div>
-      {activeArea === "professional" ? <div className="auth-message portal-area-prompt" role="status"><strong>Você também presta serviços?</strong><p>Cadastre-se para oferecer seus serviços no Serviço Certo.</p><button className="access-primary" onClick={onSwitchAccount}>Cadastrar como profissional</button></div> : <>
+      {activeArea === "professional" ? <div className="auth-message portal-area-prompt" role="status"><strong>Complete seu cadastro profissional</strong><p>Use o mesmo login. Seu endereço já cadastrado será reaproveitado; faltam os dados privados e a seleção dos serviços que você atende.</p><button className="access-primary" onClick={showProfessionalTab && !hasProfessionalProfile && onAdminProfessionalSetup ? onAdminProfessionalSetup : onSwitchAccount}>{showProfessionalTab && !hasProfessionalProfile ? "Completar cadastro profissional" : "Cadastrar como profissional"}</button></div> : <>
       <div className="client-portal-heading">
         <div className="client-portal-actions"><button className="access-primary" onClick={onNewRequest} style={{width:"100%",minHeight:58,borderRadius:18,background:"#c65316",fontSize:18,fontWeight:800}}>Solicitar serviço</button></div>
         <div><h1>Meus pedidos</h1></div>
@@ -3568,7 +3568,7 @@ function professionalBirthDateToISO(value) {
   if (date.getFullYear() !== year || date.getMonth() !== month - 1 || date.getDate() !== day || date > new Date()) return ''
   return [year, String(month).padStart(2, '0'), String(day).padStart(2, '0')].join('-')
 }
-function ProfessionalActivationForm({ services, servicesReady, onBack, onSaved }) {
+function ProfessionalActivationForm({ services, servicesReady, onBack, onSaved, isAdmin = false }) {
   const [selectedCategory, setSelectedCategory] = useState(null)
   const [selectedServices, setSelectedServices] = useState([])
   const [additionalSelections, setAdditionalSelections] = useState([])
@@ -3703,9 +3703,15 @@ function ProfessionalActivationForm({ services, servicesReady, onBack, onSaved }
       if (profileError) throw profileError
       if (!profile) throw new Error('Não encontramos seu cadastro principal.')
       if (profile.account_type === 'client') {
-        const { error: roleError } = await supabase.from('profiles')
-          .update({ account_type: 'both', is_active: true }).eq('id', user.id)
-        if (roleError) throw roleError
+        if (isAdmin) {
+          const { data: activated, error: roleError } = await supabase.rpc('admin_activate_own_professional_profile')
+          if (roleError) throw roleError
+          if (activated !== true) throw new Error('Não foi possível habilitar o perfil profissional desta conta administrativa.')
+        } else {
+          const { error: roleError } = await supabase.from('profiles')
+            .update({ account_type: 'both', is_active: true }).eq('id', user.id)
+          if (roleError) throw roleError
+        }
       }
 
       const { data: existingServices, error: existingError } = await supabase
@@ -5684,7 +5690,7 @@ function App() {
       </nav>}
 
       <main>
-        {currentPage === 'auth-return' ? <section role="status" aria-live="polite" style={{minHeight:'75vh',display:'grid',placeContent:'center',textAlign:'center',padding:24,color:'#334155'}}><div style={{width:34,height:34,border:'3px solid #e2e8f0',borderTopColor:'#2563eb',borderRadius:'50%',margin:'0 auto 18px',animation:'sc-auth-spin .8s linear infinite'}}/><h1 style={{fontSize:22,margin:'0 0 8px'}}>Confirmando seu acesso</h1><p style={{margin:0,color:'#64748b'}}>Estamos abrindo seus pedidos com segurança...</p><style>{'@keyframes sc-auth-spin{to{transform:rotate(360deg)}}'}</style></section> : currentPage === 'client-portal' ? <ClientRequestsPortal showProfessionalTab={isAdmin} onNewRequest={() => {setCurrentPage('client-request');window.scrollTo(0,0)}} onEditDetails={() => {setCurrentPage('client-details');window.scrollTo(0,0)}} onSwitchAccount={startProfessionalArea} onSignOut={async () => {await supabase.auth.signOut();setEmail('');setCurrentPage('home');setIsAdmin(false);window.scrollTo(0,0)}}/> : currentPage === 'professional' ? <ProfessionalOpportunitiesPortal onSwitchToClient={() => { setCurrentPage('client-portal'); setAuthMode(null); window.scrollTo(0,0) }} onEditDetails={() => { setCurrentPage('professional-setup'); window.scrollTo(0,0) }} onSignOut={async () => { await supabase.auth.signOut(); setEmail(''); setCurrentPage('home'); setIsAdmin(false); window.scrollTo(0,0) }}/> : currentPage === 'professional-setup' ? <ProfessionalActivationForm services={services} servicesReady={servicesReady} onBack={() => { setCurrentPage('professional'); window.scrollTo(0, 0) }} onSaved={() => { setProfessionalAreaNotice(''); setCurrentPage('professional'); window.scrollTo(0, 0) }}/> : currentPage === 'client-request' ? <ClientRequestForm services={services} onBack={() => setCurrentPage('client-portal')} onEditDetails={() => setCurrentPage('client-details')} onDone={() => {setCurrentPage('client-portal');window.scrollTo(0,0)}}/> : currentPage === 'client-details' ? <ClientAccountSettings onBack={() => setCurrentPage(clientDetailsReturnPage)} activateClientRole={clientDetailsReturnPage === 'professional' && !isAdmin} onContinue={() => {setCurrentPage('client-request');window.scrollTo(0,0)}}/> : currentPage === 'client-demo' ? <ClientPortalDemo/> : currentPage === 'admin' ? <section className="admin-page" style={{maxWidth:1120,margin:'0 auto',padding:'40px 20px 100px',minHeight:'70vh'}}>
+        {currentPage === 'auth-return' ? <section role="status" aria-live="polite" style={{minHeight:'75vh',display:'grid',placeContent:'center',textAlign:'center',padding:24,color:'#334155'}}><div style={{width:34,height:34,border:'3px solid #e2e8f0',borderTopColor:'#2563eb',borderRadius:'50%',margin:'0 auto 18px',animation:'sc-auth-spin .8s linear infinite'}}/><h1 style={{fontSize:22,margin:'0 0 8px'}}>Confirmando seu acesso</h1><p style={{margin:0,color:'#64748b'}}>Estamos abrindo seus pedidos com segurança...</p><style>{'@keyframes sc-auth-spin{to{transform:rotate(360deg)}}'}</style></section> : currentPage === 'client-portal' ? <ClientRequestsPortal showProfessionalTab={isAdmin} onAdminProfessionalSetup={isAdmin ? () => {setCurrentPage('professional-setup');window.scrollTo(0,0)} : undefined} onNewRequest={() => {setCurrentPage('client-request');window.scrollTo(0,0)}} onEditDetails={() => {setCurrentPage('client-details');window.scrollTo(0,0)}} onSwitchAccount={startProfessionalArea} onSignOut={async () => {await supabase.auth.signOut();setEmail('');setCurrentPage('home');setIsAdmin(false);window.scrollTo(0,0)}}/> : currentPage === 'professional' ? <ProfessionalOpportunitiesPortal onSwitchToClient={() => { setCurrentPage('client-portal'); setAuthMode(null); window.scrollTo(0,0) }} onEditDetails={() => { setCurrentPage('professional-setup'); window.scrollTo(0,0) }} onSignOut={async () => { await supabase.auth.signOut(); setEmail(''); setCurrentPage('home'); setIsAdmin(false); window.scrollTo(0,0) }}/> : currentPage === 'professional-setup' ? <ProfessionalActivationForm services={services} servicesReady={servicesReady} isAdmin={isAdmin} onBack={() => { setCurrentPage('professional'); window.scrollTo(0, 0) }} onSaved={() => { setProfessionalAreaNotice(''); setCurrentPage('professional'); window.scrollTo(0, 0) }}/> : currentPage === 'client-request' ? <ClientRequestForm services={services} onBack={() => setCurrentPage('client-portal')} onEditDetails={() => setCurrentPage('client-details')} onDone={() => {setCurrentPage('client-portal');window.scrollTo(0,0)}}/> : currentPage === 'client-details' ? <ClientAccountSettings onBack={() => setCurrentPage(clientDetailsReturnPage)} activateClientRole={clientDetailsReturnPage === 'professional' && !isAdmin} onContinue={() => {setCurrentPage('client-request');window.scrollTo(0,0)}}/> : currentPage === 'client-demo' ? <ClientPortalDemo/> : currentPage === 'admin' ? <section className="admin-page" style={{maxWidth:1120,margin:'0 auto',padding:'40px 20px 100px',minHeight:'70vh'}}>
           <style>{'.admin-page{color:#203247}.admin-page button,.admin-page input:not([type=checkbox]),.admin-page select,.admin-page textarea{border-radius:12px!important}.admin-page button{font-weight:650;transition:transform .16s ease,box-shadow .16s ease}.admin-page button:not(:disabled):hover{transform:translateY(-1px);box-shadow:0 5px 14px rgba(15,35,60,.10)}.admin-page article{border-radius:18px!important}.admin-page .access-primary{background:#16834b!important;border-color:#16834b!important;color:#fff!important}.admin-page .admin-action-danger{background:#fff1f2!important;border:1px solid #fecdd3!important;color:#be123c!important}.admin-page .admin-action-warn{background:#fff7ed!important;border:1px solid #fed7aa!important;color:#9a3412!important}.admin-page .admin-tab{border:1px solid #e2e8f0!important;background:#fff!important;color:#475569!important;padding:10px 14px!important}.admin-page .admin-tab-active{background:#173b5e!important;border-color:#173b5e!important;color:#fff!important}.admin-page .admin-stat{border:1px solid #e2e8f0;border-radius:16px;background:#fff;padding:14px 16px;min-width:0}.admin-page .admin-stat strong{display:block;font-size:23px;line-height:1.1;margin-bottom:4px}.admin-page .admin-stat span{font-size:12px;color:#64748b}.admin-page .admin-photo-preview{width:74px;height:62px;object-fit:cover;border-radius:10px;border:1px solid #e2e8f0}.admin-page .admin-status{display:inline-flex;align-items:center;gap:5px;padding:6px 10px;border-radius:999px;font-size:12px;font-weight:750}.admin-page .admin-panel-surface{border:1px solid #e5eaf0;border-radius:18px;background:linear-gradient(135deg,#fff 0%,#f8fbff 100%);padding:16px}'}</style>
           <div style={{display:'flex',justifyContent:'space-between',alignItems:'flex-end',gap:16,flexWrap:'wrap',marginBottom:22}}>
             <div><span className="section-kicker">GESTÃO DO SERVIÇO CERTO</span>
