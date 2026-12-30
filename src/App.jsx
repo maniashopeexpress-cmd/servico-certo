@@ -3801,6 +3801,15 @@ function ProfessionalActivationForm({ services, servicesReady, onBack, onSaved, 
         <h1 style={{ margin: '10px 0 8px', fontSize: 'clamp(1.8rem,4vw,2.5rem)', color: '#16324f' }}>Selecione o que você faz</h1>
         <p style={{ color: '#64748b', margin: '0 0 24px' }}>Selecione suas profissões e conhecimentos. Seus dados pessoais e seu endereço já estão vinculados à sua conta.</p>
         {loading ? <p role="status">Carregando suas profissões...</p> : <form onSubmit={saveSelections} style={{ display: 'grid', gap: 18 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(220px,1fr))', gap: 12 }}>
+            <label style={{ display: 'grid', gap: 6, color: '#334155', fontWeight: 600 }}>CPF
+              <input className="professional-personal-input" type="text" inputMode="numeric" autoComplete="off" value={professionalCpf} onChange={event => setProfessionalCpf(formatProfessionalCpf(event.target.value))} placeholder="000.000.000-00" maxLength={14} required />
+            </label>
+            <label style={{ display: 'grid', gap: 6, color: '#334155', fontWeight: 600 }}>Data de nascimento
+              <input className="professional-personal-input" type="text" inputMode="numeric" autoComplete="bday" value={professionalBirthDate} onChange={event => setProfessionalBirthDate(formatProfessionalBirthDate(event.target.value))} placeholder="01/01/2000" maxLength={10} required />
+            </label>
+          </div>
+          <p style={{ color: '#64748b', fontSize: 13, margin: 0 }}>CPF e data de nascimento ficam privados e não são compartilhados com clientes.</p>
           <div className="form-select-field" style={{ display: 'grid', gap: 8, position: 'relative' }}>
             <span className="form-field-label">Profissão / especialidade</span>
             <button type="button" className="form-select-trigger" style={{ width: '100%', display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 14px', border: '1px solid #d8dce2', borderRadius: 10, background: '#fff', color: '#20242a', textAlign: 'left', font: 'inherit' }} aria-expanded={categoryMenuOpen} onClick={() => setCategoryMenuOpen(value => !value)}>
@@ -3838,17 +3847,7 @@ function ProfessionalActivationForm({ services, servicesReady, onBack, onSaved, 
           </div>
           {error && <div className="auth-message error" role="alert">{error}</div>}
           {!clientAddress && <p style={{ color: '#b45309' }}>Complete seu endereço na área do cliente antes de ativar o perfil profissional.</p>}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(220px,1fr))', gap: 12 }}>
-            <label style={{ display: 'grid', gap: 6, color: '#334155', fontWeight: 600 }}>CPF
-              <input className="professional-personal-input" value={professionalCpf} readOnly aria-readonly="true" placeholder="Não informado no cadastro" autoComplete="off" />
-              <small style={{ color: '#64748b', fontWeight: 400 }}>Dado validado no cadastro e bloqueado para edição.</small>
-            </label>
-            <label style={{ display: 'grid', gap: 6, color: '#334155', fontWeight: 600 }}>Data de nascimento
-              <input className="professional-personal-input" type="text" value={professionalBirthDate} readOnly aria-readonly="true" placeholder="Não informada no cadastro" autoComplete="bday" />
-              <small style={{ color: '#64748b', fontWeight: 400 }}>Dado pessoal bloqueado para edição.</small>
-            </label>
-          </div>
-          <p style={{ color: '#64748b', fontSize: 13, margin: 0 }}>CPF e data de nascimento ficam privados e não são compartilhados com clientes.</p>
+
           <button className="access-primary" type="submit" disabled={saving || !selectedCategory && !additionalSelections.length}>{saving ? 'Salvando...' : 'Salvar profissões, serviços e raio'}</button>
         </form>}
       </div>
