@@ -2864,7 +2864,7 @@ function ClientRequestsPortal({ onNewRequest, onEditDetails, onSwitchAccount, on
                     </div>}
                   </div>)}
                 </div>}
-                <small style={{color:'#64748b'}}>Ao salvar, a solicitação volta para análise antes de ser distribuída novamente.</small>
+                <small style={{color:'#64748b'}}>Alterações na descrição ou nos serviços serão encaminhadas para análise antes de voltar à distribuição.</small>
                 <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>
                   <button type="button" className="access-primary" onClick={() => saveRequestEdits(request)} disabled={requestActionBusy}>{requestActionBusy ? 'Salvando...' : 'Salvar alterações'}</button>
                   <button type="button" className="auth-cancel" onClick={() => setEditingRequestId(null)} disabled={requestActionBusy}>Cancelar</button>
@@ -2946,7 +2946,7 @@ function ClientRequestsPortal({ onNewRequest, onEditDetails, onSwitchAccount, on
                 <label style={{display:'grid',gap:5,fontSize:13,fontWeight:600,color:'#334155'}}>Descrição do serviço
                   <textarea value={editDescription} onChange={event => setEditDescription(event.target.value)} maxLength={2000} rows={4} style={{width:'100%',padding:12,border:'1px solid #cbd5e1',borderRadius:9,fontSize:15,resize:'vertical'}}/>
                 </label>
-                <small style={{color:'#64748b'}}>Ao salvar, a solicitação volta para análise antes de ser distribuída novamente.</small>
+                <small style={{color:'#64748b'}}>Alterações na descrição ou nos serviços serão encaminhadas para análise antes de voltar à distribuição.</small>
                 <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>
                   <button type="button" className="access-primary" onClick={() => saveRequestEdits(request)} disabled={requestActionBusy}>{requestActionBusy ? 'Salvando...' : 'Salvar alterações'}</button>
                   <button type="button" className="auth-cancel" onClick={() => setEditingRequestId(null)} disabled={requestActionBusy}>Cancelar</button>
