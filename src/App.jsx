@@ -3194,7 +3194,7 @@ function ProfessionalOpportunitiesPortal({ onEditDetails, onSignOut, onSwitchToC
         const streetNumber = String(metadata.address_number || '').trim()
         if (cpf.length !== 11 || !birthDate || !/^\\d{4}-\\d{2}-\\d{2}$/.test(birthDate) ||
             !street || !streetNumber || postalCode.length !== 8) {
-          throw new Error('Seu cadastro tem profissão, mas faltam dados obrigatórios do endereço ou cadastro privado. Abra “Meus dados” e salve novamente para concluir a configuração.')
+          throw new Error('Seu cadastro profissional ainda não foi concluído. É necessário informar CPF, data de nascimento, endereço e selecionar as profissões e serviços atendidos no formulário de cadastro profissional.')
         }
         const privatePayload = {
           user_id: currentUser.id,
@@ -3414,7 +3414,7 @@ function ProfessionalOpportunitiesPortal({ onEditDetails, onSignOut, onSwitchToC
           <span style={{ color: '#64748b', fontSize: 13 }}>Desbloqueios gratuitos durante os testes.</span>
         </div>
       </div>
-      {error && <div role="alert" style={{ padding: 14, borderRadius: 12, background: '#fff1f2', color: '#9f1239', marginBottom: 16 }}>{error}</div>}
+      {error && <div role="alert" style={{ padding: 14, borderRadius: 12, background: '#fff1f2', color: '#9f1239', marginBottom: 16 }}>{error}{/cadastro profissional ainda não foi concluído/i.test(error) && <button type="button" className="access-primary" style={{display:'block',marginTop:12}} onClick={onEditDetails}>Completar cadastro profissional</button>}</div>}
 
       {success && <div role="status" style={{ padding: 14, borderRadius: 12, background: '#ecfdf5', color: '#166534', marginBottom: 16 }}>{success}</div>}
       <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1.35fr) minmax(0,1fr) minmax(0,1fr)', gap: 6, marginBottom: 11 }}>
