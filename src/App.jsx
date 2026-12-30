@@ -6129,7 +6129,7 @@ function App() {
                   <button className="access-primary" type="submit" disabled={loading}>{loading ? 'Enviando...' : professionalSignupStep === 6 ? 'Enviar link de confirmação' : 'Continuar'} <Icon name="arrow" size={18}/></button>
                 </div> : <button className="access-primary" type="submit" disabled={loading}>{loading ? 'Enviando acesso...' : authMode === 'signup' ? 'Enviar link de confirmação' : 'Enviar link para entrar'} <Icon name="arrow" size={18}/></button>}
               </form>}
-              {message && <div className={`auth-message ${messageType}`} role="status">{message}</div>}
+              {message && <div className={`auth-message ${messageType}`} role="status">{message}{message.includes('suporte@servicocerto.tec.br') && <div style={{marginTop:10}}><a href="mailto:suporte@servicocerto.tec.br?subject=Revis%C3%A3o%20de%20bloqueio" style={{fontWeight:750,color:'#176b48',textDecoration:'underline'}}>Enviar e-mail ao suporte</a></div>}</div>}
               <div className="auth-footer">{authMode === 'signup' ? <>Já tem cadastro? <button onClick={() => openAuth('login',account,null)}>Entrar</button></> : <>Ainda não tem conta? <button onClick={() => {setAuthMode(null);setMessage('');setMessageType('');setCurrentPage('home');window.setTimeout(() => document.getElementById('categorias')?.scrollIntoView({behavior:'smooth'}), 80)}}>Cadastre-se</button></>}</div>
               <button className="auth-cancel" onClick={() => {sessionStorage.removeItem('servico-certo-professional-signup-draft');setAuthMode(null);setMessage('');setMessageType('')}}>Fechar</button>
             </div></div></div>}
