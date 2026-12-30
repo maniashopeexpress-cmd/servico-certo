@@ -3018,6 +3018,7 @@ function ClientRequestsPortal({ onNewRequest, onEditDetails, onSwitchAccount, on
                         <a href={'https://wa.me/' + whatsappDigits} target="_blank" rel="noreferrer" style={{display:'flex',alignItems:'center',justifyContent:'center',minHeight:42,border:0,borderRadius:9,background:'#15803d',color:'#fff',textDecoration:'none',fontWeight:700,fontSize:13}}>WhatsApp</a>
                         <a href={'tel:+' + (phoneDigits.startsWith('55') ? phoneDigits : '55' + phoneDigits)} style={{display:'flex',alignItems:'center',justifyContent:'center',minHeight:42,border:'1px solid #d97706',borderRadius:9,background:'#fff',color:'#a64b0b',textDecoration:'none',fontWeight:700,fontSize:13}}>Ligar</a>
                       </div>}
+                      <ServiceReportForm requestId={request.id} reporterRole="client" reportedUserId={professional.professional_id} reportedName={professional.professional_name || "Profissional"} />
                     </article>
                   })}
                 </div>
