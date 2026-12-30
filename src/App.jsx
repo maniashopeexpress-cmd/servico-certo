@@ -5717,24 +5717,12 @@ function App() {
               </>}
             </article>)}
           </div> : <>
-          {adminRequestView==='pending' && adminRequests.some(request => ['pending_review','needs_changes'].includes(request.status) && request.id > 0) && <div style={{display:'flex',gap:12,alignItems:'center',flexWrap:'wrap',padding:16,marginBottom:24,border:'1px solid #e2e8f0',borderRadius:14,background:'#f8fafc'}}>
-            <label style={{display:'flex',gap:8,alignItems:'center',fontWeight:700,cursor:'pointer'}}>
-              <input type="checkbox" checked={adminRequests.filter(request => ['pending_review','needs_changes'].includes(request.status) && request.id > 0).every(request => selectedAdminRequestIds.includes(request.id))} onChange={event => setSelectedAdminRequestIds(event.target.checked ? adminRequests.filter(request => ['pending_review','needs_changes'].includes(request.status) && request.id > 0).map(request => request.id) : [])}/>
-              Selecionar todos os pedidos disponíveis
-            </label>
-            <span style={{color:'#64748b',fontSize:13}}>{selectedAdminRequestIds.length} selecionado(s)</span>
-            <button className="access-primary" onClick={() => bulkModerateRequests('publish')} disabled={adminLoading || selectedAdminRequestIds.length===0}>Aprovar e publicar</button>
-            <button className="nav-link" onClick={() => bulkModerateRequests('request_changes')} disabled={adminLoading || selectedAdminRequestIds.length===0}>Pedir ajustes</button>
-            <button className="nav-link" onClick={() => bulkModerateRequests('archive')} disabled={adminLoading || selectedAdminRequestIds.length===0}>Arquivar selecionados</button>
-            <button className="nav-link" style={{color:'#b91c1c'}} onClick={bulkDeleteAdminRequests} disabled={adminLoading || selectedAdminRequestIds.length===0}>Excluir selecionados</button>
-          </div>}
           {adminError && <div className="auth-message error" role="alert">{adminError}</div>}
           {adminSuccess && <div role="status" style={{padding:'11px 14px',marginBottom:14,borderRadius:10,background:'#eaf6ef',color:'#17633d',fontWeight:600}}>{adminSuccess}</div>}
           {adminLoading && adminRequests.length===0 ? <p>Carregando solicitações...</p> : adminRequests.filter(request=>adminRequestView==='all'?true:adminRequestView==='archived'?request.status==='archived':adminRequestView==='inactive'?request.status==='client_inactive':adminRequestView==='published'?['open','reserved','in_progress','completed'].includes(request.status):['pending_review','needs_changes','email_unverified'].includes(request.status)).length===0 ? <div style={{padding:24,border:'1px solid #e2e8f0',borderRadius:16}}>{adminRequestView==='all'?'Nenhuma solicitação cadastrada.':adminRequestView==='archived'?'Nenhum pedido arquivado.':adminRequestView==='inactive'?'Nenhum pedido desativado.':adminRequestView==='published'?'Nenhuma oportunidade publicada ainda.':'Nenhum pedido aguardando análise.'}</div> : <div style={{display:'grid',gap:16}}>
             {adminRequests.filter(request=>adminRequestView==='all'?true:adminRequestView==='archived'?request.status==='archived':adminRequestView==='inactive'?request.status==='client_inactive':adminRequestView==='published'?['open','reserved','in_progress','completed'].includes(request.status):['pending_review','needs_changes','email_unverified'].includes(request.status)).map(request=><article key={request.id} style={{padding:22,border:'1px solid '+(request.status==='pending_review'?'#fed7aa':request.status==='needs_changes'?'#fde68a':request.status==='open'?'#bfdbfe':request.status==='rejected'?'#fecdd3':'#e2e8f0'),borderLeft:'4px solid '+(request.status==='pending_review'?'#f59e0b':request.status==='needs_changes'?'#eab308':request.status==='open'?'#3b82f6':request.status==='rejected'?'#e11d48':'#cbd5e1'),borderRadius:18,background:request.status==='pending_review'?'#fffdfa':'#fff',boxShadow:'0 7px 22px rgba(15,35,60,.045)'}}> 
               <div style={{display:'flex',justifyContent:'space-between',gap:12,flexWrap:'wrap',alignItems:'center'}}>
                 <div style={{display:'flex',gap:10,alignItems:'center'}}>
-                  {['pending_review','needs_changes','open'].includes(request.status) && request.id > 0 && <input type="checkbox" aria-label={`Selecionar pedido ${request.id}`} checked={selectedAdminRequestIds.includes(request.id)} onChange={event => setSelectedAdminRequestIds(current => event.target.checked ? [...current,request.id] : current.filter(id => id !== request.id))}/>}
                   <strong>Pedido #{request.id} · {request.category_name||request.title}</strong>
                 </div>
                 <div style={{display:'flex',alignItems:'center',gap:8,flexWrap:'wrap',justifyContent:'flex-end'}}>
@@ -5761,7 +5749,6 @@ function App() {
                 <button className="admin-action-danger" onClick={()=>moderateRequest(request.id,'reject')}>✕ Recusar</button>
               </div>}
               {request.id > 0 && <div style={{display:'flex',justifyContent:'flex-end',marginTop:12,paddingTop:12,borderTop:'1px solid #f1f5f9'}}>
-                <button className="nav-link" style={{color:'#b91c1c'}} onClick={()=>deleteAdminRequest(request)} disabled={adminLoading}>Excluir pedido</button>
               </div>}
               </>}
             </article>)}
