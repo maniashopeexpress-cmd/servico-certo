@@ -2912,7 +2912,7 @@ function ClientRequestsPortal({ onNewRequest, onEditDetails, onSwitchAccount, on
                     const phoneDigits = String(professional.professional_phone || '').replace(/\D/g,'')
                     const whatsappDigits = phoneDigits.startsWith('55') ? phoneDigits : '55' + phoneDigits
                     return <article key={professional.professional_id} style={{padding:index===0?'2px 0 0':'12px 0 0',marginTop:index===0?0:12,borderTop:index===0?'0':'1px solid #edf0f2'}}>
-                      <strong style={{display:'block',fontSize:14,lineHeight:1.45,fontWeight:700,color:'#334155'}}>{formatPortalDisplayName(professional.professional_name) || 'Profissional'} — {professional.profession || request.category_name}</strong>
+                      {professional.is_banned ? <><strong style={{display:'block',fontSize:14,lineHeight:1.45,fontWeight:700,color:'#b91c1c'}}>Profissional bloqueado pela plataforma</strong><span style={{display:'block',marginTop:3,fontSize:12,color:'#7b8794'}}>Este profissional não pode mais atender pela plataforma.</span></> : <><strong style={{display:'block',fontSize:14,lineHeight:1.45,fontWeight:700,color:'#334155'}}>{formatPortalDisplayName(professional.professional_name) || 'Profissional'} — {professional.profession || request.category_name}</strong>
                       <span style={{display:'block',marginTop:2,fontSize:12,color:'#7b8794'}}>Acesso liberado em {professional.unlocked_at ? new Date(professional.unlocked_at).toLocaleDateString('pt-BR') : 'data não disponível'}</span>
                       <div style={{display:'grid',gap:5,marginTop:8,fontSize:14,lineHeight:1.5,color:'#475569'}}>
                         <span>☎ {professional.professional_phone ? <a href={'tel:+' + (phoneDigits.startsWith('55') ? phoneDigits : '55' + phoneDigits)} style={{color:'inherit',fontSize:'inherit',fontWeight:400,textDecoration:'none'}}>{professional.professional_phone}</a> : 'Não informado'}</span>
@@ -2923,6 +2923,7 @@ function ClientRequestsPortal({ onNewRequest, onEditDetails, onSwitchAccount, on
                         <a href={'tel:+' + (phoneDigits.startsWith('55') ? phoneDigits : '55' + phoneDigits)} style={{display:'flex',alignItems:'center',justifyContent:'center',minHeight:42,border:'1px solid #d97706',borderRadius:9,background:'#fff',color:'#a64b0b',textDecoration:'none',fontWeight:700,fontSize:13}}>Ligar</a>
                       </div>}
                       <ServiceReportForm requestId={request.id} reporterRole="client" reportedUserId={professional.professional_id} reportedName={professional.professional_name || "Profissional"} />
+                      </>}
                     </article>
                   })}
                 </div>
