@@ -2468,7 +2468,7 @@ function ClientRequestForm({ services, onBack, onEditDetails, onDone }) {
     {loadingDetails ? <p role="status">Carregando seu cadastro...</p> : <form className="request-form" onSubmit={submit}>
       <label>Profissão / especialidade<select value={categoryId} onChange={e=>selectCategory(e.target.value)} required><option value="">Selecione uma categoria</option>{availableServices.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
       {category && <div className="category-service-catalog"><h4>Tipo de serviço</h4><p>Selecione o que você precisa.</p><ServiceOptionsPicker category={category} value={selectedServices} onChange={setSelectedServices} idPrefix="client-auth-service" showUnknownEquipment/></div>}
-      <label>Breve relato do serviço<textarea value={description} onChange={e=>setDescription(e.target.value)} placeholder="Conte brevemente o que precisa ser feito" rows="4" maxLength="1200" required minLength="3"/></label>
+      <label>Breve relato do serviço (opcional)<textarea value={description} onChange={e=>setDescription(e.target.value)} placeholder="Se quiser, conte um pouco mais sobre o que precisa ser feito" rows="4" maxLength="1200"/></label>
       <div className="request-upload">
         <b>Fotos do serviço <small>(opcional)</small></b>
         <small>Até 5 imagens, com no máximo 5 MB cada. JPG, PNG, WebP e HEIC/HEIF.</small>
@@ -2770,7 +2770,7 @@ function ClientRequestsPortal({ onNewRequest, onEditDetails, onSwitchAccount, on
   const statusLabels = {
     pending_review: 'Em análise',
     needs_changes: 'Ajustes solicitados',
-    open: 'Aprovado',
+    open: 'Procurando profissional',
     in_progress: 'Em andamento',
     completed: 'Concluído',
     cancelled: 'Cancelado',
@@ -2778,6 +2778,21 @@ function ClientRequestsPortal({ onNewRequest, onEditDetails, onSwitchAccount, on
     rejected: 'Não aprovado',
     archived: 'Arquivado',
     reserved: 'Em atendimento'
+  }
+  const getRequestStatusPresentation = request => {
+    if (request.status === 'open' && (request.unlockedProfessionals || []).length > 0) {
+      return { label: 'Profissional encontrado', background: '#dcfce7', color: '#216342' }
+    }
+    if (request.status === 'open') {
+      return { label: 'Procurando profissional', background: '#eaf2ff', color: '#2455a6' }
+    }
+    if (request.status === 'pending_review') {
+      return { label: 'Em análise', background: '#fff7e6', color: '#8a5a00' }
+    }
+    if (request.status === 'needs_changes') {
+      return { label: 'Ajustes solicitados', background: '#fff7ed', color: '#9a3412' }
+    }
+    return { label: statusLabels[request.status] || 'Em acompanhamento', background: '#f1f5f9', color: '#475569' }
   }
 
   const orderedRequests = [...requests].sort((left, right) => {
@@ -2815,7 +2830,7 @@ function ClientRequestsPortal({ onNewRequest, onEditDetails, onSwitchAccount, on
                     {visibleRequests.length>0 && <div style={{display:"grid",gap:12}}>{visibleRequests.map(request => (
             <details key={request.id} className="client-request-card" style={{border:"1px solid #dfe3e6",borderRadius:16,background:"#fff",overflow:"hidden"}} onToggle={event => {if(event.currentTarget.open)setExpandedRequestId(request.id);else if(expandedRequestId===request.id)setExpandedRequestId(null)}}>
               <summary className="client-request-summary" style={{listStyle:"none",cursor:"pointer",padding:"16px 18px",display:"grid",gap:8}}>
-                <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:10}}><strong style={{fontSize:18,color:"#16324f"}}>{request.category_name || "Solicitação"}</strong><span className="request-status-pill" style={{flexShrink:0,background:request.status==="pending_review"?"#fff7e6":"#dcfce7",color:request.status==="pending_review"?"#8a5a00":"#216342"}}>{statusLabels[request.status] || "Em acompanhamento"}</span></div>
+                <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:10}}><strong style={{fontSize:18,color:"#16324f"}}>{request.category_name || "Solicitação"}</strong><span className="request-status-pill" style={{flexShrink:0,background:getRequestStatusPresentation(request).background,color:getRequestStatusPresentation(request).color}}>{getRequestStatusPresentation(request).label}</span></div>
                 <span style={{fontSize:13,color:"#64748b"}}>Pedido #{request.id}{request.created_at ? " · "+new Date(request.created_at).toLocaleDateString("pt-BR") : ""}</span>
                 {request.serviceOptionNames?.length>0 && <strong style={{fontSize:14,color:"#16324f"}}>{request.serviceOptionNames.join(" · ")}</strong>}
                 {request.description && <span style={{fontSize:14,color:"#526171",lineHeight:1.45,display:"-webkit-box",WebkitLineClamp:2,WebkitBoxOrient:"vertical",overflow:"hidden"}}>{request.description}</span>}
@@ -2864,7 +2879,7 @@ function ClientRequestsPortal({ onNewRequest, onEditDetails, onSwitchAccount, on
                     </div>}
                   </div>)}
                 </div>}
-                <small style={{color:'#64748b'}}>Alterações na descrição ou nos serviços serão encaminhadas para análise antes de voltar à distribuição.</small>
+                <small style={{color:'#64748b'}}>A troca dos serviços selecionados dentro desta categoria não exige nova análise. Alterações na descrição ou na resposta sobre o aparelho de ar-condicionado passam por moderação.</small>
                 <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>
                   <button type="button" className="access-primary" onClick={() => saveRequestEdits(request)} disabled={requestActionBusy}>{requestActionBusy ? 'Salvando...' : 'Salvar alterações'}</button>
                   <button type="button" className="auth-cancel" onClick={() => setEditingRequestId(null)} disabled={requestActionBusy}>Cancelar</button>
@@ -2923,7 +2938,7 @@ function ClientRequestsPortal({ onNewRequest, onEditDetails, onSwitchAccount, on
           {inactiveRequests.length>0 && <details className="client-inactive-group" style={{border:"1px solid #dfe3e6",borderRadius:14,background:"#fff",overflow:"hidden"}}><summary style={{listStyle:"none",cursor:"pointer",padding:"15px 18px",fontWeight:750,color:"#526171"}}>Desativados ({inactiveRequests.length})　⌄</summary><div style={{display:"grid",gap:12,padding:"0 12px 12px"}}>{inactiveRequests.map(request => (
             <details key={request.id} style={{border:"1px solid #dfe3e6",borderRadius:16,background:"#fff",overflow:"hidden"}} onToggle={event => {if(event.currentTarget.open)setExpandedRequestId(request.id);else if(expandedRequestId===request.id)setExpandedRequestId(null)}}>
               <summary style={{listStyle:"none",cursor:"pointer",padding:"16px 18px",display:"grid",gap:8}}>
-                <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:10}}><strong style={{fontSize:18,color:"#16324f"}}>{request.category_name || "Solicitação"}</strong><span className="request-status-pill" style={{flexShrink:0,background:request.status==="pending_review"?"#fff7e6":"#dcfce7",color:request.status==="pending_review"?"#8a5a00":"#216342"}}>{statusLabels[request.status] || "Em acompanhamento"}</span></div>
+                <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:10}}><strong style={{fontSize:18,color:"#16324f"}}>{request.category_name || "Solicitação"}</strong><span className="request-status-pill" style={{flexShrink:0,background:getRequestStatusPresentation(request).background,color:getRequestStatusPresentation(request).color}}>{getRequestStatusPresentation(request).label}</span></div>
                 <span style={{fontSize:13,color:"#64748b"}}>Pedido #{request.id}{request.created_at ? " · "+new Date(request.created_at).toLocaleDateString("pt-BR") : ""}</span>
                 {request.serviceOptionNames?.length>0 && <strong style={{fontSize:14,color:"#16324f"}}>{request.serviceOptionNames.join(" · ")}</strong>}
                 {request.description && <span style={{fontSize:14,color:"#526171",lineHeight:1.45,display:"-webkit-box",WebkitLineClamp:2,WebkitBoxOrient:"vertical",overflow:"hidden"}}>{request.description}</span>}
@@ -2932,7 +2947,7 @@ function ClientRequestsPortal({ onNewRequest, onEditDetails, onSwitchAccount, on
               <div className="request-card-topline">
                 <span className="section-kicker request-card-category">{request.category_name || 'Solicitação'}</span>
                 <div className="request-card-status-actions">
-                  <span className="request-status-pill" style={{background:request.status==='pending_review'?'#fff7e6':'#edf7f1',color:request.status==='pending_review'?'#8a5a00':'#216342'}}>{statusLabels[request.status] || 'Em acompanhamento'}</span>
+                  <span className="request-status-pill" style={{background:getRequestStatusPresentation(request).background,color:getRequestStatusPresentation(request).color}}>{getRequestStatusPresentation(request).label}</span>
                   {['pending_review','needs_changes','open'].includes(request.status) && editingRequestId !== request.id && <button type="button" className="request-edit-button" onClick={() => startEditingRequest(request)}>✎ Editar solicitação</button>}
                 </div>
               </div>
@@ -2946,7 +2961,7 @@ function ClientRequestsPortal({ onNewRequest, onEditDetails, onSwitchAccount, on
                 <label style={{display:'grid',gap:5,fontSize:13,fontWeight:600,color:'#334155'}}>Descrição do serviço
                   <textarea value={editDescription} onChange={event => setEditDescription(event.target.value)} maxLength={2000} rows={4} style={{width:'100%',padding:12,border:'1px solid #cbd5e1',borderRadius:9,fontSize:15,resize:'vertical'}}/>
                 </label>
-                <small style={{color:'#64748b'}}>Alterações na descrição ou nos serviços serão encaminhadas para análise antes de voltar à distribuição.</small>
+                <small style={{color:'#64748b'}}>A troca dos serviços selecionados dentro desta categoria não exige nova análise. Alterações na descrição ou na resposta sobre o aparelho de ar-condicionado passam por moderação.</small>
                 <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>
                   <button type="button" className="access-primary" onClick={() => saveRequestEdits(request)} disabled={requestActionBusy}>{requestActionBusy ? 'Salvando...' : 'Salvar alterações'}</button>
                   <button type="button" className="auth-cancel" onClick={() => setEditingRequestId(null)} disabled={requestActionBusy}>Cancelar</button>
@@ -4161,7 +4176,7 @@ function App() {
     })
     if (error) throw error
     if (!requestId) throw new Error('O banco não confirmou a gravação do pedido.')
-    const completedDraft = { ...draft, requestId, status: 'pending_review' }
+    const completedDraft = { ...draft, requestId, status: (!draft.description?.trim() && photoPaths.length === 0) ? 'open' : 'pending_review' }
     setClientRequest(completedDraft)
     localStorage.removeItem('servico-certo-pending-request')
     await deletePendingRequestPhotos(draft.submissionKey)
@@ -5099,11 +5114,6 @@ function App() {
       setRequestNotice('Informe um endereço de e-mail válido.')
       return
     }
-    const descriptionWords = requestDescription.trim().split(/\s+/).filter(Boolean)
-    if (descriptionWords.length < 2) {
-      setRequestNotice('Conte brevemente o que precisa ser feito, com pelo menos duas palavras.')
-      return
-    }
     if (!requestTermsAccepted) {
       setRequestNotice('Leia e aceite os Termos de Uso e a Política de Privacidade para continuar.')
       return
@@ -5792,9 +5802,9 @@ function App() {
                     <ServiceOptionsPicker category={requestCategory} value={requestSelectedServices} onChange={setRequestSelectedServices} idPrefix="request-service" showUnknownEquipment/>
                   </div>}
                 </>}
-                <label>Breve relato do serviço
-                  <textarea value={requestDescription} onChange={e => setRequestDescription(e.target.value)} placeholder="Conte brevemente o que precisa ser feito" rows="4" maxLength="1200" required minLength="3"/>
-                  <small>Um breve relato com pelo menos duas palavras já é suficiente.</small>
+                <label>Breve relato do serviço (opcional)
+                  <textarea value={requestDescription} onChange={e => setRequestDescription(e.target.value)} placeholder="Se quiser, conte um pouco mais sobre o que precisa ser feito" rows="4" maxLength="1200"/>
+                  <small>Se enviar uma descrição ou fotos, sua solicitação passará por análise antes de ser distribuída.</small>
                 </label>
                 <div className="request-upload">
                   <b>Fotos do serviço <small>(opcional)</small></b>
