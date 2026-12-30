@@ -4311,9 +4311,9 @@ function App() {
               setRequestSelectionConfirmed(true)
               setRequestEmail(user.email || '')
               setRequestName(details?.full_name || '')
-              setRequestPhone(details?.phone ? formatPhone(String(details.phone).replace(/\\D/g, '')) : '')
+              setRequestPhone(details?.phone ? formatPhone(String(details.phone).replace(/\D/g, '')) : '')
               if (details?.postal_code) {
-                const digits = String(details.postal_code).replace(/\\D/g, '').slice(0, 8)
+                const digits = String(details.postal_code).replace(/\D/g, '').slice(0, 8)
                 const formattedCep = digits.length > 5 ? digits.slice(0, 5) + '-' + digits.slice(5) : digits
                 setRequestCep(formattedCep)
                 await lookupRequestCep(formattedCep, details)
