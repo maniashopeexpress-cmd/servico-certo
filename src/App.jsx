@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { Fragment, useEffect, useRef, useState } from 'react'
 import { supabase } from './supabase'
 
 // Mantém os links de autenticação no ambiente de teste atual.
@@ -3954,7 +3954,7 @@ function AdminUserManagement({ onBack }) {
           <div style={{borderTop:"1px solid #e2e8f0",paddingTop:12,marginTop:4}}>
             <strong>Vínculos e histórico</strong>
             <div style={{display:"grid",gridTemplateColumns:"1fr auto",gap:"7px 12px",marginTop:10,fontSize:13}}>
-              {Object.entries(impactLabels).map(([key,label])=><React.Fragment key={key}><span style={{color:"#475569"}}>{label}</span><strong>{Number(selected.impact?.[key]||0)}</strong></React.Fragment>)}
+              {Object.entries(impactLabels).map(([key,label])=><Fragment key={key}><span style={{color:"#475569"}}>{label}</span><strong>{Number(selected.impact?.[key]||0)}</strong></Fragment>)}
             </div>
             <p style={{fontSize:12,color:"#64748b",marginBottom:0}}>Total de registros relacionados: {impactTotal}</p>
           </div>
