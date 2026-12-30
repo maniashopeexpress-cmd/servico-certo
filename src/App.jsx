@@ -3937,7 +3937,8 @@ function App() {
   const [message, setMessage] = useState('')
   const [messageType, setMessageType] = useState('')
   const [requestOpen, setRequestOpen] = useState(false)
-  const [requestStep, setRequestStep] = useState('details')
+  const [requestStep, setRequestStep] = useState('email')
+  const [requestEmailChecking, setRequestEmailChecking] = useState(false)
   const [requestCategory, setRequestCategory] = useState('')
   const [expandedCategory, setExpandedCategory] = useState('')
   const [requestCategoryExpanded, setRequestCategoryExpanded] = useState(false)
@@ -4789,7 +4790,8 @@ function App() {
     if (!preserveSelections) setRequestSelectedServices([])
     setRequestWantsPhotos('')
     setRequestPhotos([])
-    setRequestStep('details')
+    setRequestEmail('')
+    setRequestStep('email')
     setRequestNotice('')
     setRequestOpen(true)
   }
@@ -5006,6 +5008,41 @@ function App() {
         .filter(item => normalize(item.name).includes(query))
         .slice(0, 8)
     )
+  }
+
+
+  async function continueWithRequestEmail(event) {
+    event.preventDefault()
+    const normalizedEmail = requestEmail.trim().toLowerCase()
+    if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(normalizedEmail)) {
+      setRequestNotice('Informe um endereço de e-mail válido.')
+      return
+    }
+    setRequestEmail(normalizedEmail)
+    setRequestEmailChecking(true)
+    setRequestNotice('')
+    try {
+      const { data, error } = await supabase.functions.invoke('check-client-email', {
+        body: { email: normalizedEmail },
+      })
+      if (error) throw error
+      if (data?.registered) {
+        setEmail(normalizedEmail)
+        setAccount('client')
+        setAuthMode('login')
+        setMessage('Este e-mail já está cadastrado! Acesse sua conta para continuar com seu pedido.')
+        setMessageType('success')
+        setRequestOpen(false)
+        return
+      }
+      setRequestName('')
+      setRequestPhone('')
+      setRequestStep('details')
+    } catch (error) {
+      setRequestNotice(error?.message || 'Não foi possível verificar o e-mail agora. Tente novamente.')
+    } finally {
+      setRequestEmailChecking(false)
+    }
   }
 
   async function submitServiceRequest(event) {
@@ -5693,6 +5730,16 @@ function App() {
         {requestOpen && !expandedCategory && <div className="request-modal-backdrop" onClick={() => setRequestOpen(false)}>
           <section className="request-modal-client" id="solicitar-servico" aria-label="Solicitar um serviço" role="dialog" aria-modal="true" onClick={e => e.stopPropagation()}>
             <button type="button" className="request-close" onClick={closeRequestToSelectedCategory} aria-label="Voltar à seleção de serviços">×</button>
+            {requestStep === 'email' && <div className="request-confirm">
+              <span className="section-kicker">ANTES DE CONTINUAR</span>
+              <h2>Informe seu e-mail</h2>
+              <p>Vamos verificar se você já tem uma conta para facilitar seu pedido.</p>
+              <form className="request-form" onSubmit={continueWithRequestEmail}>
+                <label>E-mail<input type="email" value={requestEmail} onChange={e => setRequestEmail(e.target.value)} placeholder="seuemail@exemplo.com" autoComplete="email" autoCapitalize="none" required/></label>
+                {requestNotice && <div className="request-notice" role="alert">{requestNotice}</div>}
+                <button className="request-submit" type="submit" disabled={requestEmailChecking}>{requestEmailChecking ? 'Verificando...' : 'Continuar'} <Icon name="arrow" size={18}/></button>
+              </form>
+            </div>}
             {requestStep === 'details' && <>
               <span className="section-kicker">SOLICITAR ORÇAMENTO</span>
               
@@ -5757,7 +5804,6 @@ function App() {
                   </>}
                   {requestCepResult && !requestCepResult.allowed && <div className="request-cep-result is-blocked" role="status"><strong>Fora da área de atendimento</strong><span>{requestCepResult.neighborhood || 'Bairro não informado pela busca'} — {requestCepResult.city}/{requestCepResult.state}</span></div>}
                 </div>
-                <div className="request-email-field"><span>E-mail</span><input type="text" inputMode="text" aria-label="Campo de contato" value={requestEmail} onChange={e => setRequestEmail(e.target.value)} placeholder="Digite seu e-mail" autoComplete="one-time-code" autoCapitalize="none" autoCorrect="on" spellCheck={true} data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other" required/></div>
                 <label className="terms-accept"><input type="checkbox" checked={requestTermsAccepted} onChange={e => setRequestTermsAccepted(e.target.checked)} required/> <span>Ao informar seu e-mail e continuar, confirmo que li e concordo com os <a className="terms-link" href="/termos-de-uso.html" target="_blank" rel="noreferrer">Termos de Uso</a> e a <a className="terms-link" href="/politica-de-privacidade.html" target="_blank" rel="noreferrer">Política de Privacidade</a>.</span></label>
                 {requestNotice && <div className="request-notice" role="status">{requestNotice}</div>}
                 <button className="request-submit" type="submit" disabled={requestBusy}>{requestBusy ? 'Enviando...' : 'Enviar solicitação'} <Icon name="arrow" size={18}/></button>
