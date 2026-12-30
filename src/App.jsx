@@ -4312,6 +4312,17 @@ function App() {
               setRequestEmail(user.email || '')
               setRequestName(details?.full_name || '')
               setRequestPhone(details?.phone ? formatPhone(String(details.phone).replace(/\\D/g, '')) : '')
+              if (details?.postal_code) {
+                const digits = String(details.postal_code).replace(/\\D/g, '').slice(0, 8)
+                const formattedCep = digits.length > 5 ? digits.slice(0, 5) + '-' + digits.slice(5) : digits
+                setRequestCep(formattedCep)
+                await lookupRequestCep(formattedCep, details)
+              } else {
+                setRequestCep('')
+                setRequestCepResult(null)
+                setRequestAddressNumber('')
+                setRequestAddressComplement('')
+              }
               setRequestStep('details')
               setRequestNotice('')
               setRequestOpen(true)
@@ -4977,7 +4988,7 @@ function App() {
       : '')
   }
 
-  async function lookupRequestCep(value = requestCep) {
+  async function lookupRequestCep(value = requestCep, savedAddress = null) {
     const digits = String(value || '').replace(/\D/g, '')
     if (digits.length !== 8) {
       setRequestCepResult(null)
@@ -5006,8 +5017,8 @@ function App() {
       setRequestCepResult({ city, state, neighborhood: data.bairro || '', allowed: true })
       setRequestStreet(data.logradouro || '')
       setRequestAddress(data.bairro || '')
-      setRequestAddressNumber('')
-      setRequestAddressComplement('')
+      setRequestAddressNumber(savedAddress?.address_number || '')
+      setRequestAddressComplement(savedAddress?.address_complement || '')
     } catch (error) {
       setRequestCepResult(null)
       setRequestStreet('')
