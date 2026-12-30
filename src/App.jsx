@@ -3395,7 +3395,7 @@ function ProfessionalOpportunitiesPortal({ onEditDetails, onSignOut, onSwitchToC
         <small style={{ color: '#64748b' }}>Se não encontrar oportunidades, aumente a distância e toque em “Atualizar oportunidades” para refazer a busca. A distância é medida em linha reta a partir do seu endereço.</small>
         <div style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
           <button type="button" className="access-primary" onClick={refreshWithRadius} disabled={loading || savingRadius}>{savingRadius || loading ? 'Atualizando...' : 'Atualizar oportunidades'}</button>
-          <span style={{ color: '#64748b', fontSize: 14 }}>{items.length} oportunidade(s) compatível(is)</span>
+          <span style={{ color: '#64748b', fontSize: 14 }}>{availableItems.length} oportunidade(s) compatível(is)</span>
           <span style={{ color: '#64748b', fontSize: 13 }}>Desbloqueios gratuitos durante os testes.</span>
         </div>
       </div>
