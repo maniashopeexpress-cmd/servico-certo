@@ -5640,6 +5640,13 @@ function App() {
 
   return (
     <div className={`app-shell ${['professional', 'professional-setup'].includes(currentPage) ? 'professional-mode' : ''}`} id="inicio">
+      <style>{`
+        /* Acabamento visual consistente: cantos suaves em campos, cartões e painéis do site. */
+        .app-shell input:not([type="checkbox"]):not([type="radio"]), .app-shell select, .app-shell textarea { border-radius: 12px !important; }
+        .app-shell button:not(.nav-link):not(.portal-area-tab):not(.brand) { border-radius: 12px; }
+        .app-shell [class*="-card"], .app-shell [class*="-box"], .app-shell [class*="-panel"], .app-shell [class*="-modal"], .app-shell .request-notice, .app-shell .request-summary { border-radius: 14px; }
+        .app-shell .request-modal-client, .app-shell .auth-modal, .app-shell .auth-card, .app-shell .request-selected-category { border-radius: 18px; }
+      `}</style>
       {currentPage !== 'auth-return' && <header className="site-header">
         <button type="button" className="brand" aria-label="Serviço Certo, início" onClick={() => { setCurrentPage('home'); setAuthMode(null); window.scrollTo(0,0) }} style={{border:0,background:'transparent',padding:0,cursor:'pointer'}}>
           <img className="brand-logo" src="/servico-certo-logo.jpg" alt="Serviço Certo" />
