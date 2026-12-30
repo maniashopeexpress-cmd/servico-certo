@@ -3866,7 +3866,8 @@ function AdminUserManagement({ onBack }) {
   const [selected, setSelected] = useState(null);
   const [edit, setEdit] = useState({ full_name: "", email: "", phone: "" });
   const [confirmEmail, setConfirmEmail] = useState("");
-  const [showBan, setShowBan] = useState(false);\n  const [banReason, setBanReason] = useState("");
+  const [showBan, setShowBan] = useState(false);
+  const [banReason, setBanReason] = useState("");
 
   async function callAdmin(body) {
     const { data, error: invokeError } = await supabase.functions.invoke("admin-manage-users", { body });
