@@ -51,6 +51,49 @@ Deno.serve(async (req: Request) => {
   if (authError || !auth.user) return json({ error: "Sessão inválida." }, 401);
 
   const admin = createClient(url, secret, { auth: { persistSession: false, autoRefreshToken: false } });
+  async function permanentlyDeleteUser(userId: string) {
+    const { data: manifest, error: manifestError } = await admin.rpc("admin_user_deletion_manifest", { p_user_id: userId });
+    if (manifestError) throw manifestError;
+    const grouped = new Map<string, Set<string>>();
+    for (const object of manifest?.objects || []) {
+      if (!object?.bucket_id || !object?.name) continue;
+      if (!grouped.has(object.bucket_id)) grouped.set(object.bucket_id, new Set());
+      grouped.get(object.bucket_id)!.add(object.name);
+    }
+    const addPaths = (bucket: string, paths: any[]) => {
+      const valid = (paths || []).filter((path: any) => typeof path === "string" && path.trim());
+      if (!valid.length) return;
+      if (!grouped.has(bucket)) grouped.set(bucket, new Set());
+      valid.forEach((path: string) => grouped.get(bucket)!.add(path));
+    };
+    const { data: requests, error: requestError } = await admin.from("service_requests").select("id,photo_paths").eq("client_id", userId);
+    if (requestError) throw requestError;
+    const requestIds = (requests || []).map((r: any) => r.id);
+    addPaths("service-request-photos", (requests || []).flatMap((r: any) => r.photo_paths || []));
+    if (requestIds.length) {
+      const { data: submissions, error } = await admin.from("service_request_photo_submissions").select("photo_path").in("request_id", requestIds);
+      if (error) throw error;
+      addPaths("service-request-photos", (submissions || []).map((r: any) => r.photo_path));
+    }
+    const { data: reports, error: reportsError } = await admin.from("service_reports").select("evidence_paths").or(`reporter_id.eq.${userId},reported_user_id.eq.${userId}`);
+    if (reportsError) throw reportsError;
+    addPaths("service-report-evidence", (reports || []).flatMap((r: any) => r.evidence_paths || []));
+    const { data: avatar, error: avatarError } = await admin.from("professional_private_profiles").select("avatar_path").eq("user_id", userId).maybeSingle();
+    if (avatarError) throw avatarError;
+    addPaths("professional-private-avatars", avatar?.avatar_path ? [avatar.avatar_path] : []);
+    for (const [bucket, paths] of grouped.entries()) {
+      const names = [...paths];
+      for (let i = 0; i < names.length; i += 100) {
+        const { error } = await admin.storage.from(bucket).remove(names.slice(i, i + 100));
+        if (error) throw new Error(`Falha ao remover arquivos do bucket ${bucket}: ${error.message}`);
+      }
+    }
+    const { error: recordsError } = await admin.rpc("admin_delete_user_records", { p_user_id: userId });
+    if (recordsError) throw recordsError;
+    const { error: authDeleteError } = await admin.auth.admin.deleteUser(userId);
+    if (authDeleteError) throw authDeleteError;
+    return { requests_deleted: requestIds.length, files_deleted: [...grouped.values()].reduce((n, set) => n + set.size, 0) };
+  }
   // This existing RPC enforces the authenticated administrator allowlist.
   const { error: permissionError } = await callerClient.rpc("admin_list_service_requests");
   if (permissionError) return json({ error: "Acesso restrito à equipe administrativa." }, 403);
@@ -146,24 +189,8 @@ Deno.serve(async (req: Request) => {
             if (authBanError) throw authBanError;
             results.push({user_id:id,status:"success"});
           } else {
-            const { data: impact, error: impactError } = await admin.rpc("admin_user_impact_counts",{p_user_id:id});
-            if (impactError) throw impactError;
-            const protectedKeys=["service_requests","photo_submissions","request_activity","private_request_details","professional_unlocks","professional_followups","contracts","conversations","proposals","reviews","service_completions"];
-            const blockers=protectedKeys.filter((key)=>Number(impact?.[key]||0)>0);
-            if (blockers.length) { results.push({user_id:id,status:"skipped",reason:"Possui histórico operacional; exclusão bloqueada."}); continue; }
-            const cleanup = await Promise.all([
-              admin.from("professional_service_options").delete().eq("professional_id",id),
-              admin.from("professional_services").delete().eq("professional_id",id),
-              admin.from("professional_private_profiles").delete().eq("user_id",id),
-              admin.from("professional_public_stats").delete().eq("professional_id",id),
-              admin.from("profiles").delete().eq("id",id),
-              admin.schema("private").from("client_private_details").delete().eq("user_id",id),
-            ]);
-            const cleanupError=cleanup.find((r:any)=>r.error)?.error;
-            if(cleanupError) throw cleanupError;
-            const {error:deleteError}=await admin.auth.admin.deleteUser(id);
-            if(deleteError) throw deleteError;
-            results.push({user_id:id,status:"success"});
+            const deleted = await permanentlyDeleteUser(id);
+            results.push({user_id:id,status:"success",...deleted});
           }
         } catch (err) {
           results.push({user_id:id,status:"error",reason:err instanceof Error?err.message:"Falha inesperada."});
@@ -268,31 +295,8 @@ Deno.serve(async (req: Request) => {
       if (String(body.confirm_email || "").trim().toLowerCase() !== String(target.email || "").toLowerCase()) {
         return json({ error: "Confirme digitando exatamente o e-mail do usuário." }, 400);
       }
-      const { data: impact, error: impactError } = await admin.rpc("admin_user_impact_counts", { p_user_id: userId });
-      if (impactError) throw impactError;
-      const protectedKeys = [
-        "service_requests","photo_submissions","request_activity","private_request_details",
-        "professional_unlocks","professional_followups","contracts","conversations",
-        "proposals","reviews","service_completions"
-      ];
-      const blockers = protectedKeys.filter((key) => Number(impact?.[key] || 0) > 0);
-      if (blockers.length) return json({ error: "Este usuário possui histórico operacional. Desative o acesso ou preserve o cadastro; a exclusão definitiva está bloqueada para evitar perda de histórico.", impact }, 409);
-
-      // Remove only setup/private profile data after confirming there is no operational history.
-      const cleanup = [
-        admin.from("professional_service_options").delete().eq("professional_id", userId),
-        admin.from("professional_services").delete().eq("professional_id", userId),
-        admin.from("professional_private_profiles").delete().eq("user_id", userId),
-        admin.from("professional_public_stats").delete().eq("professional_id", userId),
-        admin.from("profiles").delete().eq("id", userId),
-        admin.schema("private").from("client_private_details").delete().eq("user_id", userId),
-      ];
-      const cleanupResults = await Promise.all(cleanup);
-      const cleanupError = cleanupResults.find((result: any) => result.error)?.error;
-      if (cleanupError) throw cleanupError;
-      const { error: deleteError } = await admin.auth.admin.deleteUser(userId);
-      if (deleteError) throw deleteError;
-      return json({ ok: true, message: "Conta excluída. Nenhum pedido ou histórico operacional estava vinculado a ela." });
+      const deleted = await permanentlyDeleteUser(userId);
+      return json({ ok: true, message: `Conta excluída completamente. ${deleted.requests_deleted} solicitação(ões) e ${deleted.files_deleted} arquivo(s) removidos.`, ...deleted });
     }
 
     return json({ error: "Ação não reconhecida." }, 400);
