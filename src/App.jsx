@@ -5748,8 +5748,6 @@ function App() {
                 <button className="nav-link" onClick={()=>moderateRequest(request.id,'archive')}>{request.status==='open'?'Desativar oportunidade':'Arquivar'}</button>
                 <button className="admin-action-danger" onClick={()=>moderateRequest(request.id,'reject')}>✕ Recusar</button>
               </div>}
-              {request.id > 0 && <div style={{display:'flex',justifyContent:'flex-end',marginTop:12,paddingTop:12,borderTop:'1px solid #f1f5f9'}}>
-              </div>}
               </>}
             </article>)}
           </div>}
