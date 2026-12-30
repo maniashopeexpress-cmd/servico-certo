@@ -3855,6 +3855,125 @@ function ProfessionalActivationForm({ services, servicesReady, onBack, onSaved, 
   )
 }
 
+
+function AdminUserManagement({ onBack }) {
+  const [users, setUsers] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  const [search, setSearch] = useState("");
+  const [selected, setSelected] = useState(null);
+  const [edit, setEdit] = useState({ full_name: "", email: "", phone: "" });
+  const [confirmEmail, setConfirmEmail] = useState("");
+  const [showDelete, setShowDelete] = useState(false);
+
+  async function callAdmin(body) {
+    const { data, error: invokeError } = await supabase.functions.invoke("admin-manage-users", { body });
+    if (invokeError) throw invokeError;
+    if (data?.error) throw new Error(data.error);
+    return data;
+  }
+  async function loadUsers() {
+    setLoading(true); setError("");
+    try {
+      const data = await callAdmin({ action: "list" });
+      setUsers(data.users || []);
+      if (selected) {
+        const current = (data.users || []).find(user => user.id === selected.id);
+        setSelected(current || null);
+        if (current) setEdit({ full_name: current.full_name || "", email: current.email || "", phone: current.phone || "" });
+      }
+    } catch (e) { setError(e.message || "Não foi possível carregar os usuários."); }
+    finally { setLoading(false); }
+  }
+  useEffect(() => { loadUsers(); }, []);
+  const filtered = users.filter(user => (user.full_name + " " + user.email).toLowerCase().includes(search.toLowerCase()));
+  const impactLabels = {
+    service_requests: "Solicitações", photo_submissions: "Fotos enviadas", request_activity: "Histórico de pedidos",
+    private_request_details: "Dados privados de pedidos", professional_unlocks: "Desbloqueios", professional_followups: "Acompanhamentos",
+    contracts: "Contratos", conversations: "Conversas", proposals: "Propostas", reviews: "Avaliações",
+    service_completions: "Serviços concluídos", professional_services: "Profissões cadastradas",
+    professional_options: "Serviços selecionados", professional_profile: "Perfil profissional",
+    client_private_details: "Dados privados do cliente", notifications: "Notificações"
+  };
+  const impactTotal = selected ? Object.values(selected.impact || {}).reduce((sum, value) => sum + Number(value || 0), 0) : 0;
+  const hasHistory = selected ? ["service_requests","photo_submissions","request_activity","private_request_details","professional_unlocks","professional_followups","contracts","conversations","proposals","reviews","service_completions"].some(key => Number(selected.impact?.[key] || 0) > 0) : false;
+
+  async function saveUser() {
+    if (!selected) return;
+    setBusy(true); setError(""); setNotice("");
+    try {
+      const result = await callAdmin({ action: "update", user_id: selected.id, current_email: selected.email, ...edit });
+      setNotice(result.message || "Cadastro atualizado.");
+      await loadUsers();
+    } catch (e) { setError(e.message || "Não foi possível salvar o cadastro."); }
+    finally { setBusy(false); }
+  }
+  async function deleteUser() {
+    if (!selected) return;
+    setBusy(true); setError(""); setNotice("");
+    try {
+      const result = await callAdmin({ action: "delete", user_id: selected.id, confirm_email: confirmEmail });
+      setNotice(result.message || "Conta excluída.");
+      setSelected(null); setShowDelete(false); setConfirmEmail("");
+      await loadUsers();
+    } catch (e) { setError(e.message || "Não foi possível excluir a conta."); }
+    finally { setBusy(false); }
+  }
+
+  return <section className="admin-page" style={{maxWidth:1120,margin:"0 auto",padding:"30px 20px 90px",minHeight:"70vh"}}>
+    <style>{".user-admin-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr));gap:16px}.user-admin-card{border:1px solid #dbe4ed;border-radius:16px;padding:15px;background:#fff;display:grid;gap:8px}.user-admin-field{display:grid;gap:5px}.user-admin-field input{width:100%;padding:11px 12px;border:1px solid #cbd5e1;border-radius:10px;font:inherit;box-sizing:border-box}.user-admin-action{padding:10px 14px;border:1px solid #dbe4ed;border-radius:10px;background:#fff;color:#203247;font-weight:700;cursor:pointer}.user-admin-action:disabled{opacity:.5;cursor:not-allowed}@media(max-width:520px){.user-admin-grid{grid-template-columns:1fr}}"}</style>
+    <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:12,flexWrap:"wrap"}}>
+      <div><div style={{fontSize:11,letterSpacing:1.5,fontWeight:800,color:"#64748b"}}>ADMINISTRAÇÃO</div><h1 style={{margin:"5px 0",fontSize:27}}>Gerenciar usuários</h1><p style={{margin:0,color:"#64748b"}}>Consulte cadastros, revise vínculos e edite dados de acesso.</p></div>
+      <button type="button" className="user-admin-action" onClick={onBack}>Voltar ao administrativo</button>
+    </div>
+    <div style={{display:"flex",gap:10,margin:"22px 0",flexWrap:"wrap"}}>
+      <input aria-label="Buscar usuário" value={search} onChange={e=>setSearch(e.target.value)} placeholder="Buscar por nome ou e-mail" style={{flex:"1 1 240px",padding:12,border:"1px solid #cbd5e1",borderRadius:12,font: "inherit"}}/>
+      <button type="button" className="user-admin-action" onClick={loadUsers} disabled={loading}>Atualizar lista</button>
+    </div>
+    {error && <div role="alert" style={{padding:12,borderRadius:12,background:"#fff1f2",color:"#9f1239",marginBottom:14}}>{error}</div>}
+    {notice && <div role="status" style={{padding:12,borderRadius:12,background:"#ecfdf5",color:"#166534",marginBottom:14}}>{notice}</div>}
+    {loading ? <p>Carregando usuários...</p> : <div className="user-admin-grid">
+      <div style={{display:"grid",gap:10,alignContent:"start"}}>
+        <strong>{filtered.length} usuário(s)</strong>
+        {filtered.map(user => <button type="button" key={user.id} onClick={()=>{setSelected(user);setEdit({full_name:user.full_name||"",email:user.email||"",phone:user.phone||""});setShowDelete(false);setConfirmEmail("");setError("");setNotice("")}} style={{textAlign:"left",padding:14,borderRadius:14,border:"1px solid "+(selected?.id===user.id?"#16834b":"#dbe4ed"),background:selected?.id===user.id?"#f0fdf4":"#fff",cursor:"pointer",display:"grid",gap:4}}>
+          <strong>{user.full_name || "Nome não informado"}</strong><span style={{fontSize:13,color:"#475569"}}>{user.email}</span><span style={{fontSize:12,color:"#64748b"}}>{user.account_type} · {user.is_active?"Ativo":"Inativo"}{user.is_admin?" · Administrador":""}</span>
+        </button>)}
+      </div>
+      <div>
+        {!selected ? <div style={{border:"1px dashed #cbd5e1",borderRadius:16,padding:24,color:"#64748b",textAlign:"center"}}>Selecione um usuário para consultar os vínculos e editar os dados.</div> : <div className="user-admin-card">
+          <div style={{display:"flex",justifyContent:"space-between",gap:8,alignItems:"center"}}><strong>Dados do usuário</strong>{selected.is_admin && <span style={{fontSize:11,fontWeight:800,color:"#166534"}}>ADMINISTRADOR</span>}</div>
+          <div style={{fontSize:12,color:"#64748b",overflowWrap:"anywhere"}}>ID: {selected.id}</div>
+          {selected.is_admin ? <p style={{margin:0,color:"#64748b"}}>Contas administrativas são protegidas contra edição e exclusão nesta tela.</p> : <>
+            <label className="user-admin-field">Nome completo<input value={edit.full_name} onChange={e=>setEdit(v=>({...v,full_name:e.target.value}))}/></label>
+            <label className="user-admin-field">E-mail<input type="email" value={edit.email} onChange={e=>setEdit(v=>({...v,email:e.target.value}))}/></label>
+            <label className="user-admin-field">Telefone<input value={edit.phone} onChange={e=>setEdit(v=>({...v,phone:e.target.value}))}/></label>
+            <button type="button" className="user-admin-action" style={{background:"#16834b",color:"#fff",borderColor:"#16834b"}} onClick={saveUser} disabled={busy}>Salvar alterações</button>
+          </>}
+          <div style={{borderTop:"1px solid #e2e8f0",paddingTop:12,marginTop:4}}>
+            <strong>Vínculos e histórico</strong>
+            <div style={{display:"grid",gridTemplateColumns:"1fr auto",gap:"7px 12px",marginTop:10,fontSize:13}}>
+              {Object.entries(impactLabels).map(([key,label])=><React.Fragment key={key}><span style={{color:"#475569"}}>{label}</span><strong>{Number(selected.impact?.[key]||0)}</strong></React.Fragment>)}
+            </div>
+            <p style={{fontSize:12,color:"#64748b",marginBottom:0}}>Total de registros relacionados: {impactTotal}</p>
+          </div>
+          {!selected.is_admin && <div style={{borderTop:"1px solid #fee2e2",paddingTop:12,display:"grid",gap:9}}>
+            <strong style={{color:"#991b1b"}}>Excluir conta</strong>
+            {hasHistory ? <p style={{fontSize:13,color:"#64748b",margin:0}}>A exclusão está bloqueada porque existem solicitações ou histórico operacional. Isso evita apagar registros que precisam ser preservados. Você ainda pode editar os dados do cadastro.</p> : <>
+              <p style={{fontSize:13,color:"#64748b",margin:0}}>Esta conta não possui histórico operacional. A exclusão é definitiva e remove o acesso.</p>
+              {!showDelete ? <button type="button" className="user-admin-action" style={{color:"#b91c1c",borderColor:"#fecaca"}} onClick={()=>setShowDelete(true)}>Excluir usuário</button> : <>
+                <label className="user-admin-field">Digite o e-mail do usuário para confirmar<input value={confirmEmail} onChange={e=>setConfirmEmail(e.target.value)} placeholder={selected.email}/></label>
+                <div style={{display:"flex",gap:8,flexWrap:"wrap"}}><button type="button" className="user-admin-action" onClick={()=>{setShowDelete(false);setConfirmEmail("")}}>Cancelar</button><button type="button" className="user-admin-action" style={{background:"#b91c1c",color:"#fff",borderColor:"#b91c1c"}} disabled={busy || confirmEmail.trim().toLowerCase()!==selected.email.toLowerCase()} onClick={deleteUser}>Confirmar exclusão definitiva</button></div>
+              </>}
+            </>}
+          </div>}
+        </div>}
+      </div>
+    </div>}
+  </section>;
+}
+
 function App() {
   useEffect(() => {
     const viewport = window.visualViewport
@@ -5684,12 +5803,13 @@ function App() {
       </header>}
       {isAdmin && authSessionReady && isAuthenticated && currentPage !== 'auth-return' && <nav aria-label="Atalhos administrativos" style={{maxWidth:1120,margin:'0 auto',padding:'12px 20px 0',display:'flex',gap:10,flexWrap:'wrap',alignItems:'center'}}>
         <button type="button" onClick={() => {setCurrentPage('admin');loadAdminRequests();setHomeAccountMenuOpen(false);window.scrollTo(0,0)}} style={{flex:'1 1 120px',minWidth:0,padding:'11px 16px',border:'1px solid '+(currentPage==='admin'?'#173b5e':'#dbe4ed'),borderRadius:14,background:currentPage==='admin'?'#173b5e':'#fff',color:currentPage==='admin'?'#fff':'#24415e',fontWeight:700,boxShadow:currentPage==='admin'?'0 4px 12px rgba(23,59,94,.16)':'0 2px 7px rgba(15,35,60,.05)',cursor:'pointer'}}>Administrativo</button>
+        <button type="button" onClick={() => {setCurrentPage('user-management');setHomeAccountMenuOpen(false);window.scrollTo(0,0)}} style={{flex:'1 1 150px',minWidth:0,padding:'11px 16px',border:'1px solid '+(currentPage==='user-management'?'#0f766e':'#dbe4ed'),borderRadius:14,background:currentPage==='user-management'?'#0f766e':'#fff',color:currentPage==='user-management'?'#fff':'#24415e',fontWeight:700,boxShadow:currentPage==='user-management'?'0 4px 12px rgba(15,118,110,.16)':'0 2px 7px rgba(15,35,60,.05)',cursor:'pointer'}}>Gerenciar usuários</button>
         <button type="button" onClick={() => {setCurrentPage('client-portal');setClientDetailsReturnPage('client-portal');setAuthMode(null);setHomeAccountMenuOpen(false);window.scrollTo(0,0)}} style={{flex:'1 1 120px',minWidth:0,padding:'11px 16px',border:'1px solid '+(['client-portal','client-request'].includes(currentPage)?'#16834b':'#dbe4ed'),borderRadius:14,background:['client-portal','client-request'].includes(currentPage)?'#16834b':'#fff',color:['client-portal','client-request'].includes(currentPage)?'#fff':'#24415e',fontWeight:700,boxShadow:['client-portal','client-request'].includes(currentPage)?'0 4px 12px rgba(22,131,75,.16)':'0 2px 7px rgba(15,35,60,.05)',cursor:'pointer'}}>Painel</button>
         <button type="button" onClick={() => {setClientDetailsReturnPage(currentPage==='professional'?'professional':'admin');setCurrentPage('client-details');setHomeAccountMenuOpen(false);window.scrollTo(0,0)}} style={{flex:'1 1 120px',minWidth:0,padding:'11px 16px',border:'1px solid '+(currentPage==='client-details'?'#64748b':'#dbe4ed'),borderRadius:14,background:currentPage==='client-details'?'#64748b':'#fff',color:currentPage==='client-details'?'#fff':'#24415e',fontWeight:700,boxShadow:'0 2px 7px rgba(15,35,60,.05)',cursor:'pointer'}}>Meus dados</button>
       </nav>}
 
       <main>
-        {currentPage === 'auth-return' ? <section role="status" aria-live="polite" style={{minHeight:'75vh',display:'grid',placeContent:'center',textAlign:'center',padding:24,color:'#334155'}}><div style={{width:34,height:34,border:'3px solid #e2e8f0',borderTopColor:'#2563eb',borderRadius:'50%',margin:'0 auto 18px',animation:'sc-auth-spin .8s linear infinite'}}/><h1 style={{fontSize:22,margin:'0 0 8px'}}>Confirmando seu acesso</h1><p style={{margin:0,color:'#64748b'}}>Estamos abrindo seus pedidos com segurança...</p><style>{'@keyframes sc-auth-spin{to{transform:rotate(360deg)}}'}</style></section> : currentPage === 'client-portal' ? <ClientRequestsPortal showProfessionalTab={isAdmin} onAdminProfessionalSetup={isAdmin ? () => {setCurrentPage('professional-setup');window.scrollTo(0,0)} : undefined} onNewRequest={() => {setCurrentPage('client-request');window.scrollTo(0,0)}} onEditDetails={() => {setCurrentPage('client-details');window.scrollTo(0,0)}} onSwitchAccount={startProfessionalArea} onSignOut={async () => {await supabase.auth.signOut();setEmail('');setCurrentPage('home');setIsAdmin(false);window.scrollTo(0,0)}}/> : currentPage === 'professional' ? <ProfessionalOpportunitiesPortal onSwitchToClient={() => { setCurrentPage('client-portal'); setAuthMode(null); window.scrollTo(0,0) }} onEditDetails={() => { setCurrentPage('professional-setup'); window.scrollTo(0,0) }} onSignOut={async () => { await supabase.auth.signOut(); setEmail(''); setCurrentPage('home'); setIsAdmin(false); window.scrollTo(0,0) }}/> : currentPage === 'professional-setup' ? <ProfessionalActivationForm services={services} servicesReady={servicesReady} isAdmin={isAdmin} onBack={() => { setCurrentPage('professional'); window.scrollTo(0, 0) }} onSaved={() => { setProfessionalAreaNotice(''); setCurrentPage('professional'); window.scrollTo(0, 0) }}/> : currentPage === 'client-request' ? <ClientRequestForm services={services} onBack={() => setCurrentPage('client-portal')} onEditDetails={() => setCurrentPage('client-details')} onDone={() => {setCurrentPage('client-portal');window.scrollTo(0,0)}}/> : currentPage === 'client-details' ? <ClientAccountSettings onBack={() => setCurrentPage(clientDetailsReturnPage)} activateClientRole={clientDetailsReturnPage === 'professional' && !isAdmin} onContinue={() => {setCurrentPage('client-request');window.scrollTo(0,0)}}/> : currentPage === 'client-demo' ? <ClientPortalDemo/> : currentPage === 'admin' ? <section className="admin-page" style={{maxWidth:1120,margin:'0 auto',padding:'40px 20px 100px',minHeight:'70vh'}}>
+        {currentPage === 'auth-return' ? <section role="status" aria-live="polite" style={{minHeight:'75vh',display:'grid',placeContent:'center',textAlign:'center',padding:24,color:'#334155'}}><div style={{width:34,height:34,border:'3px solid #e2e8f0',borderTopColor:'#2563eb',borderRadius:'50%',margin:'0 auto 18px',animation:'sc-auth-spin .8s linear infinite'}}/><h1 style={{fontSize:22,margin:'0 0 8px'}}>Confirmando seu acesso</h1><p style={{margin:0,color:'#64748b'}}>Estamos abrindo seus pedidos com segurança...</p><style>{'@keyframes sc-auth-spin{to{transform:rotate(360deg)}}'}</style></section> : currentPage === 'client-portal' ? <ClientRequestsPortal showProfessionalTab={isAdmin} onAdminProfessionalSetup={isAdmin ? () => {setCurrentPage('professional-setup');window.scrollTo(0,0)} : undefined} onNewRequest={() => {setCurrentPage('client-request');window.scrollTo(0,0)}} onEditDetails={() => {setCurrentPage('client-details');window.scrollTo(0,0)}} onSwitchAccount={startProfessionalArea} onSignOut={async () => {await supabase.auth.signOut();setEmail('');setCurrentPage('home');setIsAdmin(false);window.scrollTo(0,0)}}/> : currentPage === 'professional' ? <ProfessionalOpportunitiesPortal onSwitchToClient={() => { setCurrentPage('client-portal'); setAuthMode(null); window.scrollTo(0,0) }} onEditDetails={() => { setCurrentPage('professional-setup'); window.scrollTo(0,0) }} onSignOut={async () => { await supabase.auth.signOut(); setEmail(''); setCurrentPage('home'); setIsAdmin(false); window.scrollTo(0,0) }}/> : currentPage === 'professional-setup' ? <ProfessionalActivationForm services={services} servicesReady={servicesReady} isAdmin={isAdmin} onBack={() => { setCurrentPage('professional'); window.scrollTo(0, 0) }} onSaved={() => { setProfessionalAreaNotice(''); setCurrentPage('professional'); window.scrollTo(0, 0) }}/> : currentPage === 'client-request' ? <ClientRequestForm services={services} onBack={() => setCurrentPage('client-portal')} onEditDetails={() => setCurrentPage('client-details')} onDone={() => {setCurrentPage('client-portal');window.scrollTo(0,0)}}/> : currentPage === 'client-details' ? <ClientAccountSettings onBack={() => setCurrentPage(clientDetailsReturnPage)} activateClientRole={clientDetailsReturnPage === 'professional' && !isAdmin} onContinue={() => {setCurrentPage('client-request');window.scrollTo(0,0)}}/> : currentPage === 'client-demo' ? <ClientPortalDemo/> : currentPage === 'user-management' ? <AdminUserManagement onBack={() => {setCurrentPage('admin');loadAdminRequests();window.scrollTo(0,0)}}/> : currentPage === 'admin' ? <section className="admin-page" style={{maxWidth:1120,margin:'0 auto',padding:'40px 20px 100px',minHeight:'70vh'}}>
           <style>{'.admin-page{color:#203247}.admin-page button,.admin-page input:not([type=checkbox]),.admin-page select,.admin-page textarea{border-radius:12px!important}.admin-page button{font-weight:650;transition:transform .16s ease,box-shadow .16s ease}.admin-page button:not(:disabled):hover{transform:translateY(-1px);box-shadow:0 5px 14px rgba(15,35,60,.10)}.admin-page article{border-radius:18px!important}.admin-page .access-primary{background:#16834b!important;border-color:#16834b!important;color:#fff!important}.admin-page .admin-action-danger{background:#fff1f2!important;border:1px solid #fecdd3!important;color:#be123c!important}.admin-page .admin-action-warn{background:#fff7ed!important;border:1px solid #fed7aa!important;color:#9a3412!important}.admin-page .admin-tab{border:1px solid #e2e8f0!important;background:#fff!important;color:#475569!important;padding:10px 14px!important}.admin-page .admin-tab-active{background:#173b5e!important;border-color:#173b5e!important;color:#fff!important}.admin-page .admin-stat{border:1px solid #e2e8f0;border-radius:16px;background:#fff;padding:14px 16px;min-width:0}.admin-page .admin-stat strong{display:block;font-size:23px;line-height:1.1;margin-bottom:4px}.admin-page .admin-stat span{font-size:12px;color:#64748b}.admin-page .admin-photo-preview{width:74px;height:62px;object-fit:cover;border-radius:10px;border:1px solid #e2e8f0}.admin-page .admin-status{display:inline-flex;align-items:center;gap:5px;padding:6px 10px;border-radius:999px;font-size:12px;font-weight:750}.admin-page .admin-panel-surface{border:1px solid #e5eaf0;border-radius:18px;background:linear-gradient(135deg,#fff 0%,#f8fbff 100%);padding:16px}'}</style>
           <div style={{display:'flex',justifyContent:'space-between',alignItems:'flex-end',gap:16,flexWrap:'wrap',marginBottom:22}}>
             <div><span className="section-kicker">GESTÃO DO SERVIÇO CERTO</span>
