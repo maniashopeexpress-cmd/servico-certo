@@ -5177,7 +5177,7 @@ function App() {
       }
       if (authError) throw authError
       setRequestStep('verify')
-      setRequestNotice('Enviamos um link de acesso para seu e-mail. Abra a mensagem e toque em “Confirmar e acessar meus pedidos”.')
+      setRequestNotice('Enviamos um e-mail para você. Clique no link para confirmar seu endereço e validar sua solicitação.')
     } catch (error) {
       console.error('[Serviço Certo] Falha no fluxo de solicitação', {
         stage: requestStage,
@@ -5760,14 +5760,14 @@ function App() {
                 <div className="request-email-field"><span>E-mail</span><input type="text" inputMode="text" aria-label="Campo de contato" value={requestEmail} onChange={e => setRequestEmail(e.target.value)} placeholder="Digite seu e-mail" autoComplete="one-time-code" autoCapitalize="none" autoCorrect="on" spellCheck={true} data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other" required/></div>
                 <label className="terms-accept"><input type="checkbox" checked={requestTermsAccepted} onChange={e => setRequestTermsAccepted(e.target.checked)} required/> <span>Ao informar seu e-mail e continuar, confirmo que li e concordo com os <a className="terms-link" href="/termos-de-uso.html" target="_blank" rel="noreferrer">Termos de Uso</a> e a <a className="terms-link" href="/politica-de-privacidade.html" target="_blank" rel="noreferrer">Política de Privacidade</a>.</span></label>
                 {requestNotice && <div className="request-notice" role="status">{requestNotice}</div>}
-                <button className="request-submit" type="submit" disabled={requestBusy}>{requestBusy ? 'Enviando...' : 'Continuar e acompanhar solicitação'} <Icon name="arrow" size={18}/></button>
+                <button className="request-submit" type="submit" disabled={requestBusy}>{requestBusy ? 'Enviando...' : 'Enviar solicitação'} <Icon name="arrow" size={18}/></button>
               </form>
             </>}
             {requestStep === 'verify' && <div className="request-confirm">
-              <span className="request-confirm-icon"><Icon name="mail" size={28}/></span><span className="section-kicker">CONFIRME SEU ACESSO</span>
-              <h2>Confira seu e-mail.</h2><p>Enviamos um link de confirmação para <b>{requestEmail}</b>. Abra a mensagem e toque em “Confirmar e acessar meus pedidos”. Você será direcionado automaticamente ao portal com esta solicitação.</p>
+              <span className="request-confirm-icon"><Icon name="mail" size={28}/></span><span className="section-kicker">VALIDAÇÃO DO PEDIDO</span>
+              <h2>Valide seu pedido por e-mail</h2><p>Enviamos um link para <b>{requestEmail}</b>. Clique nele para confirmar seu endereço de e-mail e validar sua solicitação.</p>
               {requestNotice && <div className="request-notice" role="status">{requestNotice}</div>}
-              <p className="request-final-note">Não é necessário digitar código nem criar senha. Confira também a pasta de spam caso a mensagem não apareça na caixa de entrada.</p>
+              <p className="request-final-note">Se você não confirmar seu e-mail, seu pedido não será enviado aos profissionais. Confira também a pasta de spam caso a mensagem não apareça na caixa de entrada.</p>
             </div>}
             {requestStep === 'complete' && <div className="request-confirm">
               <span className="request-confirm-icon"><Icon name="check" size={28}/></span><span className="section-kicker">E-MAIL CONFIRMADO</span>
