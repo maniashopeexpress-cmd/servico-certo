@@ -2905,8 +2905,8 @@ function ClientRequestsPortal({ onNewRequest, onEditDetails, onSwitchAccount, on
               {request.photoError && <p style={{fontSize:13,color:'#b45309'}}>{request.photoError}</p>}
 
               {(request.unlockedProfessionals || []).length > 0 && <section aria-label="Profissionais que desbloquearam esta solicitação" style={{margin:'16px -9px 0',width:'calc(100% + 18px)',boxSizing:'border-box',padding:'14px 16px',border:'1px solid #e2e8f0',borderRadius:13,background:'#fff',boxShadow:'0 5px 16px rgba(15,23,42,.10)'}}>
-                <h3 style={{margin:'0 0 3px',fontSize:13,fontWeight:600,lineHeight:1.45,color:'#475569'}}>Profissionais que liberaram os dados</h3>
-                <p style={{margin:'0 0 10px',fontSize:12,lineHeight:1.45,color:'#84909d'}}>Eles visualizaram seu pedido e podem entrar em contato com você.</p>
+                <h3 style={{margin:'0 0 3px',fontSize:13,fontWeight:700,lineHeight:1.45,color:'#216342'}}>{(request.unlockedProfessionals || []).length === 1 ? 'Profissional encontrado!' : 'Profissionais encontrados!'}</h3>
+                <p style={{margin:'0 0 10px',fontSize:12,lineHeight:1.45,color:'#84909d'}}>Veja abaixo quem liberou os dados da sua solicitação e pode entrar em contato.</p>
                 <div style={{display:'grid',gap:0}}>
                   {request.unlockedProfessionals.map((professional,index) => {
                     const phoneDigits = String(professional.professional_phone || '').replace(/\D/g,'')
@@ -3000,8 +3000,8 @@ function ClientRequestsPortal({ onNewRequest, onEditDetails, onSwitchAccount, on
                 <span>{request.created_at ? new Date(request.created_at).toLocaleDateString('pt-BR') : ''}</span>
               </div>
               {(request.unlockedProfessionals || []).length > 0 && <section aria-label="Profissionais que desbloquearam esta solicitação" style={{marginTop:16,padding:'13px 14px',border:'1px solid #e2e8f0',borderRadius:12,background:'#fff'}}>
-                <h3 style={{margin:'0 0 3px',fontSize:13,fontWeight:600,lineHeight:1.45,color:'#475569'}}>Profissionais que liberaram os dados</h3>
-                <p style={{margin:'0 0 10px',fontSize:12,lineHeight:1.45,color:'#84909d'}}>Eles visualizaram seu pedido e podem entrar em contato com você.</p>
+                <h3 style={{margin:'0 0 3px',fontSize:13,fontWeight:700,lineHeight:1.45,color:'#216342'}}>{(request.unlockedProfessionals || []).length === 1 ? 'Profissional encontrado!' : 'Profissionais encontrados!'}</h3>
+                <p style={{margin:'0 0 10px',fontSize:12,lineHeight:1.45,color:'#84909d'}}>Veja abaixo quem liberou os dados da sua solicitação e pode entrar em contato.</p>
                 <div style={{display:'grid',gap:0}}>
                   {request.unlockedProfessionals.map((professional,index) => {
                     const phoneDigits = String(professional.professional_phone || '').replace(/\D/g,'')
