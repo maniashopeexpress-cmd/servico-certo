@@ -4308,7 +4308,9 @@ function App() {
               const details = Array.isArray(ownDetails) ? ownDetails[0] : ownDetails
               setRequestCategory(savedRequest.category || '')
               setRequestSelectedServices(Array.isArray(savedRequest.selectedServices) ? savedRequest.selectedServices : [])
-              setRequestSelectionConfirmed(true)
+              // Após o login, retornar à etapa de seleção que antecede o e-mail.
+              // A profissão e os serviços ficam visíveis e podem ser conferidos/alterados.
+              setRequestSelectionConfirmed(false)
               setRequestEmail(user.email || '')
               setRequestName(details?.full_name || '')
               setRequestPhone(details?.phone ? formatPhone(String(details.phone).replace(/\D/g, '')) : '')
