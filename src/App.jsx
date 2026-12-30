@@ -5051,7 +5051,7 @@ function App() {
   async function continueWithRequestEmail(event) {
     event.preventDefault()
     const normalizedEmail = requestEmail.trim().toLowerCase()
-    if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(normalizedEmail)) {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
       setRequestNotice('Informe um endereço de e-mail válido.')
       return
     }
