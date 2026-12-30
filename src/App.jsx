@@ -4068,7 +4068,7 @@ function AdminUserManagement({ onBack }) {
       </div>
       {bulkAction&&<div className="user-admin-card" style={{marginBottom:14,borderColor:"#fca5a5"}}>
         <strong>Confirmar operação em lote</strong>
-        <p style={{margin:0,fontSize:13,color:"#475569"}}>{bulkAction==="ban"?"As contas selecionadas serão bloqueadas e o histórico será preservado.":"Serão excluídas somente contas sem histórico operacional. Contas com pedidos, fotos, desbloqueios ou outros vínculos serão ignoradas."}</p>
+        <p style={{margin:0,fontSize:13,color:"#475569"}}>{bulkAction==="ban"?"As contas selecionadas serão bloqueadas, as solicitações serão desativadas e o histórico será preservado.":"As contas selecionadas e todos os dados e arquivos associados serão excluídos definitivamente. Não haverá preservação do histórico."}</p>
         {bulkAction==="ban"&&<label className="user-admin-field">Motivo do banimento (opcional)<textarea rows={2} value={bulkReason} onChange={e=>setBulkReason(e.target.value)} style={fieldStyle}/></label>}
         <label className="user-admin-field">Digite exatamente {bulkAction==="ban"?"BANIR":"EXCLUIR"} {selectedIds.length}<input style={fieldStyle} value={bulkConfirm} onChange={e=>setBulkConfirm(e.target.value)} placeholder={`${bulkAction==="ban"?"BANIR":"EXCLUIR"} ${selectedIds.length}`}/></label>
         <div style={{display:"flex",gap:8,flexWrap:"wrap"}}><button type="button" className="user-admin-action" onClick={()=>setBulkAction("")}>Cancelar</button><button type="button" className="user-admin-action user-admin-danger" disabled={busy||bulkConfirm!==(bulkAction==="ban"?"BANIR":"EXCLUIR")+" "+selectedIds.length} onClick={runBulk}>{busy?"Processando...":"Confirmar operação"}</button></div>
@@ -4128,7 +4128,7 @@ function AdminUserManagement({ onBack }) {
               </>}</>}
               <div style={{borderTop:"1px solid #fee2e2",paddingTop:10,display:"grid",gap:8}}>
                 <strong>Exclusão definitiva</strong>
-                {hasHistory?<p style={{fontSize:13,color:"#991b1b",margin:0}}>Exclusão bloqueada: este cadastro possui histórico operacional. Use o banimento para bloquear o acesso sem apagar o histórico.</p>:!showDelete?<button type="button" className="user-admin-action" onClick={()=>setShowDelete(true)}>Excluir usuário</button>:<>
+                {!showDelete?<button type="button" className="user-admin-action" onClick={()=>setShowDelete(true)}>Excluir usuário</button>:<>
                   <p style={{fontSize:13,color:"#991b1b",margin:0}}>A conta será removida. Isso não cria bloqueio por e-mail ou CPF; a pessoa poderá se cadastrar novamente.</p>
                   <label className="user-admin-field">Digite o e-mail exato para confirmar<input value={confirmDeleteEmail} onChange={e=>setConfirmDeleteEmail(e.target.value)} placeholder={selected.email} style={fieldStyle}/></label>
                   <div style={{display:"flex",gap:8,flexWrap:"wrap"}}><button type="button" className="user-admin-action" onClick={()=>setShowDelete(false)}>Cancelar</button><button type="button" className="user-admin-action user-admin-danger" disabled={busy||confirmDeleteEmail.trim().toLowerCase()!==selected.email.toLowerCase()} onClick={deleteUser}>Confirmar exclusão</button></div>
