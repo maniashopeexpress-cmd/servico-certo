@@ -5643,8 +5643,8 @@ function App() {
       <style>{`
         /* Acabamento visual consistente: cantos suaves em campos, cartões e painéis do site. */
         .app-shell input:not([type="checkbox"]):not([type="radio"]), .app-shell select, .app-shell textarea { border-radius: 12px !important; }
-        .app-shell button:not(.nav-link):not(.portal-area-tab):not(.brand) { border-radius: 12px; }
-        .app-shell [class*="-card"], .app-shell [class*="-box"], .app-shell [class*="-panel"], .app-shell [class*="-modal"], .app-shell .request-notice, .app-shell .request-summary { border-radius: 14px; }
+        .app-shell button:not(.nav-link):not(.portal-area-tab):not(.brand) { border-radius: 12px !important; }
+        .app-shell [class*="-card"], .app-shell [class*="-box"], .app-shell [class*="-panel"], .app-shell [class*="-modal"], .app-shell .request-notice, .app-shell .request-summary { border-radius: 14px !important; }
         .app-shell .request-modal-client, .app-shell .auth-modal, .app-shell .auth-card, .app-shell .request-selected-category { border-radius: 18px; }
       `}</style>
       {currentPage !== 'auth-return' && <header className="site-header">
@@ -5658,7 +5658,7 @@ function App() {
           {isAdmin && <button className="nav-link" onClick={() => { setCurrentPage('admin'); loadAdminRequests(); window.scrollTo(0,0) }}>Administração</button>}
           {currentPage === 'home' ? <>
             {authSessionReady && isAuthenticated && <div style={{position:'relative'}}>
-              <button type="button" className="clean-client-login" aria-expanded={homeAccountMenuOpen} onClick={() => setHomeAccountMenuOpen(open => !open)}>Olá, {(currentUserDisplayName || ' ').trim().split(/\s+/)[0]}</button>
+              <button type="button" className="clean-client-login" aria-expanded={homeAccountMenuOpen} onClick={() => setHomeAccountMenuOpen(open => !open)}>Bem-vindo, {(currentUserDisplayName || ' ').trim().split(/\s+/)[0]}</button>
               {homeAccountMenuOpen && <div role="menu" style={{position:'absolute',right:0,top:'calc(100% + 8px)',zIndex:30,minWidth:150,padding:6,display:'grid',gap:4,background:'#fff',border:'1px solid #e2e8f0',borderRadius:12,boxShadow:'0 8px 24px rgba(15,23,42,.14)'}}>
                 <button type="button" role="menuitem" onClick={() => {setHomeAccountMenuOpen(false);if (isAdmin) {setCurrentPage('admin');loadAdminRequests()} else if (currentUserAccountLabel === 'profissional') {startProfessionalArea()} else {setCurrentPage('client-portal');setAuthMode(null)}window.scrollTo(0,0)}} style={{padding:'10px 12px',border:0,borderRadius:8,background:'transparent',color:'#16324f',textAlign:'left',font:'inherit'}}>Minha conta</button>
                 <button type="button" role="menuitem" onClick={async () => {setHomeAccountMenuOpen(false);await supabase.auth.signOut();setCurrentUserDisplayName('');setCurrentUserAccountLabel('');setEmail('');setIsAuthenticated(false);setIsAdmin(false);setCurrentPage('home');window.scrollTo(0,0)}} style={{padding:'10px 12px',border:0,borderRadius:8,background:'transparent',color:'#b91c1c',textAlign:'left',font:'inherit'}}>Sair</button>
@@ -5666,13 +5666,13 @@ function App() {
             </div>}
             {authSessionReady && !isAuthenticated && <button className="clean-client-login" onClick={() => openAuth('login','client',null)}>Entrar</button>}
           </> : currentPage === 'client-portal' && authSessionReady && isAuthenticated ? <div style={{position:'relative'}}>
-            <button type="button" className="clean-client-login" aria-expanded={homeAccountMenuOpen} onClick={() => setHomeAccountMenuOpen(open => !open)}>Olá, {(currentUserDisplayName || '').trim().split(/\s+/)[0]}</button>
+            <button type="button" className="clean-client-login" aria-expanded={homeAccountMenuOpen} onClick={() => setHomeAccountMenuOpen(open => !open)}>Bem-vindo, {(currentUserDisplayName || '').trim().split(/\s+/)[0]}</button>
             {homeAccountMenuOpen && <div role="menu" style={{position:'absolute',right:0,top:'calc(100% + 8px)',zIndex:30,minWidth:160,padding:6,display:'grid',gap:4,background:'#fff',border:'1px solid #e2e8f0',borderRadius:12,boxShadow:'0 8px 24px rgba(15,23,42,.14)'}}>
               <button type="button" role="menuitem" onClick={() => {setHomeAccountMenuOpen(false);setCurrentPage('client-details');window.scrollTo(0,0)}} style={{padding:'10px 12px',border:0,borderRadius:8,background:'transparent',color:'#16324f',textAlign:'left',font:'inherit'}}>Meus dados</button>
               <button type="button" role="menuitem" onClick={async () => {setHomeAccountMenuOpen(false);await supabase.auth.signOut();setCurrentUserDisplayName('');setCurrentUserAccountLabel('');setEmail('');setIsAuthenticated(false);setIsAdmin(false);setCurrentPage('home');window.scrollTo(0,0)}} style={{padding:'10px 12px',border:0,borderRadius:8,background:'transparent',color:'#b91c1c',textAlign:'left',font:'inherit'}}>Sair</button>
             </div>}
           </div> : currentPage === 'professional' && authSessionReady && isAuthenticated ? <div style={{position:'relative'}}>
-            <button type="button" className="clean-client-login" aria-expanded={homeAccountMenuOpen} onClick={() => setHomeAccountMenuOpen(open => !open)}>Olá, {(currentUserDisplayName || '').trim().split(/\s+/)[0]}</button>
+            <button type="button" className="clean-client-login" aria-expanded={homeAccountMenuOpen} onClick={() => setHomeAccountMenuOpen(open => !open)}>Bem-vindo, {(currentUserDisplayName || '').trim().split(/\s+/)[0]}</button>
             {homeAccountMenuOpen && <div role="menu" style={{position:'absolute',right:0,top:'calc(100% + 8px)',zIndex:30,minWidth:160,padding:6,display:'grid',gap:4,background:'#fff',border:'1px solid #e2e8f0',borderRadius:12,boxShadow:'0 8px 24px rgba(15,23,42,.14)'}}>
               <button type="button" role="menuitem" onClick={() => {setHomeAccountMenuOpen(false);setCurrentPage('professional-setup');window.scrollTo(0,0)}} style={{padding:'10px 12px',border:0,borderRadius:8,background:'transparent',color:'#16324f',textAlign:'left',font:'inherit'}}>Meus dados</button>
               <button type="button" role="menuitem" onClick={async () => {setHomeAccountMenuOpen(false);await onSignOut()}} style={{padding:'10px 12px',border:0,borderRadius:8,background:'transparent',color:'#b91c1c',textAlign:'left',font:'inherit'}}>Sair</button>
