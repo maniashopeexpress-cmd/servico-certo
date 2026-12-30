@@ -74,6 +74,14 @@ Deno.serve(async (req: Request) => {
         : { data: [], error: null };
       if (profilesError) throw profilesError;
       const profileMap = new Map((profiles || []).map((p: any) => [p.id, p]));
+      const [professionalRowsResult, clientRowsResult] = await Promise.all([
+        admin.from("professional_private_profiles").select("user_id,cpf,birth_date,street,street_number,address_complement,postal_code,city,state,verification_status").in("user_id", ids),
+        admin.schema("private").from("client_private_details").select("user_id,postal_code,city,state,street,address_number,address_complement,neighborhood").in("user_id", ids),
+      ]);
+      if (professionalRowsResult.error) throw professionalRowsResult.error;
+      if (clientRowsResult.error) throw clientRowsResult.error;
+      const professionalMap = new Map((professionalRowsResult.data || []).map((row: any) => [row.user_id, row]));
+      const clientMap = new Map((clientRowsResult.data || []).map((row: any) => [row.user_id, row]));
       const { data: bannedRows, error: bannedRowsError } = await admin.from("admin_banned_users").select("user_id");
       if (bannedRowsError) throw bannedRowsError;
       const bannedIds = new Set((bannedRows || []).map((row: any) => row.user_id));
@@ -90,6 +98,10 @@ Deno.serve(async (req: Request) => {
           email: u.email || "",
           full_name: profile.full_name || u.user_metadata?.full_name || u.user_metadata?.name || "",
           phone: profile.phone || u.phone || "",
+          cpf: professionalMap.get(u.id)?.cpf || u.user_metadata?.cpf || "",
+          birth_date: professionalMap.get(u.id)?.birth_date || "",
+          professional_address: professionalMap.get(u.id) || {},
+          client_address: clientMap.get(u.id) || {},
           account_type: profile.account_type || "client",
           is_active: profile.is_active !== false,
           created_at: u.created_at,
@@ -128,6 +140,31 @@ Deno.serve(async (req: Request) => {
         updated_at: new Date().toISOString(),
       }).eq("id", userId);
       if (profileUpdateError) throw profileUpdateError;
+      const cpf = String(body.cpf || "").replace(/\\D/g, "");
+      if (cpf && cpf.length !== 11) return json({ error: "CPF deve conter 11 dígitos ou ficar vazio para remoção." }, 400);
+      const { data: privateProfile, error: privateProfileReadError } = await admin.from("professional_private_profiles").select("user_id").eq("user_id", userId).maybeSingle();
+      if (privateProfileReadError) throw privateProfileReadError;
+      if (privateProfile) {
+        const privateUpdate: any = { cpf: cpf || null, updated_at: new Date().toISOString() };
+        if (body.birth_date) privateUpdate.birth_date = body.birth_date;
+        for (const [key, value] of Object.entries(body.professional_address || {})) {
+          if (["street","street_number","address_complement","postal_code","city","state"].includes(key)) privateUpdate[key] = value;
+        }
+        const { error } = await admin.from("professional_private_profiles").update(privateUpdate).eq("user_id", userId);
+        if (error) throw error;
+      } else if (cpf) {
+        return json({ error: "Este cadastro ainda não possui ficha profissional para armazenar CPF." }, 400);
+      }
+      const clientAddress = body.client_address || {};
+      const { data: clientDetails, error: clientReadError } = await admin.schema("private").from("client_private_details").select("user_id").eq("user_id", userId).maybeSingle();
+      if (clientReadError) throw clientReadError;
+      if (clientDetails) {
+        const allowed = ["postal_code","city","state","street","address_number","address_complement","neighborhood"];
+        const patch: any = { updated_at: new Date().toISOString() };
+        for (const key of allowed) if (clientAddress[key] !== undefined) patch[key] = clientAddress[key];
+        const { error } = await admin.schema("private").from("client_private_details").update(patch).eq("user_id", userId);
+        if (error) throw error;
+      }
       return json({ ok: true, message: "Cadastro atualizado." });
     }
 
@@ -183,14 +220,20 @@ Deno.serve(async (req: Request) => {
       const blockers = protectedKeys.filter((key) => Number(impact?.[key] || 0) > 0);
       if (blockers.length) return json({ error: "Este usuário possui histórico operacional. Desative o acesso ou preserve o cadastro; a exclusão definitiva está bloqueada para evitar perda de histórico.", impact }, 409);
 
+      // Remove only setup/private profile data after confirming there is no operational history.
+      const cleanup = [
+        admin.from("professional_service_options").delete().eq("professional_id", userId),
+        admin.from("professional_services").delete().eq("professional_id", userId),
+        admin.from("professional_private_profiles").delete().eq("user_id", userId),
+        admin.from("professional_public_stats").delete().eq("professional_id", userId),
+        admin.from("profiles").delete().eq("id", userId),
+        admin.schema("private").from("client_private_details").delete().eq("user_id", userId),
+      ];
+      const cleanupResults = await Promise.all(cleanup);
+      const cleanupError = cleanupResults.find((result: any) => result.error)?.error;
+      if (cleanupError) throw cleanupError;
       const { error: deleteError } = await admin.auth.admin.deleteUser(userId);
       if (deleteError) throw deleteError;
-      // Remove only profile/setup data that is not attached to requests or business history.
-      await admin.from("professional_service_options").delete().eq("professional_id", userId);
-      await admin.from("professional_services").delete().eq("professional_id", userId);
-      await admin.from("professional_private_profiles").delete().eq("user_id", userId);
-      await admin.from("professional_public_stats").delete().eq("professional_id", userId);
-      await admin.from("profiles").delete().eq("id", userId);
       return json({ ok: true, message: "Conta excluída. Nenhum pedido ou histórico operacional estava vinculado a ela." });
     }
 
