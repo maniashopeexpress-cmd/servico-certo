@@ -5990,13 +5990,13 @@ function App() {
                 <span>Região: {request.neighborhood_name||'Não informada'} · Recebido: {new Date(request.created_at).toLocaleString('pt-BR')}</span>
               </div>
               {request.photo_urls?.length > 0 && <div style={{display:'flex',gap:10,flexWrap:'wrap',marginTop:14}}>{request.photo_urls.map((url,index)=><a key={url} href={url} target="_blank" rel="noreferrer"><img src={url} alt={'Foto do pedido '+request.id+' '+(index+1)} style={{width:112,height:88,objectFit:'cover',borderRadius:10,border:'1px solid #e2e8f0'}}/></a>)}</div>}
-              {['archived','inactive'].includes(adminRequestView) ? <div style={{display:'flex',gap:8,flexWrap:'wrap',marginTop:18}}><button className="access-primary" onClick={()=>moderateRequest(request.id,'restore')}>Restaurar para análise</button></div> : ['pending_review','needs_changes','open'].includes(request.status)&&<div style={{display:'flex',gap:8,flexWrap:'wrap',marginTop:18}}>
+              {request.status==='archived' ? <div style={{display:'flex',gap:8,flexWrap:'wrap',marginTop:18}}><button className="access-primary" disabled={adminLoading} onClick={()=>moderateRequest(request.id,'restore')}>Reativar publicação</button></div> : request.status==='client_inactive' ? <p style={{margin:'12px 0 0',fontSize:13,color:'#64748b'}}>Desativada pelo cliente. Somente o próprio cliente pode reativá-la pelo portal dele.</p> : ['pending_review','needs_changes','open'].includes(request.status) ? <div style={{display:'flex',gap:8,flexWrap:'wrap',marginTop:18}}>
                 <button className="access-primary" onClick={()=>moderateRequest(request.id,'publish')}>✓ Aprovar e publicar</button>
                 <button className="nav-link" onClick={()=>moderateRequest(request.id,'reserve')}>Reservar</button>
                 <button className="admin-action-warn" onClick={()=>moderateRequest(request.id,'request_changes')}>Pedir ajustes</button>
                 <button className="nav-link" onClick={()=>moderateRequest(request.id,'archive')}>{request.status==='open'?'Desativar oportunidade':'Arquivar'}</button>
                 <button className="admin-action-danger" onClick={()=>moderateRequest(request.id,'reject')}>✕ Recusar</button>
-              </div>}
+              </div> : ['reserved','in_progress','completed'].includes(request.status) ? <div style={{display:'flex',gap:8,flexWrap:'wrap',marginTop:18}}><button className="admin-action-warn" disabled={adminLoading} onClick={()=>moderateRequest(request.id,'archive')}>Desativar publicação</button></div> : null}
               </>}
             </article>)}
           </div>}
