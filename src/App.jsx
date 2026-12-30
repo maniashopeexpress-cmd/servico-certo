@@ -3946,122 +3946,198 @@ function AdminReports({onBack}) {
 
 
 function AdminUserManagement({ onBack }) {
-  const [users, setUsers] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-  const [notice, setNotice] = useState("");
-  const [search, setSearch] = useState("");
-  const [selected, setSelected] = useState(null);
-  const [edit, setEdit] = useState({ full_name: "", email: "", phone: "" });
-  const [confirmEmail, setConfirmEmail] = useState("");
-  const [showBan, setShowBan] = useState(false);
-  const [banReason, setBanReason] = useState("");
+  const emptyEdit = { full_name:"", email:"", phone:"", cpf:"", birth_date:"", professional_address:{}, client_address:{} };
+  const [users,setUsers]=useState([]);
+  const [loading,setLoading]=useState(true);
+  const [busy,setBusy]=useState(false);
+  const [error,setError]=useState("");
+  const [notice,setNotice]=useState("");
+  const [search,setSearch]=useState("");
+  const [selected,setSelected]=useState(null);
+  const [edit,setEdit]=useState(emptyEdit);
+  const [selectedIds,setSelectedIds]=useState([]);
+  const [confirmEmail,setConfirmEmail]=useState("");
+  const [confirmDeleteEmail,setConfirmDeleteEmail]=useState("");
+  const [showBan,setShowBan]=useState(false);
+  const [showDelete,setShowDelete]=useState(false);
+  const [banReason,setBanReason]=useState("");
+  const [bulkAction,setBulkAction]=useState("");
+  const [bulkConfirm,setBulkConfirm]=useState("");
+  const [bulkReason,setBulkReason]=useState("");
 
-  async function callAdmin(body) {
-    const { data, error: invokeError } = await supabase.functions.invoke("admin-manage-users", { body });
-    if (invokeError) throw invokeError;
-    if (data?.error) throw new Error(data.error);
+  async function callAdmin(body){
+    const {data,error:invokeError}=await supabase.functions.invoke("admin-manage-users",{body});
+    if(invokeError) throw invokeError;
+    if(data?.error) throw new Error(data.error);
     return data;
   }
-  async function loadUsers() {
-    setLoading(true); setError("");
-    try {
-      const data = await callAdmin({ action: "list" });
-      setUsers(data.users || []);
-      if (selected) {
-        const current = (data.users || []).find(user => user.id === selected.id);
-        setSelected(current || null);
-        if (current) setEdit({ full_name: current.full_name || "", email: current.email || "", phone: current.phone || "" });
+  function toEdit(user){
+    return {
+      full_name:user.full_name||"",email:user.email||"",phone:user.phone||"",cpf:user.cpf||"",
+      birth_date:user.birth_date||"",
+      professional_address:{...(user.professional_address||{})},
+      client_address:{...(user.client_address||{})}
+    };
+  }
+  async function loadUsers(){
+    setLoading(true);setError("");
+    try{
+      const data=await callAdmin({action:"list"});
+      const next=data.users||[];setUsers(next);
+      if(selected){
+        const current=next.find(u=>u.id===selected.id)||null;
+        setSelected(current);if(current)setEdit(toEdit(current));
       }
-    } catch (e) { setError(e.message || "Não foi possível carregar os usuários."); }
-    finally { setLoading(false); }
+      setSelectedIds(ids=>ids.filter(id=>next.some(u=>u.id===id)));
+    }catch(e){setError(e.message||"Não foi possível carregar os usuários.");}
+    finally{setLoading(false);}
   }
-  useEffect(() => { loadUsers(); }, []);
-  const filtered = users.filter(user => (user.full_name + " " + user.email).toLowerCase().includes(search.toLowerCase()));
-  const impactLabels = {
-    service_requests: "Solicitações", photo_submissions: "Fotos enviadas", request_activity: "Histórico de pedidos",
-    private_request_details: "Dados privados de pedidos", professional_unlocks: "Desbloqueios", professional_followups: "Acompanhamentos",
-    contracts: "Contratos", conversations: "Conversas", proposals: "Propostas", reviews: "Avaliações",
-    service_completions: "Serviços concluídos", professional_services: "Profissões cadastradas",
-    professional_options: "Serviços selecionados", professional_profile: "Perfil profissional",
-    client_private_details: "Dados privados do cliente", notifications: "Notificações"
+  useEffect(()=>{loadUsers();},[]);
+  const filtered=users.filter(user=>(user.full_name+" "+user.email).toLowerCase().includes(search.toLowerCase()));
+  const eligible=filtered.filter(user=>!user.is_admin && user.id!==users.find(u=>u.is_current_user)?.id);
+  const allSelected=eligible.length>0&&eligible.every(user=>selectedIds.includes(user.id));
+  const impactLabels={
+    service_requests:"Solicitações",photo_submissions:"Fotos enviadas",request_activity:"Histórico de pedidos",
+    private_request_details:"Dados privados de pedidos",professional_unlocks:"Desbloqueios",professional_followups:"Acompanhamentos",
+    contracts:"Contratos",conversations:"Conversas",proposals:"Propostas",reviews:"Avaliações",
+    service_completions:"Serviços concluídos",professional_services:"Profissões cadastradas",
+    professional_options:"Serviços selecionados",professional_profile:"Perfil profissional",
+    client_private_details:"Dados privados do cliente",notifications:"Notificações"
   };
-  const impactTotal = selected ? Object.values(selected.impact || {}).reduce((sum, value) => sum + Number(value || 0), 0) : 0;
-  const hasHistory = selected ? ["service_requests","photo_submissions","request_activity","private_request_details","professional_unlocks","professional_followups","contracts","conversations","proposals","reviews","service_completions"].some(key => Number(selected.impact?.[key] || 0) > 0) : false;
+  const impactTotal=selected?Object.values(selected.impact||{}).reduce((sum,value)=>sum+Number(value||0),0):0;
+  const hasHistory=selected?["service_requests","photo_submissions","request_activity","private_request_details","professional_unlocks","professional_followups","contracts","conversations","proposals","reviews","service_completions"].some(key=>Number(selected.impact?.[key]||0)>0):false;
+  const setAddress=(kind,key,value)=>setEdit(v=>({...v,[kind]:{...(v[kind]||{}),[key]:value}}));
 
-  async function saveUser() {
-    if (!selected) return;
-    setBusy(true); setError(""); setNotice("");
-    try {
-      const result = await callAdmin({ action: "update", user_id: selected.id, current_email: selected.email, ...edit });
-      setNotice(result.message || "Cadastro atualizado.");
-      await loadUsers();
-    } catch (e) { setError(e.message || "Não foi possível salvar o cadastro."); }
-    finally { setBusy(false); }
+  async function saveUser(){
+    if(!selected)return;setBusy(true);setError("");setNotice("");
+    try{
+      const result=await callAdmin({action:"update",user_id:selected.id,current_email:selected.email,...edit});
+      setNotice(result.message||"Cadastro atualizado.");await loadUsers();
+    }catch(e){setError(e.message||"Não foi possível salvar o cadastro.");}
+    finally{setBusy(false);}
   }
-  async function banUser() {
-    if (!selected) return;
-    setBusy(true); setError(""); setNotice("");
-    try {
-      const result = await callAdmin({ action: "ban", user_id: selected.id, confirm_email: confirmEmail, reason: banReason });
-      setNotice(result.message || "Usuário banido.");
-      setShowBan(false); setConfirmEmail(""); setBanReason("");
-      await loadUsers();
-    } catch (e) { setError(e.message || "Não foi possível banir o usuário."); }
-    finally { setBusy(false); }
+  async function banUser(){
+    if(!selected)return;setBusy(true);setError("");setNotice("");
+    try{
+      const result=await callAdmin({action:"ban",user_id:selected.id,confirm_email:confirmEmail,reason:banReason});
+      setNotice(result.message||"Usuário banido.");setShowBan(false);setConfirmEmail("");setBanReason("");await loadUsers();
+    }catch(e){setError(e.message||"Não foi possível banir o usuário.");}
+    finally{setBusy(false);}
+  }
+  async function deleteUser(){
+    if(!selected)return;setBusy(true);setError("");setNotice("");
+    try{
+      const result=await callAdmin({action:"delete",user_id:selected.id,confirm_email:confirmDeleteEmail});
+      setNotice(result.message||"Conta excluída.");setSelected(null);setEdit(emptyEdit);setShowDelete(false);setConfirmDeleteEmail("");setSelectedIds(ids=>ids.filter(id=>id!==selected.id));await loadUsers();
+    }catch(e){setError(e.message||"Não foi possível excluir o usuário.");}
+    finally{setBusy(false);}
+  }
+  async function runBulk(){
+    if(!bulkAction||!selectedIds.length)return;setBusy(true);setError("");setNotice("");
+    try{
+      const action=bulkAction==="ban"?"bulk_ban":"bulk_delete";
+      const verb=bulkAction==="ban"?"BANIR":"EXCLUIR";
+      const result=await callAdmin({action,user_ids:selectedIds,confirm_phrase:bulkConfirm,reason:bulkReason});
+      setNotice(`${result.success_count||0} conta(s) processada(s), ${result.skipped_count||0} ignorada(s), ${result.error_count||0} com erro.`+(result.results||[]).filter(r=>r.status!=="success").map(r=>` ${users.find(u=>u.id===r.user_id)?.email||r.user_id}: ${r.reason||"não concluído"}`).join(" · "));
+      setSelectedIds([]);setBulkAction("");setBulkConfirm("");setBulkReason("");await loadUsers();
+    }catch(e){setError(e.message||"Não foi possível concluir a operação em lote.");}
+    finally{setBusy(false);}
   }
 
-  return <section className="admin-page" style={{maxWidth:1120,margin:"0 auto",padding:"30px 20px 90px",minHeight:"70vh"}}>
-    <style>{".user-admin-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr));gap:16px}.user-admin-card{border:1px solid #dbe4ed;border-radius:16px;padding:15px;background:#fff;display:grid;gap:8px}.user-admin-field{display:grid;gap:5px}.user-admin-field input{width:100%;padding:11px 12px;border:1px solid #cbd5e1;border-radius:10px;font:inherit;box-sizing:border-box}.user-admin-action{padding:10px 14px;border:1px solid #dbe4ed;border-radius:10px;background:#fff;color:#203247;font-weight:700;cursor:pointer}.user-admin-action:disabled{opacity:.5;cursor:not-allowed}@media(max-width:520px){.user-admin-grid{grid-template-columns:1fr}}"}</style>
+  const fieldStyle={width:"100%",padding:11,border:"1px solid #cbd5e1",borderRadius:10,font:"inherit",boxSizing:"border-box"};
+  const field=(label,value,onChange,props={})=><label className="user-admin-field" style={{fontSize:13,fontWeight:650}}>{label}<input {...props} style={fieldStyle} value={value??""} onChange={e=>onChange(e.target.value)}/></label>;
+  return <section className="admin-page" style={{maxWidth:1240,margin:"0 auto",padding:"30px 20px 90px",minHeight:"70vh"}}>
+    <style>{".user-admin-grid{display:grid;grid-template-columns:minmax(260px, .9fr) minmax(320px,1.5fr);gap:16px}.user-admin-card{border:1px solid #dbe4ed;border-radius:16px;padding:15px;background:#fff;display:grid;gap:10px}.user-admin-field{display:grid;gap:5px}.user-admin-action{padding:10px 14px;border:1px solid #dbe4ed;border-radius:10px;background:#fff;color:#203247;font-weight:700;cursor:pointer}.user-admin-action:disabled{opacity:.5;cursor:not-allowed}.user-admin-list{display:grid;gap:8px;max-height:70vh;overflow:auto}.user-admin-user{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:start;text-align:left;padding:12px;border-radius:12px;border:1px solid #dbe4ed;background:#fff;cursor:pointer;color:#203247}.user-admin-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.user-admin-section{border-top:1px solid #e2e8f0;padding-top:12px;margin-top:4px}.user-admin-danger{background:#b91c1c;color:white;border-color:#b91c1c}@media(max-width:760px){.user-admin-grid{grid-template-columns:1fr}.user-admin-fields{grid-template-columns:1fr}.user-admin-list{max-height:340px}}"}</style>
     <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:12,flexWrap:"wrap"}}>
       <div><div style={{fontSize:11,letterSpacing:1.5,fontWeight:800,color:"#64748b"}}>ADMINISTRAÇÃO</div><h1 style={{margin:"5px 0",fontSize:27}}>Gerenciar usuários</h1><p style={{margin:0,color:"#64748b"}}>Consulte cadastros, revise vínculos e edite dados de acesso.</p></div>
       <button type="button" className="user-admin-action" onClick={onBack}>Voltar ao administrativo</button>
     </div>
     <div style={{display:"flex",gap:10,margin:"22px 0",flexWrap:"wrap"}}>
-      <input aria-label="Buscar usuário" value={search} onChange={e=>setSearch(e.target.value)} placeholder="Buscar por nome ou e-mail" style={{flex:"1 1 240px",padding:12,border:"1px solid #cbd5e1",borderRadius:12,font: "inherit"}}/>
+      <input aria-label="Buscar usuário" value={search} onChange={e=>setSearch(e.target.value)} placeholder="Buscar por nome ou e-mail" style={{flex:"1 1 240px",padding:12,border:"1px solid #cbd5e1",borderRadius:12,font:"inherit"}}/>
       <button type="button" className="user-admin-action" onClick={loadUsers} disabled={loading}>Atualizar lista</button>
     </div>
-    {error && <div role="alert" style={{padding:12,borderRadius:12,background:"#fff1f2",color:"#9f1239",marginBottom:14}}>{error}</div>}
-    {notice && <div role="status" style={{padding:12,borderRadius:12,background:"#ecfdf5",color:"#166534",marginBottom:14}}>{notice}</div>}
-    {loading ? <p>Carregando usuários...</p> : <div className="user-admin-grid">
-      <div style={{display:"grid",gap:10,alignContent:"start"}}>
-        <strong>{filtered.length} usuário(s)</strong>
-        {filtered.map(user => <button type="button" key={user.id} onClick={()=>{setSelected(user);setEdit({full_name:user.full_name||"",email:user.email||"",phone:user.phone||""});setShowBan(false);setConfirmEmail("");setBanReason("");setError("");setNotice("")}} style={{textAlign:"left",padding:14,borderRadius:14,border:"1px solid "+(selected?.id===user.id?"#16834b":"#dbe4ed"),background:selected?.id===user.id?"#f0fdf4":"#fff",cursor:"pointer",display:"grid",gap:4}}>
-          <strong>{user.full_name || "Nome não informado"}</strong><span style={{fontSize:13,color:"#475569"}}>{user.email}</span><span style={{fontSize:12,color:"#64748b"}}>{user.account_type} · {user.is_banned?"Banido":user.is_active?"Ativo":"Inativo"}{user.is_admin?" · Administrador":""}</span>
-        </button>)}
+    {error&&<div role="alert" style={{padding:12,borderRadius:12,background:"#fff1f2",color:"#9f1239",marginBottom:14}}>{error}</div>}
+    {notice&&<div role="status" style={{padding:12,borderRadius:12,background:"#ecfdf5",color:"#166534",marginBottom:14}}>{notice}</div>}
+    {loading?<p>Carregando usuários...</p>:<>
+      <div style={{display:"flex",alignItems:"center",gap:10,flexWrap:"wrap",padding:12,border:"1px solid #dbe4ed",borderRadius:12,marginBottom:14}}>
+        <label style={{display:"flex",alignItems:"center",gap:8,fontWeight:700}}><input type="checkbox" checked={allSelected} onChange={e=>setSelectedIds(e.target.checked?[...new Set([...selectedIds,...eligible.map(u=>u.id)])]:selectedIds.filter(id=>!eligible.some(u=>u.id===id))}/>Selecionar todos os usuários exibidos</label>
+        <span style={{fontSize:13,color:"#64748b"}}>{selectedIds.length} selecionado(s)</span>
+        <button type="button" className="user-admin-action user-admin-danger" disabled={!selectedIds.length||busy} onClick={()=>{setBulkAction("ban");setBulkConfirm("");setBulkReason("");}}>Banir selecionados</button>
+        <button type="button" className="user-admin-action" disabled={!selectedIds.length||busy} onClick={()=>{setBulkAction("delete");setBulkConfirm("");setBulkReason("");}}>Excluir selecionados</button>
       </div>
-      <div>
-        {!selected ? <div style={{border:"1px dashed #cbd5e1",borderRadius:16,padding:24,color:"#64748b",textAlign:"center"}}>Selecione um usuário para consultar os vínculos e editar os dados.</div> : <div className="user-admin-card">
-          <div style={{display:"flex",justifyContent:"space-between",gap:8,alignItems:"center"}}><strong>Dados do usuário</strong>{selected.is_admin && <span style={{fontSize:11,fontWeight:800,color:"#166534"}}>ADMINISTRADOR</span>}</div>
-          <div style={{fontSize:12,color:"#64748b",overflowWrap:"anywhere"}}>ID: {selected.id}</div>
-          {selected.is_admin ? <p style={{margin:0,color:"#64748b"}}>Contas administrativas são protegidas contra edição e exclusão nesta tela.</p> : <>
-            <label className="user-admin-field">Nome completo<input value={edit.full_name} onChange={e=>setEdit(v=>({...v,full_name:e.target.value}))}/></label>
-            <label className="user-admin-field">E-mail<input type="email" value={edit.email} onChange={e=>setEdit(v=>({...v,email:e.target.value}))}/></label>
-            <label className="user-admin-field">Telefone<input value={edit.phone} onChange={e=>setEdit(v=>({...v,phone:e.target.value}))}/></label>
-            <button type="button" className="user-admin-action" style={{background:"#16834b",color:"#fff",borderColor:"#16834b"}} onClick={saveUser} disabled={busy}>Salvar alterações</button>
-          </>}
-          <div style={{borderTop:"1px solid #e2e8f0",paddingTop:12,marginTop:4}}>
-            <strong>Vínculos e histórico</strong>
-            <div style={{display:"grid",gridTemplateColumns:"1fr auto",gap:"7px 12px",marginTop:10,fontSize:13}}>
-              {Object.entries(impactLabels).map(([key,label])=><Fragment key={key}><span style={{color:"#475569"}}>{label}</span><strong>{Number(selected.impact?.[key]||0)}</strong></Fragment>)}
-            </div>
-            <p style={{fontSize:12,color:"#64748b",marginBottom:0}}>Total de registros relacionados: {impactTotal}</p>
-          </div>
-          {!selected.is_admin && <div style={{borderTop:"1px solid #fee2e2",paddingTop:12,display:"grid",gap:9}}>
-            <strong style={{color:"#991b1b"}}>Acesso à plataforma</strong>
-            {selected.is_banned ? <p style={{fontSize:13,color:"#991b1b",margin:0,fontWeight:700}}>Este usuário já está banido. O acesso permanece bloqueado e o histórico foi preservado.</p> : <>
-              <p style={{fontSize:13,color:"#64748b",margin:0}}>Banir bloqueia o acesso como cliente e profissional, impede novo cadastro com o mesmo e-mail ou CPF e preserva o histórico para auditoria. Endereço coincidente será registrado como sinal para revisão, não como bloqueio automático de familiares.</p>
-              {!showBan ? <button type="button" className="user-admin-action" style={{background:"#b91c1c",color:"#fff",borderColor:"#b91c1c"}} onClick={()=>setShowBan(true)}>Banir usuário</button> : <>
-                <label className="user-admin-field">Motivo do banimento<textarea value={banReason} onChange={e=>setBanReason(e.target.value)} rows={3} placeholder="Descreva o motivo (registro administrativo)"/></label>
-                <label className="user-admin-field">Digite o e-mail do usuário para confirmar<input value={confirmEmail} onChange={e=>setConfirmEmail(e.target.value)} placeholder={selected.email}/></label>
-                <div style={{display:"flex",gap:8,flexWrap:"wrap"}}><button type="button" className="user-admin-action" onClick={()=>{setShowBan(false);setConfirmEmail("");setBanReason("")}}>Cancelar</button><button type="button" className="user-admin-action" style={{background:"#b91c1c",color:"#fff",borderColor:"#b91c1c"}} disabled={busy || confirmEmail.trim().toLowerCase()!==selected.email.toLowerCase()} onClick={banUser}>{busy?"Banindo...":"Confirmar banimento"}</button></div>
-              </>}
+      {bulkAction&&<div className="user-admin-card" style={{marginBottom:14,borderColor:"#fca5a5"}}>
+        <strong>Confirmar operação em lote</strong>
+        <p style={{margin:0,fontSize:13,color:"#475569"}}>{bulkAction==="ban"?"As contas selecionadas serão bloqueadas e o histórico será preservado.":"Serão excluídas somente contas sem histórico operacional. Contas com pedidos, fotos, desbloqueios ou outros vínculos serão ignoradas."}</p>
+        {bulkAction==="ban"&&<label className="user-admin-field">Motivo do banimento (opcional)<textarea rows={2} value={bulkReason} onChange={e=>setBulkReason(e.target.value)} style={fieldStyle}/></label>}
+        <label className="user-admin-field">Digite exatamente {bulkAction==="ban"?"BANIR":"EXCLUIR"} {selectedIds.length}<input style={fieldStyle} value={bulkConfirm} onChange={e=>setBulkConfirm(e.target.value)} placeholder={`${bulkAction==="ban"?"BANIR":"EXCLUIR"} ${selectedIds.length}`}/></label>
+        <div style={{display:"flex",gap:8,flexWrap:"wrap"}}><button type="button" className="user-admin-action" onClick={()=>setBulkAction("")}>Cancelar</button><button type="button" className="user-admin-action user-admin-danger" disabled={busy||bulkConfirm!==(bulkAction==="ban"?"BANIR":"EXCLUIR")+" "+selectedIds.length} onClick={runBulk}>{busy?"Processando...":"Confirmar operação"}</button></div>
+      </div>}
+      <div className="user-admin-grid">
+        <div style={{display:"grid",gap:10,alignContent:"start"}}>
+          <strong>{filtered.length} usuário(s)</strong>
+          <div className="user-admin-list">{filtered.map(user=><div key={user.id} className="user-admin-user" style={{borderColor:selected?.id===user.id?"#16834b":"#dbe4ed",background:selected?.id===user.id?"#f0fdf4":"#fff"}}>
+            <input type="checkbox" aria-label={"Selecionar "+(user.full_name||user.email)} checked={selectedIds.includes(user.id)} disabled={user.is_admin} onChange={e=>setSelectedIds(ids=>e.target.checked?[...ids,user.id]:ids.filter(id=>id!==user.id))} onClick={e=>e.stopPropagation()}/>
+            <button type="button" onClick={()=>{setSelected(user);setEdit(toEdit(user));setShowBan(false);setShowDelete(false);setConfirmEmail("");setConfirmDeleteEmail("");setBanReason("");setError("");setNotice("");}} style={{border:0,background:"transparent",padding:0,textAlign:"left",display:"grid",gap:4,cursor:"pointer",color:"inherit"}}>
+              <strong>{user.full_name||"Nome não informado"}</strong><span style={{fontSize:13,color:"#475569"}}>{user.email}</span><span style={{fontSize:12,color:"#64748b"}}>{user.account_type} · {user.is_banned?"Banido":user.is_active?"Ativo":"Inativo"}{user.is_admin?" · Administrador":""}</span>
+            </button>
+          </div>)}</div>
+        </div>
+        <div>
+          {!selected?<div style={{border:"1px dashed #cbd5e1",borderRadius:16,padding:24,color:"#64748b",textAlign:"center"}}>Selecione um usuário para consultar os dados completos, vínculos e ações administrativas.</div>:<div className="user-admin-card">
+            <div style={{display:"flex",justifyContent:"space-between",gap:8,alignItems:"center",flexWrap:"wrap"}}><strong>Ficha completa do usuário</strong>{selected.is_admin&&<span style={{fontSize:11,fontWeight:800,color:"#166534"}}>ADMINISTRADOR</span>}</div>
+            <div style={{fontSize:12,color:"#64748b",overflowWrap:"anywhere"}}>ID: {selected.id} · Cadastro: {selected.created_at?new Date(selected.created_at).toLocaleDateString("pt-BR"):"—"}</div>
+            {selected.is_admin?<p style={{margin:0,color:"#64748b"}}>Contas administrativas são protegidas contra edição, banimento e exclusão nesta tela.</p>:<>
+              <div className="user-admin-fields">
+                {field("Nome completo",edit.full_name,v=>setEdit(x=>({...x,full_name:v})))}
+                {field("E-mail",edit.email,v=>setEdit(x=>({...x,email:v})),{type:"email"})}
+                {field("Telefone",edit.phone,v=>setEdit(x=>({...x,phone:v})),{type:"tel"})}
+                {field("CPF (deixe vazio para remover)",edit.cpf,v=>setEdit(x=>({...x,cpf:v})),{inputMode:"numeric",placeholder:"000.000.000-00"})}
+                {field("Data de nascimento",edit.birth_date,v=>setEdit(x=>({...x,birth_date:v})),{type:"date"})}
+              </div>
+              <div className="user-admin-section"><strong>Endereço do cliente</strong><div className="user-admin-fields" style={{marginTop:9}}>
+                {field("CEP",edit.client_address.postal_code,v=>setAddress("client_address","postal_code",v))}
+                {field("Rua",edit.client_address.street,v=>setAddress("client_address","street",v))}
+                {field("Número",edit.client_address.address_number,v=>setAddress("client_address","address_number",v))}
+                {field("Complemento",edit.client_address.address_complement,v=>setAddress("client_address","address_complement",v))}
+                {field("Bairro",edit.client_address.neighborhood,v=>setAddress("client_address","neighborhood",v))}
+                {field("Cidade",edit.client_address.city,v=>setAddress("client_address","city",v))}
+                {field("Estado",edit.client_address.state,v=>setAddress("client_address","state",v))}
+              </div></div>
+              <div className="user-admin-section"><strong>Endereço profissional</strong><div className="user-admin-fields" style={{marginTop:9}}>
+                {field("CEP profissional",edit.professional_address.postal_code,v=>setAddress("professional_address","postal_code",v))}
+                {field("Rua profissional",edit.professional_address.street,v=>setAddress("professional_address","street",v))}
+                {field("Número profissional",edit.professional_address.street_number,v=>setAddress("professional_address","street_number",v))}
+                {field("Complemento profissional",edit.professional_address.address_complement,v=>setAddress("professional_address","address_complement",v))}
+                {field("Cidade profissional",edit.professional_address.city,v=>setAddress("professional_address","city",v))}
+                {field("Estado profissional",edit.professional_address.state,v=>setAddress("professional_address","state",v))}
+              </div><p style={{fontSize:12,color:"#64748b",marginBottom:0}}>O CPF é armazenado na ficha profissional quando ela existe. Para remover, deixe o campo CPF vazio e salve.</p></div>
+              <button type="button" className="user-admin-action" style={{background:"#16834b",color:"#fff",borderColor:"#16834b"}} onClick={saveUser} disabled={busy}>{busy?"Salvando...":"Salvar alterações"}</button>
             </>}
+            <div className="user-admin-section">
+              <strong>Vínculos e histórico</strong><div style={{display:"grid",gridTemplateColumns:"1fr auto",gap:"7px 12px",marginTop:10,fontSize:13}}>
+                {Object.entries(impactLabels).map(([key,label])=><Fragment key={key}><span style={{color:"#475569"}}>{label}</span><strong>{Number(selected.impact?.[key]||0)}</strong></Fragment>)}
+              </div><p style={{fontSize:12,color:"#64748b",marginBottom:0}}>Total de registros relacionados: {impactTotal}</p>
+            </div>
+            {!selected.is_admin&&<div className="user-admin-section" style={{display:"grid",gap:9}}>
+              <strong style={{color:"#991b1b"}}>Acesso à plataforma</strong>
+              {selected.is_banned?<p style={{fontSize:13,color:"#991b1b",margin:0,fontWeight:700}}>Este usuário está banido. O acesso está bloqueado e o histórico foi preservado.</p>:<>{!showBan?<button type="button" className="user-admin-action user-admin-danger" onClick={()=>setShowBan(true)}>Banir usuário</button>:<>
+                <label className="user-admin-field">Motivo do banimento<textarea value={banReason} onChange={e=>setBanReason(e.target.value)} rows={3} style={fieldStyle}/></label>
+                <label className="user-admin-field">Digite o e-mail do usuário para confirmar<input value={confirmEmail} onChange={e=>setConfirmEmail(e.target.value)} placeholder={selected.email} style={fieldStyle}/></label>
+                <div style={{display:"flex",gap:8,flexWrap:"wrap"}}><button type="button" className="user-admin-action" onClick={()=>setShowBan(false)}>Cancelar</button><button type="button" className="user-admin-action user-admin-danger" disabled={busy||confirmEmail.trim().toLowerCase()!==selected.email.toLowerCase()} onClick={banUser}>Confirmar banimento</button></div>
+              </>}</>}
+              <div style={{borderTop:"1px solid #fee2e2",paddingTop:10,display:"grid",gap:8}}>
+                <strong>Exclusão definitiva</strong>
+                {hasHistory?<p style={{fontSize:13,color:"#991b1b",margin:0}}>Exclusão bloqueada: este cadastro possui histórico operacional. Use o banimento para bloquear o acesso sem apagar o histórico.</p>:!showDelete?<button type="button" className="user-admin-action" onClick={()=>setShowDelete(true)}>Excluir usuário</button>:<>
+                  <p style={{fontSize:13,color:"#991b1b",margin:0}}>A conta será removida. Isso não cria bloqueio por e-mail ou CPF; a pessoa poderá se cadastrar novamente.</p>
+                  <label className="user-admin-field">Digite o e-mail exato para confirmar<input value={confirmDeleteEmail} onChange={e=>setConfirmDeleteEmail(e.target.value)} placeholder={selected.email} style={fieldStyle}/></label>
+                  <div style={{display:"flex",gap:8,flexWrap:"wrap"}}><button type="button" className="user-admin-action" onClick={()=>setShowDelete(false)}>Cancelar</button><button type="button" className="user-admin-action user-admin-danger" disabled={busy||confirmDeleteEmail.trim().toLowerCase()!==selected.email.toLowerCase()} onClick={deleteUser}>Confirmar exclusão</button></div>
+                </>}
+              </div>
+            </div>}
           </div>}
-        </div>}
+        </div>
       </div>
-    </div>}
+    </>}
   </section>;
 }
 
