@@ -75,9 +75,9 @@ Deno.serve(async (req: Request) => {
       if (error) throw error;
       addPaths("service-request-photos", (submissions || []).map((r: any) => r.photo_path));
     }
-    const { data: reports, error: reportsError } = await admin.from("service_reports").select("evidence_paths").or(`reporter_id.eq.${userId},reported_user_id.eq.${userId}`);
+    const { data: reports, error: reportsError } = await admin.from("service_reports").select("evidence_paths,request_id,reporter_id,reported_user_id");
     if (reportsError) throw reportsError;
-    addPaths("service-report-evidence", (reports || []).flatMap((r: any) => r.evidence_paths || []));
+    addPaths("service-report-evidence", (reports || []).filter((r: any) => r.reporter_id === userId || r.reported_user_id === userId || requestIds.includes(r.request_id)).flatMap((r: any) => r.evidence_paths || []));
     const { data: avatar, error: avatarError } = await admin.from("professional_private_profiles").select("avatar_path").eq("user_id", userId).maybeSingle();
     if (avatarError) throw avatarError;
     addPaths("professional-private-avatars", avatar?.avatar_path ? [avatar.avatar_path] : []);
