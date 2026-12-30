@@ -4061,7 +4061,7 @@ function AdminUserManagement({ onBack }) {
     {notice&&<div role="status" style={{padding:12,borderRadius:12,background:"#ecfdf5",color:"#166534",marginBottom:14}}>{notice}</div>}
     {loading?<p>Carregando usuários...</p>:<>
       <div style={{display:"flex",alignItems:"center",gap:10,flexWrap:"wrap",padding:12,border:"1px solid #dbe4ed",borderRadius:12,marginBottom:14}}>
-        <label style={{display:"flex",alignItems:"center",gap:8,fontWeight:700}}><input type="checkbox" checked={allSelected} onChange={e=>setSelectedIds(e.target.checked?[...new Set([...selectedIds,...eligible.map(u=>u.id)])]:selectedIds.filter(id=>!eligible.some(u=>u.id===id))}/>Selecionar todos os usuários exibidos</label>
+        <label style={{display:"flex",alignItems:"center",gap:8,fontWeight:700}}><input type="checkbox" checked={allSelected} onChange={e=>setSelectedIds(e.target.checked?[...new Set([...selectedIds,...eligible.map(u=>u.id)])]:selectedIds.filter(id=>!eligible.some(u=>u.id===id)))}/>Selecionar todos os usuários exibidos</label>
         <span style={{fontSize:13,color:"#64748b"}}>{selectedIds.length} selecionado(s)</span>
         <button type="button" className="user-admin-action user-admin-danger" disabled={!selectedIds.length||busy} onClick={()=>{setBulkAction("ban");setBulkConfirm("");setBulkReason("");}}>Banir selecionados</button>
         <button type="button" className="user-admin-action" disabled={!selectedIds.length||busy} onClick={()=>{setBulkAction("delete");setBulkConfirm("");setBulkReason("");}}>Excluir selecionados</button>
