@@ -2008,7 +2008,7 @@ function getRequestServiceSelectionLabels(category, ids) {
   };
   return (maps[category] || []).filter(([,id]) => selected.has(id)).map(([label]) => label);
 }
-function ServiceOptionsPicker({ category, value = [], onChange, idPrefix = 'service', showUnknownEquipment = false }) {
+function ServiceOptionsPicker({ category, value = [], onChange, idPrefix = 'service', showUnknownEquipment = false, showAirConditionerQuestion = true }) {
   const [otherText, setOtherText] = useState('');
   const catalog = SERVICE_CATALOG[category] || [];
   const toggle = item => onChange(value.some(v => v === item || v.startsWith(item + ':')) ? value.filter(v => v !== item && !v.startsWith(item + ':')) : [...value, item]);
@@ -2030,12 +2030,12 @@ function ServiceOptionsPicker({ category, value = [], onChange, idPrefix = 'serv
     const hasAirConditioner = value.includes('Aparelho: Sim') ? 'Sim' : value.includes('Aparelho: Não') ? 'Não' : '';
     const setAirConditioner = answer => onChange([...value.filter(item => item !== 'Aparelho: Sim' && item !== 'Aparelho: Não'), 'Aparelho: ' + answer]);
     return <div className="service-options-picker air-conditioning-picker">
-      <fieldset className="service-option-group">
+      {showAirConditionerQuestion && <fieldset className="service-option-group">
         <legend>Você já tem o aparelho de ar-condicionado?</legend>
         <div className="service-option-grid">
           {['Sim', 'Não'].map(answer => <label className="service-option-check" key={answer}><input type="radio" name={idPrefix+'-has-air-conditioner'} required checked={hasAirConditioner === answer} onChange={() => setAirConditioner(answer)}/><span>{answer}</span></label>)}
         </div>
-      </fieldset>
+      </fieldset>}
       <fieldset className="service-option-group">
         <legend>O que você precisa?</legend>
         <div className="service-option-grid">{services.map((item,index) => <label className="service-option-check" key={item}><input id={idPrefix+'-task-'+index} type="checkbox" checked={value.includes('Serviço: ' + item)} onChange={() => toggleService(item)}/><span>{item}</span></label>)}</div>
@@ -3813,7 +3813,7 @@ function ProfessionalActivationForm({ services, servicesReady, onBack, onSaved, 
           {selectedCategory && <div className="professional-service-selection">
             <div className="form-subtitle">Serviços que você realiza em {selectedCategory.name}</div>
             <p className="form-help">Marque os serviços que você realmente atende nesta profissão.</p>
-            <ServiceOptionsPicker category={selectedCategory.name} value={selectedServices} onChange={setSelectedServices} idPrefix="professional-activation-service"/>
+            <ServiceOptionsPicker category={selectedCategory.name} value={selectedServices} onChange={setSelectedServices} idPrefix="professional-activation-service" showAirConditionerQuestion={false}/>
           </div>}
           {additionalSelections.map((selection, index) => <div key={selection.category.id} className="professional-service-selection" style={{ marginTop: 4, padding: 14, border: '1px solid #dbe4ea', borderRadius: 12, background: '#fbfdff' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, marginBottom: 10 }}>
@@ -3822,7 +3822,7 @@ function ProfessionalActivationForm({ services, servicesReady, onBack, onSaved, 
             </div>
             <div className="form-subtitle">Serviços que você realiza</div>
             <p className="form-help">Selecione os serviços desta profissão.</p>
-            <ServiceOptionsPicker category={selection.category.name} value={selection.selectedServices} onChange={next => setAdditionalSelections(current => current.map((item, i) => i === index ? { ...item, selectedServices: next } : item))} idPrefix={'professional-activation-extra-' + selection.category.id}/>
+            <ServiceOptionsPicker category={selection.category.name} value={selection.selectedServices} onChange={next => setAdditionalSelections(current => current.map((item, i) => i === index ? { ...item, selectedServices: next } : item))} idPrefix={'professional-activation-extra-' + selection.category.id} showAirConditionerQuestion={false}/>
           </div>)}
           <div style={{ display: 'grid', gap: 8 }}>
             <button type="button" className="auth-cancel" style={{ width: '100%', border: '1px dashed #25845a', color: '#176b48', padding: 12, borderRadius: 10 }} onClick={() => { setAdditionalMenuOpen(value => !value); setCategoryMenuOpen(false) }}>＋ Adicionar outra profissão ou conhecimento</button>
@@ -5947,7 +5947,7 @@ function App() {
                   {professionalSignupStep === 3 && <>
                     <div className="form-select-field" style={{display:'grid',gap:7,position:'relative',minWidth:0}}><span className="form-field-label">Profissão / especialidade</span><button type="button" className="form-select-trigger" style={{width:'100%',display:'flex',justifyContent:'space-between',alignItems:'center',padding:'12px 14px',border:'1px solid #d8dce2',borderRadius:10,background:'#fff',color:'#20242a',textAlign:'left',font:'inherit'}} aria-expanded={categoryMenuOpen} onClick={() => {setCategoryMenuOpen(v => !v);setExperienceMenuOpen(false)}}>{selectedCategory?.name || 'Selecione sua especialidade'} <span aria-hidden="true">⌄</span></button>{categoryMenuOpen && <div className="form-select-options" style={{display:'grid',gap:2,maxHeight:220,overflowY:'auto',padding:6,border:'1px solid #d8dce2',borderRadius:10,background:'#fff',boxShadow:'0 8px 24px rgba(0,0,0,.10)',zIndex:5}} role="listbox" aria-label="Especialidades">{services.filter(s => s.active && s.dbAvailable).map(s => <button type="button" style={{padding:'10px 12px',border:0,borderRadius:7,background:'#fff',color:'#20242a',textAlign:'left',font:'inherit'}} role="option" aria-selected={selectedCategory?.id === s.id} key={s.id} onClick={() => {setSelectedCategory(s);setCategoryMenuOpen(false)}}>{s.name}</button>)}</div>}</div>
                     <div className="form-select-field" style={{display:'grid',gap:7,position:'relative',minWidth:0}}><span className="form-field-label">Tempo de experiência</span><button type="button" className="form-select-trigger" style={{width:'100%',display:'flex',justifyContent:'space-between',alignItems:'center',padding:'12px 14px',border:'1px solid #d8dce2',borderRadius:10,background:'#fff',color:'#20242a',textAlign:'left',font:'inherit'}} aria-expanded={experienceMenuOpen} onClick={() => {setExperienceMenuOpen(v => !v);setCategoryMenuOpen(false)}}>{({'0':'Menos de 1 ano','1':'1 a 2 anos','3':'3 a 5 anos','6':'6 a 10 anos','11':'Mais de 10 anos'})[yearsExperience] || 'Selecione'} <span aria-hidden="true">⌄</span></button>{experienceMenuOpen && <div className="form-select-options" style={{display:'grid',gap:2,maxHeight:220,overflowY:'auto',padding:6,border:'1px solid #d8dce2',borderRadius:10,background:'#fff',boxShadow:'0 8px 24px rgba(0,0,0,.10)',zIndex:5}} role="listbox" aria-label="Tempo de experiência">{[['0','Menos de 1 ano'],['1','1 a 2 anos'],['3','3 a 5 anos'],['6','6 a 10 anos'],['11','Mais de 10 anos']].map(([value,label]) => <button type="button" style={{padding:'10px 12px',border:0,borderRadius:7,background:'#fff',color:'#20242a',textAlign:'left',font:'inherit'}} role="option" aria-selected={yearsExperience === value} key={value} onClick={() => {setYearsExperience(value);setExperienceMenuOpen(false)}}>{label}</button>)}</div>}</div>
-                    {selectedCategory && <div className="professional-service-selection"><div className="form-subtitle">Serviços que você realiza em {selectedCategory.name}</div><p className="form-help">Marque os serviços que você realmente atende nesta profissão.</p><ServiceOptionsPicker category={selectedCategory.name} value={professionalSelectedServices} onChange={setProfessionalSelectedServices} idPrefix="professional-service"/></div>}
+                    {selectedCategory && <div className="professional-service-selection"><div className="form-subtitle">Serviços que você realiza em {selectedCategory.name}</div><p className="form-help">Marque os serviços que você realmente atende nesta profissão.</p><ServiceOptionsPicker category={selectedCategory.name} value={professionalSelectedServices} onChange={setProfessionalSelectedServices} idPrefix="professional-service" showAirConditionerQuestion={false}/></div>}
                     {additionalProfessionalSelections.map((selection,index) => <div key={selection.category.id} className="professional-service-selection" style={{marginTop:16,padding:14,border:'1px solid #dbe4ea',borderRadius:12,background:'#fbfdff'}}>
                       <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:10,marginBottom:10}}><strong>{selection.category.name}</strong><button type="button" className="auth-cancel" onClick={() => setAdditionalProfessionalSelections(current => current.filter((_,i) => i !== index))} aria-label={'Remover '+selection.category.name} style={{color:'#b91c1c'}}>Remover ×</button></div>
                       <div className="form-select-field" style={{display:'grid',gap:7,position:'relative',minWidth:0,marginBottom:14}}><span className="form-field-label">Tempo de experiência em {selection.category.name}</span><select value={selection.yearsExperience} onChange={e => setAdditionalProfessionalSelections(current => current.map((item,i) => i === index ? {...item,yearsExperience:e.target.value} : item))} style={{width:'100%',padding:'12px 14px',border:'1px solid #d8dce2',borderRadius:10,background:'#fff',color:'#20242a',font:'inherit'}} required><option value="">Selecione</option><option value="0">Menos de 1 ano</option><option value="1">1 a 2 anos</option><option value="3">3 a 5 anos</option><option value="6">6 a 10 anos</option><option value="11">Mais de 10 anos</option></select></div>
