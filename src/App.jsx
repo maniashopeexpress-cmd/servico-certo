@@ -4299,8 +4299,34 @@ function App() {
         } else if (active && (accountType === 'client' || accountType === 'both')) {
           setAuthMode(null)
           setPendingVerification(false)
-          setCurrentPage('client-portal')
-          window.scrollTo(0, 0)
+          const savedRequestRaw = window.localStorage.getItem('servico-certo-resume-request')
+          if (savedRequestRaw) {
+            try {
+              const savedRequest = JSON.parse(savedRequestRaw)
+              const { data: ownDetails, error: ownDetailsError } = await supabase.rpc('client_get_own_details')
+              if (ownDetailsError) throw ownDetailsError
+              const details = Array.isArray(ownDetails) ? ownDetails[0] : ownDetails
+              setRequestCategory(savedRequest.category || '')
+              setRequestSelectedServices(Array.isArray(savedRequest.selectedServices) ? savedRequest.selectedServices : [])
+              setRequestSelectionConfirmed(true)
+              setRequestEmail(user.email || '')
+              setRequestName(details?.full_name || '')
+              setRequestPhone(details?.phone ? formatPhone(String(details.phone).replace(/\\D/g, '')) : '')
+              setRequestStep('details')
+              setRequestNotice('')
+              setRequestOpen(true)
+              window.localStorage.removeItem('servico-certo-resume-request')
+              setCurrentPage('home')
+              window.scrollTo(0, 0)
+            } catch (resumeError) {
+              console.warn('Não foi possível retomar automaticamente o novo pedido após o login.', resumeError)
+              setCurrentPage('client-portal')
+              window.scrollTo(0, 0)
+            }
+          } else {
+            setCurrentPage('client-portal')
+            window.scrollTo(0, 0)
+          }
         } else if (active) {
           // Nunca deixar a tela intermediária girando indefinidamente.
           setCurrentPage('home')
@@ -5030,6 +5056,11 @@ function App() {
         setEmail(normalizedEmail)
         setAccount('client')
         setAuthMode('login')
+        window.localStorage.setItem('servico-certo-resume-request', JSON.stringify({
+          category: requestCategory,
+          selectedServices: requestSelectedServices,
+          selectionConfirmed: true,
+        }))
         setMessage('Este e-mail já está cadastrado! Acesse sua conta para continuar com seu pedido.')
         setMessageType('success')
         setRequestOpen(false)
