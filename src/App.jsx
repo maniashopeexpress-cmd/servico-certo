@@ -2339,7 +2339,7 @@ function ClientAccountSettings({ onBack, onContinue, activateClientRole = false 
   }
 
   return <section style={{maxWidth:760,margin:'0 auto',padding:'40px 20px 100px',minHeight:'65vh'}}>
-    <button className="auth-cancel" type="button" onClick={onBack}>← Voltar aos meus pedidos</button>
+    <button className="auth-cancel" type="button" onClick={() => { clearClientRequestDraft(); onBack?.(); }}>← Voltar aos meus pedidos</button>
     <span className="section-kicker" style={{display:'block',marginTop:22}}>PORTAL DO CLIENTE</span>
     <h1 style={{fontSize:'clamp(2rem,5vw,3rem)',margin:'8px 0'}}>Meus dados</h1>
     <p style={{color:'#64748b'}}>Mantenha seu contato e endereço atualizados. Seu endereço completo fica privado e não é exibido aos profissionais.</p>
@@ -2367,6 +2367,62 @@ function ClientAccountSettings({ onBack, onContinue, activateClientRole = false 
   </section>;
 }
 
+
+const CLIENT_AUTH_REQUEST_DRAFT_KEY = 'servico-certo-client-auth-request-draft';
+const CLIENT_AUTH_REQUEST_PHOTO_DB = 'servico-certo-client-request-drafts';
+
+function openClientRequestPhotoDb() {
+  return new Promise((resolve, reject) => {
+    if (!window.indexedDB) return reject(new Error('Armazenamento local indisponível.'));
+    const request = window.indexedDB.open(CLIENT_AUTH_REQUEST_PHOTO_DB, 1);
+    request.onupgradeneeded = () => {
+      if (!request.result.objectStoreNames.contains('drafts')) request.result.createObjectStore('drafts');
+    };
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error || new Error('Não foi possível abrir o rascunho local.'));
+  });
+}
+
+async function saveClientRequestPhotoDraft(photos) {
+  const db = await openClientRequestPhotoDb();
+  await new Promise((resolve, reject) => {
+    const transaction = db.transaction('drafts', 'readwrite');
+    transaction.objectStore('drafts').put(photos, 'client-auth-request-photos');
+    transaction.oncomplete = resolve;
+    transaction.onerror = () => reject(transaction.error || new Error('Não foi possível salvar as fotos.'));
+    transaction.onabort = () => reject(transaction.error || new Error('O salvamento das fotos foi interrompido.'));
+  });
+  db.close();
+}
+
+async function loadClientRequestPhotoDraft() {
+  const db = await openClientRequestPhotoDb();
+  const photos = await new Promise((resolve, reject) => {
+    const request = db.transaction('drafts', 'readonly').objectStore('drafts').get('client-auth-request-photos');
+    request.onsuccess = () => resolve(request.result || []);
+    request.onerror = () => reject(request.error || new Error('Não foi possível recuperar as fotos.'));
+  });
+  db.close();
+  return Array.isArray(photos) ? photos : [];
+}
+
+async function clearClientRequestDraft() {
+  window.localStorage.removeItem(CLIENT_AUTH_REQUEST_DRAFT_KEY);
+  try {
+    const db = await openClientRequestPhotoDb();
+    await new Promise((resolve, reject) => {
+      const transaction = db.transaction('drafts', 'readwrite');
+      transaction.objectStore('drafts').delete('client-auth-request-photos');
+      transaction.oncomplete = resolve;
+      transaction.onerror = () => reject(transaction.error || new Error('Não foi possível limpar as fotos salvas.'));
+      transaction.onabort = () => reject(transaction.error || new Error('A limpeza das fotos foi interrompida.'));
+    });
+    db.close();
+  } catch (error) {
+    console.warn('Não foi possível limpar o armazenamento local das fotos:', error);
+  }
+}
+
 function ClientRequestForm({ services, onBack, onEditDetails, onDone }) {
   const [details, setDetails] = useState(null);
   const [categoryId, setCategoryId] = useState('');
@@ -2377,6 +2433,53 @@ function ClientRequestForm({ services, onBack, onEditDetails, onDone }) {
   const [loadingDetails, setLoadingDetails] = useState(true);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
+  const [draftHydrated, setDraftHydrated] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    async function restoreDraft() {
+      try {
+        const raw = window.localStorage.getItem(CLIENT_AUTH_REQUEST_DRAFT_KEY);
+        if (raw) {
+          const draft = JSON.parse(raw);
+          if (active) {
+            setCategoryId(draft.categoryId || '');
+            setCategory(draft.category || '');
+            setSelectedServices(Array.isArray(draft.selectedServices) ? draft.selectedServices : []);
+            setDescription(draft.description || '');
+          }
+        }
+        const savedPhotos = await loadClientRequestPhotoDraft();
+        if (active) setPhotos(savedPhotos);
+      } catch (error) {
+        console.warn('Não foi possível recuperar o rascunho da solicitação:', error);
+        if (active) setNotice('Não foi possível recuperar todas as fotos salvas neste aparelho. Confira os anexos antes de enviar.');
+      } finally {
+        if (active) setDraftHydrated(true);
+      }
+    }
+    restoreDraft();
+    return () => { active = false; };
+  }, []);
+
+  useEffect(() => {
+    if (!draftHydrated) return;
+    try {
+      window.localStorage.setItem(CLIENT_AUTH_REQUEST_DRAFT_KEY, JSON.stringify({
+        categoryId, category, selectedServices, description, updatedAt: Date.now(),
+      }));
+    } catch (error) {
+      console.warn('Não foi possível salvar os dados do rascunho local:', error);
+    }
+  }, [draftHydrated, categoryId, category, selectedServices, description]);
+
+  useEffect(() => {
+    if (!draftHydrated) return;
+    saveClientRequestPhotoDraft(photos).catch(error => {
+      console.warn('Não foi possível salvar as fotos do rascunho local:', error);
+      setNotice('Não foi possível guardar as fotos neste aparelho. Mantenha esta página aberta até o envio.');
+    });
+  }, [draftHydrated, photos]);
 
   useEffect(() => {
     let active = true;
@@ -2402,13 +2505,21 @@ function ClientRequestForm({ services, onBack, onEditDetails, onDone }) {
     setPhotos(current => current.filter((_, photoIndex) => photoIndex !== index));
   }
 
-  function selectPhotos(event) {
+  async function selectPhotos(event) {
     const chosen = Array.from(event.target.files || []);
     if (chosen.length + photos.length > 5) { setNotice('Você pode anexar no máximo 5 fotos.'); event.target.value=''; return; }
     const invalid = chosen.find(file => !getRequestPhotoMimeType(file) || file.size > 5*1024*1024);
     if (invalid) { setNotice('Cada foto deve ser JPG, PNG, WebP ou HEIC/HEIF de até 5 MB.'); event.target.value=''; return; }
-    setPhotos(current => [...current, ...chosen]);
-    setNotice('');
+    const nextPhotos = [...photos, ...chosen];
+    try {
+      await saveClientRequestPhotoDraft(nextPhotos);
+      setPhotos(nextPhotos);
+      setNotice('');
+    } catch (error) {
+      console.warn('Não foi possível persistir a foto selecionada:', error);
+      setPhotos(nextPhotos);
+      setNotice('A foto foi selecionada, mas não conseguimos guardá-la para uma possível retomada. Mantenha esta página aberta até enviar.');
+    }
     event.target.value='';
   }
 
@@ -2488,6 +2599,7 @@ function ClientRequestForm({ services, onBack, onEditDetails, onDone }) {
       } catch (aiModerationError) {
         console.warn('Falha ao concluir a análise automática; o pedido permanece privado para revisão humana:', aiModerationError);
       }
+      await clearClientRequestDraft();
       onDone?.(requestId);
     } catch (error) {
       if (uploadedPaths.length) {
@@ -4226,6 +4338,7 @@ function App() {
     const query = new URLSearchParams(window.location.search)
     const hash = new URLSearchParams(window.location.hash.replace(/^#/, ''))
     if (query.has('code') || query.has('token_hash') || hash.has('access_token') || hash.has('error')) return 'auth-return'
+    if (window.localStorage.getItem('servico-certo-client-auth-request-draft')) return 'client-request'
     return query.get('area') === 'profissional' ? 'professional-landing' : 'home'
   })
   const professionalEntryHandled = useRef(false)
@@ -4236,7 +4349,7 @@ function App() {
   const [currentUserAccountLabel, setCurrentUserAccountLabel] = useState('')
   const [homeAccountMenuOpen, setHomeAccountMenuOpen] = useState(false)
   const initialAuthenticatedRouteHandled = useRef(false)
-  const requestFlowActiveRef = useRef(false)
+  const requestFlowActiveRef = useRef(Boolean(window.localStorage.getItem('servico-certo-client-auth-request-draft')))
   const currentPageRef = useRef(currentPage)
   currentPageRef.current = currentPage
   const [professionalAreaNotice, setProfessionalAreaNotice] = useState('')
@@ -6068,7 +6181,7 @@ function App() {
       </nav>}
 
       <main>
-        {currentPage === 'auth-return' ? <section role="status" aria-live="polite" style={{minHeight:'75vh',display:'grid',placeContent:'center',textAlign:'center',padding:24,color:'#334155'}}><div style={{width:34,height:34,border:'3px solid #e2e8f0',borderTopColor:'#2563eb',borderRadius:'50%',margin:'0 auto 18px',animation:'sc-auth-spin .8s linear infinite'}}/><h1 style={{fontSize:22,margin:'0 0 8px'}}>Confirmando seu acesso</h1><p style={{margin:0,color:'#64748b'}}>Estamos abrindo seus pedidos com segurança...</p><style>{'@keyframes sc-auth-spin{to{transform:rotate(360deg)}}'}</style></section> : currentPage === 'client-portal' ? <ClientRequestsPortal sentConfirmation={clientRequestSent} onDismissSentConfirmation={() => setClientRequestSent(false)} showProfessionalTab={isAdmin} onAdminProfessionalSetup={isAdmin ? () => {setCurrentPage('professional-setup');window.scrollTo(0,0)} : undefined} onNewRequest={() => {setCurrentPage('client-request');window.scrollTo(0,0)}} onEditDetails={() => {setCurrentPage('client-details');window.scrollTo(0,0)}} onSwitchAccount={startProfessionalArea} onSignOut={async () => {await supabase.auth.signOut();setEmail('');setCurrentPage('home');setIsAdmin(false);window.scrollTo(0,0)}}/> : currentPage === 'professional' ? <ProfessionalOpportunitiesPortal onSwitchToClient={() => { setCurrentPage('client-portal'); setAuthMode(null); window.scrollTo(0,0) }} onEditDetails={() => { setCurrentPage('professional-setup'); window.scrollTo(0,0) }} onSignOut={async () => { await supabase.auth.signOut(); setEmail(''); setCurrentPage('home'); setIsAdmin(false); window.scrollTo(0,0) }}/> : currentPage === 'professional-setup' ? <ProfessionalActivationForm services={services} servicesReady={servicesReady} isAdmin={isAdmin} onBack={() => { setCurrentPage('professional'); window.scrollTo(0, 0) }} onSaved={() => { setProfessionalAreaNotice(''); setCurrentPage('professional'); window.scrollTo(0, 0) }}/> : currentPage === 'client-request' ? <ClientRequestForm services={services} onBack={() => {requestFlowActiveRef.current = false;setCurrentPage('client-portal')}} onEditDetails={() => setCurrentPage('client-details')} onDone={() => {requestFlowActiveRef.current = false;setCurrentPage('client-portal');setClientRequestSent(true);window.scrollTo(0,0)}}/> : currentPage === 'client-details' ? <ClientAccountSettings onBack={() => setCurrentPage(clientDetailsReturnPage)} activateClientRole={clientDetailsReturnPage === 'professional' && !isAdmin} onContinue={() => {setCurrentPage('client-request');window.scrollTo(0,0)}}/> : currentPage === 'client-demo' ? <ClientPortalDemo/> : currentPage === 'reports' ? <AdminReports onBack={() => {setCurrentPage('admin');loadAdminRequests();window.scrollTo(0,0)}}/> : currentPage === 'user-management' ? <AdminUserManagement onBack={() => {setCurrentPage('admin');loadAdminRequests();window.scrollTo(0,0)}}/> : currentPage === 'admin' ? <section className="admin-page" style={{maxWidth:1120,margin:'0 auto',padding:'40px 20px 100px',minHeight:'70vh'}}>
+        {currentPage === 'auth-return' ? <section role="status" aria-live="polite" style={{minHeight:'75vh',display:'grid',placeContent:'center',textAlign:'center',padding:24,color:'#334155'}}><div style={{width:34,height:34,border:'3px solid #e2e8f0',borderTopColor:'#2563eb',borderRadius:'50%',margin:'0 auto 18px',animation:'sc-auth-spin .8s linear infinite'}}/><h1 style={{fontSize:22,margin:'0 0 8px'}}>Confirmando seu acesso</h1><p style={{margin:0,color:'#64748b'}}>Estamos abrindo seus pedidos com segurança...</p><style>{'@keyframes sc-auth-spin{to{transform:rotate(360deg)}}'}</style></section> : currentPage === 'client-portal' ? <ClientRequestsPortal sentConfirmation={clientRequestSent} onDismissSentConfirmation={() => setClientRequestSent(false)} showProfessionalTab={isAdmin} onAdminProfessionalSetup={isAdmin ? () => {setCurrentPage('professional-setup');window.scrollTo(0,0)} : undefined} onNewRequest={() => {requestFlowActiveRef.current = true;setCurrentPage('client-request');window.scrollTo(0,0)}} onEditDetails={() => {setCurrentPage('client-details');window.scrollTo(0,0)}} onSwitchAccount={startProfessionalArea} onSignOut={async () => {await supabase.auth.signOut();setEmail('');setCurrentPage('home');setIsAdmin(false);window.scrollTo(0,0)}}/> : currentPage === 'professional' ? <ProfessionalOpportunitiesPortal onSwitchToClient={() => { setCurrentPage('client-portal'); setAuthMode(null); window.scrollTo(0,0) }} onEditDetails={() => { setCurrentPage('professional-setup'); window.scrollTo(0,0) }} onSignOut={async () => { await supabase.auth.signOut(); setEmail(''); setCurrentPage('home'); setIsAdmin(false); window.scrollTo(0,0) }}/> : currentPage === 'professional-setup' ? <ProfessionalActivationForm services={services} servicesReady={servicesReady} isAdmin={isAdmin} onBack={() => { setCurrentPage('professional'); window.scrollTo(0, 0) }} onSaved={() => { setProfessionalAreaNotice(''); setCurrentPage('professional'); window.scrollTo(0, 0) }}/> : currentPage === 'client-request' ? <ClientRequestForm services={services} onBack={() => {requestFlowActiveRef.current = false;setCurrentPage('client-portal')}} onEditDetails={() => setCurrentPage('client-details')} onDone={() => {requestFlowActiveRef.current = false;setCurrentPage('client-portal');setClientRequestSent(true);window.scrollTo(0,0)}}/> : currentPage === 'client-details' ? <ClientAccountSettings onBack={() => setCurrentPage(clientDetailsReturnPage)} activateClientRole={clientDetailsReturnPage === 'professional' && !isAdmin} onContinue={() => {requestFlowActiveRef.current = true;setCurrentPage('client-request');window.scrollTo(0,0)}}/> : currentPage === 'client-demo' ? <ClientPortalDemo/> : currentPage === 'reports' ? <AdminReports onBack={() => {setCurrentPage('admin');loadAdminRequests();window.scrollTo(0,0)}}/> : currentPage === 'user-management' ? <AdminUserManagement onBack={() => {setCurrentPage('admin');loadAdminRequests();window.scrollTo(0,0)}}/> : currentPage === 'admin' ? <section className="admin-page" style={{maxWidth:1120,margin:'0 auto',padding:'40px 20px 100px',minHeight:'70vh'}}>
           <style>{'.admin-page{color:#203247}.admin-page button,.admin-page input:not([type=checkbox]),.admin-page select,.admin-page textarea{border-radius:12px!important}.admin-page button{font-weight:650;transition:transform .16s ease,box-shadow .16s ease}.admin-page button:not(:disabled):hover{transform:translateY(-1px);box-shadow:0 5px 14px rgba(15,35,60,.10)}.admin-page article{border-radius:18px!important}.admin-page .access-primary{background:#16834b!important;border-color:#16834b!important;color:#fff!important}.admin-page .admin-action-danger{background:#fff1f2!important;border:1px solid #fecdd3!important;color:#be123c!important}.admin-page .admin-action-warn{background:#fff7ed!important;border:1px solid #fed7aa!important;color:#9a3412!important}.admin-page .admin-tab{border:1px solid #e2e8f0!important;background:#fff!important;color:#475569!important;padding:10px 14px!important}.admin-page .admin-tab-active{background:#173b5e!important;border-color:#173b5e!important;color:#fff!important}.admin-page .admin-stat{border:1px solid #e2e8f0;border-radius:16px;background:#fff;padding:14px 16px;min-width:0}.admin-page .admin-stat strong{display:block;font-size:23px;line-height:1.1;margin-bottom:4px}.admin-page .admin-stat span{font-size:12px;color:#64748b}.admin-page .admin-photo-preview{width:74px;height:62px;object-fit:cover;border-radius:10px;border:1px solid #e2e8f0}.admin-page .admin-status{display:inline-flex;align-items:center;gap:5px;padding:6px 10px;border-radius:999px;font-size:12px;font-weight:750}.admin-page .admin-panel-surface{border:1px solid #e5eaf0;border-radius:18px;background:linear-gradient(135deg,#fff 0%,#f8fbff 100%);padding:16px}'}</style>
           <div style={{display:'flex',justifyContent:'space-between',alignItems:'flex-end',gap:16,flexWrap:'wrap',marginBottom:22}}>
             <div><span className="section-kicker">GESTÃO DO SERVIÇO CERTO</span>
