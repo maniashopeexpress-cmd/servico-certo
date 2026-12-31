@@ -4657,12 +4657,10 @@ function App() {
   }
 
   function removeRequestPhoto(index) {
-    setRequestPhotos(current => {
-      const next = current.filter((_, photoIndex) => photoIndex !== index)
-      savePendingRequestPhotos(REQUEST_MODAL_PHOTOS_KEY, next).catch(error => console.warn('Não foi possível atualizar as fotos temporárias:', error))
-      setRequestWantsPhotos(next.length ? 'yes' : '')
-      return next
-    })
+    const next = requestPhotos.filter((_, photoIndex) => photoIndex !== index)
+    setRequestPhotos(next)
+    savePendingRequestPhotos(REQUEST_MODAL_PHOTOS_KEY, next).catch(error => console.warn('Não foi possível atualizar as fotos temporárias:', error))
+    setRequestWantsPhotos(next.length ? 'yes' : '')
   }
 
   async function persistPendingServiceRequest(user, draft) {
