@@ -2171,7 +2171,7 @@ async function compressRequestPhotoForModeration(file) {
     if (blob.size > 5 * 1024 * 1024) blob = await toJpeg(0.55)
     if (!blob || blob.size > 5 * 1024 * 1024) return file
     const baseName = String(file.name || 'foto-servico').replace(/\.[^.]+$/, '') || 'foto-servico'
-    return new File([blob], baseName + '.jpg', {
+    return new File([blob], baseName + '.moderated.jpg', {
       type: 'image/jpeg',
       lastModified: file.lastModified || Date.now(),
     })
