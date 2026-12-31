@@ -2512,11 +2512,9 @@ function ClientRequestForm({ services, onBack, onEditDetails, onDone }) {
         <b>Fotos do serviço <small>(opcional)</small></b>
         <small>Até 5 imagens, com no máximo 5 MB cada. JPG, PNG, WebP e HEIC/HEIF.</small>
         <div style={{display:'flex',gap:10,flexWrap:'wrap',marginTop:10}}>
-          <button type="button" onClick={()=>document.getElementById('client-auth-request-camera')?.click()}>Tirar foto</button>
-          <button type="button" onClick={()=>document.getElementById('client-auth-request-gallery')?.click()}>Escolher da galeria</button>
+          <button type="button" onClick={()=>document.getElementById('client-auth-request-photos')?.click()}>＋ Adicionar foto</button>
         </div>
-        <input id="client-auth-request-camera" type="file" accept="image/*" capture="environment" style={{display:'none'}} onChange={selectPhotos}/>
-        <input id="client-auth-request-gallery" type="file" accept="image/*" multiple style={{display:'none'}} onChange={selectPhotos}/>
+        <input id="client-auth-request-photos" type="file" accept="image/*" multiple style={{display:'none'}} onChange={selectPhotos}/>
         {photos.length>0 && <div style={{display:'flex',gap:12,flexWrap:'wrap',marginTop:12}}>
           {photos.map((file,index) => <div key={file.name + file.lastModified + index} style={{position:'relative',width:104}}>
             <img src={URL.createObjectURL(file)} alt={'Foto selecionada '+(index+1)} style={{width:104,height:104,objectFit:'cover',borderRadius:10,border:'1px solid #e2e8f0'}}/>
