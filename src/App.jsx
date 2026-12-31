@@ -4464,7 +4464,7 @@ function App() {
       p_category_id: Number(draft.categoryId),
       p_neighborhood_id: null,
       p_title: draft.category + ' — ' + draft.location,
-      p_description: draft.description?.trim() || 'Sem descrição adicional.',
+      p_description: draft.description?.trim() || '',
       p_client_name: draft.name,
       p_client_phone: draft.phone,
       p_photo_paths: photoPaths,
@@ -4472,6 +4472,11 @@ function App() {
     })
     if (error) throw error
     if (!requestId) throw new Error('O banco não confirmou a gravação do pedido.')
+    void supabase.functions.invoke('moderate-service-request', {
+      body: { request_id: requestId, mode: 'request' },
+    }).then(({ error: aiModerationError }) => {
+      if (aiModerationError) console.warn('A análise automática não concluiu; o pedido seguirá para moderação humana:', aiModerationError)
+    }).catch(aiModerationError => console.warn('Falha ao iniciar a análise automática; o pedido seguirá para moderação humana:', aiModerationError))
     const completedDraft = { ...draft, requestId, status: (!draft.description?.trim() && photoPaths.length === 0) ? 'open' : 'pending_review' }
     setClientRequest(completedDraft)
     localStorage.removeItem('servico-certo-pending-request')
