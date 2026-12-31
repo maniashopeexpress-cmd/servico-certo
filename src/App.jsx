@@ -4538,6 +4538,30 @@ function App() {
     // Uma sessão já existente não significa que o usuário pediu para abrir o portal.
     // Só navegamos automaticamente após um retorno de autenticação ou SIGNED_IN.
     const isAuthCallback = currentPage === 'auth-return'
+    function restoreRequestAfterMagicLink(user) {
+      try {
+        const rawResume = window.localStorage.getItem('servico-certo-resume-request')
+        if (!rawResume) return false
+        const resume = JSON.parse(rawResume)
+        if (!resume?.category || !Array.isArray(resume.selectedServices)) return false
+        setRequestCategory(resume.category)
+        setRequestSelectedServices(resume.selectedServices.filter(item => typeof item === 'string'))
+        setRequestSelectionConfirmed(resume.selectionConfirmed !== false)
+        setRequestEmail(user?.email || '')
+        setRequestStep('details')
+        setRequestNotice('')
+        setRequestOpen(true)
+        setRequestCategoryExpanded(false)
+        setAuthMode(null)
+        setCurrentPage('home')
+        window.localStorage.removeItem('servico-certo-resume-request')
+        window.scrollTo(0, 0)
+        return true
+      } catch (error) {
+        console.warn('Não foi possível recuperar a seleção da solicitação após o acesso.', error)
+        return false
+      }
+    }
     async function finishMagicLinkRequest(session, shouldNavigate = false) {
       const user = session?.user
       if (!active || !user?.id || processingUsers.has(user.id)) return
@@ -4656,25 +4680,26 @@ function App() {
         } else if (active && (accountType === 'client' || accountType === 'both')) {
           setAuthMode(null)
           setPendingVerification(false)
-          // A confirmação do e-mail encerra a etapa de autenticação.
-          // O cliente inicia uma nova solicitação manualmente pelo portal.
-          window.localStorage.removeItem('servico-certo-resume-request')
-          setRequestOpen(false)
-          setRequestSelectionConfirmed(false)
-          setRequestCategory('')
-          setRequestSelectedServices([])
-          setRequestEmail('')
-          setRequestName('')
-          setRequestPhone('')
-          setRequestCep('')
-          setRequestCepResult(null)
-          setRequestAddressNumber('')
-          setRequestAddressComplement('')
-          setRequestStep('email')
-          setRequestNotice('')
-          setAuthMode(null)
-          setCurrentPage('client-portal')
-          window.scrollTo(0, 0)
+          // Se o acesso foi iniciado durante uma solicitação, retoma a etapa
+          // seguinte à seleção sem criar nem reenviar uma solicitação.
+          const resumedRequest = restoreRequestAfterMagicLink(user)
+          if (!resumedRequest) {
+            setRequestOpen(false)
+            setRequestSelectionConfirmed(false)
+            setRequestCategory('')
+            setRequestSelectedServices([])
+            setRequestEmail('')
+            setRequestName('')
+            setRequestPhone('')
+            setRequestCep('')
+            setRequestCepResult(null)
+            setRequestAddressNumber('')
+            setRequestAddressComplement('')
+            setRequestStep('email')
+            setRequestNotice('')
+            setCurrentPage('client-portal')
+            window.scrollTo(0, 0)
+          }
         } else if (active) {
           // Nunca deixar a tela intermediária girando indefinidamente.
           setCurrentPage('home')
@@ -4699,12 +4724,13 @@ function App() {
             await startProfessionalArea()
             window.scrollTo(0, 0)
           } else if (accountType === 'client' || accountType === 'both') {
-            // Mesmo se a recuperação de um rascunho falhar, o cliente pode abrir
-            // o portal e consultar pedidos já registrados na conta.
+            // Mantém o fluxo de retomada mesmo quando uma tarefa auxiliar falha.
             setAuthMode(null)
             setPendingVerification(false)
-            setCurrentPage('client-portal')
-            window.scrollTo(0, 0)
+            if (!restoreRequestAfterMagicLink(user)) {
+              setCurrentPage('client-portal')
+              window.scrollTo(0, 0)
+            }
           } else {
             setCurrentPage('home')
             setAuthMode('login')
