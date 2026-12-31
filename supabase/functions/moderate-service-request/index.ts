@@ -43,41 +43,6 @@ function jsonResponse(body: unknown, status = 200) {
   });
 }
 
-async function openAiJson(prompt: string, imageUrls: string[], apiKey: string) {
-  const content: Record<string, unknown>[] = [{ type: "text", text: prompt }];
-  for (const url of imageUrls) {
-    content.push({ type: "image_url", image_url: { url, detail: "high" } });
-  }
-  const response = await fetch("https://api.openai.com/v1/chat/completions", {
-    method: "POST",
-    headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
-    body: JSON.stringify({
-      model: "gpt-4.1-mini",
-      temperature: 0,
-      response_format: { type: "json_object" },
-      messages: [
-        {
-          role: "system",
-          content: "Você é um avaliador conservador de solicitações de serviços residenciais no Brasil. Analise apenas adequação ao marketplace e coerência entre texto, categoria, serviço e imagens. Não infira identidade, saúde, raça, religião ou outros atributos pessoais. Aprove somente quando a solicitação for legítima, clara e coerente e as imagens forem pertinentes. Em qualquer ambiguidade, baixa qualidade, contradição ou dúvida, use review. Nunca recuse automaticamente. Responda somente JSON com decision ('approve' ou 'review'), confidence (0 a 1) e reason (frase curta em português).",
-        },
-        { role: "user", content },
-      ],
-    }),
-    signal: AbortSignal.timeout(45000),
-  });
-  if (!response.ok) throw new Error(`Falha na análise de compatibilidade (HTTP ${response.status}).`);
-  const payload = await response.json();
-  const raw = payload.choices?.[0]?.message?.content;
-  if (!raw) throw new Error("A análise de compatibilidade não retornou resultado.");
-  const parsed = JSON.parse(raw);
-  const confidence = Number(parsed.confidence);
-  return {
-    decision: parsed.decision === "approve" ? "approve" : "review",
-    confidence: Number.isFinite(confidence) ? Math.max(0, Math.min(1, confidence)) : 0,
-    reason: String(parsed.reason || "A solicitação precisa de conferência humana.").slice(0, 500),
-  };
-}
-
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return jsonResponse({ error: "Método não permitido." }, 405);
@@ -189,30 +154,18 @@ Deno.serve(async (req: Request) => {
     const moderation = moderationPayload.results?.[0];
     if (!moderation) throw new Error("A análise de segurança não retornou resultado.");
 
-    let decision: "approve" | "review" = "review";
-    let confidence = 0;
-    let reason = "A solicitação foi encaminhada para conferência humana.";
-    let model = "omni-moderation-latest + gpt-4.1-mini";
     const categories = moderation.categories || {};
-
-    if (!moderation.flagged) {
-      const compatibility = await openAiJson(
-        "Avalie esta solicitação para um marketplace de profissionais de serviços residenciais.\n" +
-        contextText + "\n" +
-        "Verifique se a descrição pede um serviço real e permitido, se corresponde à categoria e aos serviços selecionados, e se cada imagem mostra contexto compatível com o serviço. Imagens genéricas, sem contexto suficiente, ou qualquer incerteza devem resultar em review. Não exija que a foto mostre o serviço já concluído; ela pode mostrar o local, equipamento ou problema.",
-        signedUrls,
-        openAiKey,
-      );
-      confidence = compatibility.confidence;
-      reason = compatibility.reason;
-      if (compatibility.decision === "approve" && confidence >= 0.92) {
-        decision = "approve";
-      } else {
-        decision = "review";
-      }
-    } else {
-      reason = "A análise automática identificou conteúdo que precisa de conferência humana.";
-    }
+    // A Moderation API avalia segurança, mas não confirma pertinência comercial da imagem.
+    // Não chamar modelos pagos adicionais: toda solicitação com foto fica para conferência humana.
+    const hasImages = signedUrls.length > 0;
+    const decision: "approve" | "review" = moderation.flagged || hasImages ? "review" : "approve";
+    const confidence = moderation.flagged ? 0 : 1;
+    const reason = moderation.flagged
+      ? "A análise de segurança identificou conteúdo que precisa de conferência humana."
+      : hasImages
+        ? "A segurança do conteúdo foi analisada; a pertinência da foto em relação ao serviço precisa de conferência humana."
+        : "Conteúdo textual analisado e considerado adequado para publicação.";
+    const model = "omni-moderation-latest";
 
     const now = new Date().toISOString();
     const aiStatus = decision === "approve" ? "approved" : "review_required";
@@ -268,7 +221,7 @@ Deno.serve(async (req: Request) => {
         ai_status: "error",
         ai_decision: "review",
         ai_reason: reason,
-        ai_model: "omni-moderation-latest + gpt-4.1-mini",
+        ai_model: "omni-moderation-latest",
         ai_checked_at: new Date().toISOString(),
       }).eq("request_id", requestId).eq("photo_path", photoPath).eq("status", "pending_review");
     } else if (requestId) {
@@ -276,7 +229,7 @@ Deno.serve(async (req: Request) => {
         ai_status: "error",
         ai_decision: "review",
         ai_reason: reason,
-        ai_model: "omni-moderation-latest + gpt-4.1-mini",
+        ai_model: "omni-moderation-latest",
         ai_checked_at: new Date().toISOString(),
       }).eq("id", requestId).eq("status", "pending_review");
     }
