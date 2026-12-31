@@ -213,7 +213,7 @@ Deno.serve(async (req: Request) => {
     mode = body.mode === "photo" ? "photo" : "request";
     photoPaths = Array.isArray(body.photo_paths)
       ? body.photo_paths.filter((path: unknown): path is string => typeof path === "string")
-      : photoPath ? [photoPath] : [];
+      : [];
     if (!Number.isSafeInteger(requestId) || requestId <= 0) {
       return jsonResponse({ error: "Solicitação inválida." }, 400);
     }
