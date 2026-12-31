@@ -2443,12 +2443,18 @@ function ClientRequestForm({ services, onBack, onEditDetails, onDone }) {
       });
       if (createError) throw createError;
       if (!requestId) throw new Error('O banco não confirmou a gravação do pedido.');
-      // A análise roda no servidor. Em caso de falha, o pedido continua privado para revisão humana.
-      void supabase.functions.invoke('moderate-service-request', {
-        body: { request_id: requestId, mode: 'request' },
-      }).then(({ error: aiModerationError }) => {
-        if (aiModerationError) console.warn('A análise automática não concluiu; o pedido seguirá para moderação humana:', aiModerationError);
-      }).catch(aiModerationError => console.warn('Falha ao iniciar a análise automática; o pedido seguirá para moderação humana:', aiModerationError));
+      // Aguarda a Edge Function terminar antes de navegar para fora do formulário.
+      // Sem o await, a troca de tela pode cancelar a requisição e deixar ai_status=not_started.
+      try {
+        const { data: moderationData, error: aiModerationError } = await supabase.functions.invoke('moderate-service-request', {
+          body: { request_id: requestId, mode: 'request' },
+        });
+        if (aiModerationError || moderationData?.error) {
+          console.warn('A análise automática não concluiu; o pedido permanece privado para revisão humana:', aiModerationError || moderationData.error);
+        }
+      } catch (aiModerationError) {
+        console.warn('Falha ao concluir a análise automática; o pedido permanece privado para revisão humana:', aiModerationError);
+      }
       onDone?.();
     } catch (error) {
       if (uploadedPaths.length) {
@@ -2740,11 +2746,17 @@ function ClientRequestsPortal({ onNewRequest, onEditDetails, onSwitchAccount, on
         if (addError) throw addError
         if (added !== true) throw new Error('Não foi possível incluir a foto. Confira se a solicitação permite novos anexos e se há espaço entre as 5 fotos permitidas.')
         registered.push(path)
-        void supabase.functions.invoke('moderate-service-request', {
-          body: { request_id: request.id, mode: 'photo', photo_path: path },
-        }).then(({ error: aiModerationError }) => {
-          if (aiModerationError) console.warn('A análise automática da foto não concluiu; ela seguirá para moderação humana:', aiModerationError)
-        }).catch(aiModerationError => console.warn('Falha ao iniciar a análise automática da foto; ela seguirá para moderação humana:', aiModerationError))
+        // Aguarda a moderação antes de concluir o envio da foto, evitando cancelamento ao trocar de tela.
+        try {
+          const { data: moderationData, error: aiModerationError } = await supabase.functions.invoke('moderate-service-request', {
+            body: { request_id: request.id, mode: 'photo', photo_path: path },
+          })
+          if (aiModerationError || moderationData?.error) {
+            console.warn('A análise automática da foto não concluiu; ela seguirá para revisão humana:', aiModerationError || moderationData.error)
+          }
+        } catch (aiModerationError) {
+          console.warn('Falha ao concluir a análise automática da foto; ela seguirá para revisão humana:', aiModerationError)
+        }
         setRequests(items => items.map(item => item.id === request.id
           ? { ...item, photoItems: [...(item.photoItems || []), { path, url: signed.signedUrl, moderationStatus: 'pending_review' }] }
           : item))
