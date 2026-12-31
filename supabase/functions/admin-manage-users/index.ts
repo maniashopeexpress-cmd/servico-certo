@@ -119,12 +119,13 @@ Deno.serve(async (req: Request) => {
       const profileMap = new Map((profiles || []).map((p: any) => [p.id, p]));
       const [professionalRowsResult, clientRowsResult] = await Promise.all([
         admin.from("professional_private_profiles").select("user_id,cpf,birth_date,street,street_number,address_complement,postal_code,city,state,verification_status").in("user_id", ids),
-        admin.schema("private").from("client_private_details").select("user_id,postal_code,city,state,street,address_number,address_complement,neighborhood").in("user_id", ids),
+        admin.rpc("admin_list_client_private_details", { p_user_ids: ids }),
       ]);
       if (professionalRowsResult.error) throw professionalRowsResult.error;
       if (clientRowsResult.error) throw clientRowsResult.error;
       const professionalMap = new Map((professionalRowsResult.data || []).map((row: any) => [row.user_id, row]));
-      const clientMap = new Map((clientRowsResult.data || []).map((row: any) => [row.user_id, row]));
+      const clientRows = (clientRowsResult.data || []).map((row: any) => typeof row === "string" ? JSON.parse(row) : row);
+      const clientMap = new Map(clientRows.map((row: any) => [row.user_id, row]));
       const { data: bannedRows, error: bannedRowsError } = await admin.from("admin_banned_users").select("user_id");
       if (bannedRowsError) throw bannedRowsError;
       const bannedIds = new Set((bannedRows || []).map((row: any) => row.user_id));
@@ -241,13 +242,11 @@ Deno.serve(async (req: Request) => {
         return json({ error: "Este cadastro ainda não possui ficha profissional para armazenar CPF." }, 400);
       }
       const clientAddress = body.client_address || {};
-      const { data: clientDetails, error: clientReadError } = await admin.schema("private").from("client_private_details").select("user_id").eq("user_id", userId).maybeSingle();
-      if (clientReadError) throw clientReadError;
-      if (clientDetails) {
-        const allowed = ["postal_code","city","state","street","address_number","address_complement","neighborhood"];
-        const patch: any = { updated_at: new Date().toISOString() };
-        for (const key of allowed) if (clientAddress[key] !== undefined) patch[key] = clientAddress[key];
-        const { error } = await admin.schema("private").from("client_private_details").update(patch).eq("user_id", userId);
+      const allowed = ["postal_code","city","state","street","address_number","address_complement","neighborhood"];
+      const patch: any = {};
+      for (const key of allowed) if (clientAddress[key] !== undefined) patch[key] = clientAddress[key];
+      if (Object.keys(patch).length) {
+        const { error } = await admin.rpc("admin_update_client_private_details", { p_user_id: userId, p_patch: patch });
         if (error) throw error;
       }
       return json({ ok: true, message: "Cadastro atualizado." });
