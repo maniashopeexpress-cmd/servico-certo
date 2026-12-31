@@ -2778,21 +2778,19 @@ function ClientRequestsPortal({ onNewRequest, onEditDetails, onSwitchAccount, on
         if (addError) throw addError
         if (added !== true) throw new Error('Não foi possível incluir a foto. Confira se a solicitação permite novos anexos e se há espaço entre as 5 fotos permitidas.')
         registered.push(path)
-        // Aguarda a moderação antes de concluir o envio da foto, evitando cancelamento ao trocar de tela.
-        try {
-          const { data: moderationData, error: aiModerationError } = await supabase.functions.invoke('moderate-service-request', {
-            body: { request_id: request.id, mode: 'photo', photo_path: path },
-          })
-          if (aiModerationError || moderationData?.error) {
-            console.warn('A análise automática da foto não concluiu; ela seguirá para revisão humana:', aiModerationError || moderationData.error)
-          }
-        } catch (aiModerationError) {
-          console.warn('Falha ao concluir a análise automática da foto; ela seguirá para revisão humana:', aiModerationError)
-        }
         setRequests(items => items.map(item => item.id === request.id
           ? { ...item, photoItems: [...(item.photoItems || []), { path, url: signed.signedUrl, moderationStatus: 'pending_review' }] }
           : item))
       }
+      try {
+        const { data: moderationData, error: aiModerationError } = await supabase.functions.invoke('moderate-service-request', {
+          body: { request_id: request.id, mode: 'photo', photo_paths: registered },
+        })
+        if (aiModerationError || moderationData?.error) console.warn('A análise automática das fotos não concluiu; o pedido seguirá para revisão humana:', aiModerationError || moderationData.error)
+      } catch (aiModerationError) {
+        console.warn('Falha ao concluir a análise automática das fotos; o pedido seguirá para revisão humana:', aiModerationError)
+      }
+      await loadRequests()
       setPhotoErrorDialog('success')
     } catch (error) {
       const orphaned = uploaded.filter(path => !registered.includes(path))
@@ -2880,7 +2878,11 @@ function ClientRequestsPortal({ onNewRequest, onEditDetails, onSwitchAccount, on
                 {request.serviceOptionNames?.length>0 && <strong style={{fontSize:14,color:"#16324f"}}>{request.serviceOptionNames.join(" · ")}</strong>}
                 {request.description && <span style={{fontSize:14,color:"#526171",lineHeight:1.45,display:"-webkit-box",WebkitLineClamp:2,WebkitBoxOrient:"vertical",overflow:"hidden"}}>{request.description}</span>}
                 <span style={{display:"inline-flex",alignItems:"center",justifyContent:"center",justifySelf:"start",marginTop:4,minHeight:36,padding:"0 15px",borderRadius:9,background:"#f97316",color:"#fff",fontSize:13,fontWeight:750,boxShadow:"0 3px 8px rgba(249,115,22,.22)"}}>{expandedRequestId === request.id ? "Recolher detalhes  ⌃" : "Ver detalhes  ⌄"}</span>
-              </summary><div style={{padding:"0 18px 18px"}}>
+              </summary>
+              {request.status === 'needs_changes' && <div role="alert" style={{margin:'0 18px 12px',padding:'12px 14px',border:'1px solid #f3b4a0',borderRadius:10,background:'#fff4ef',color:'#9a3412',fontSize:14,lineHeight:1.45}}>
+                <strong>Por favor, corrija sua foto.</strong> A imagem não correspondeu claramente ao serviço solicitado. Envie uma foto diferente. A mesma imagem novamente ou uma terceira tentativa incompatível será encaminhada para conferência humana.
+              </div>}
+              <div style={{padding:"0 18px 18px"}}>
               {editingRequestId !== request.id && ['pending_review','needs_changes','open'].includes(request.status) && <div style={{display:'flex',justifyContent:'flex-end',margin:'0 0 8px'}}><button type="button" className="request-edit-button" onClick={() => startEditingRequest(request)}>Editar</button></div>}
               {editingRequestId === request.id ? <div style={{display:'grid',gap:10,margin:'12px 0'}}>
                 <div style={{display:'grid',gap:7}}>
