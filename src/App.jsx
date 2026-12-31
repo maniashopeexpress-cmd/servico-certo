@@ -2790,7 +2790,7 @@ function ClientRequestsPortal({ onNewRequest, onEditDetails, onSwitchAccount, on
       return { label: 'Em análise', background: '#fff7e6', color: '#8a5a00' }
     }
     if (request.status === 'needs_changes') {
-      return { label: 'Ajustes solicitados', background: '#fff7ed', color: '#9a3412' }
+      return { label: 'Ajustes solicitados', background: '#fee2e2', color: '#b91c1c' }
     }
     return { label: statusLabels[request.status] || 'Em acompanhamento', background: '#f1f5f9', color: '#475569' }
   }
@@ -2834,6 +2834,7 @@ function ClientRequestsPortal({ onNewRequest, onEditDetails, onSwitchAccount, on
                 <span style={{fontSize:13,color:"#64748b"}}>Pedido #{request.id}{request.created_at ? " · "+new Date(request.created_at).toLocaleDateString("pt-BR") : ""}</span>
                 {request.serviceOptionNames?.length>0 && <strong style={{fontSize:14,color:"#16324f"}}>{request.serviceOptionNames.join(" · ")}</strong>}
                 {request.description && <span style={{fontSize:14,color:"#526171",lineHeight:1.45,display:"-webkit-box",WebkitLineClamp:2,WebkitBoxOrient:"vertical",overflow:"hidden"}}>{request.description}</span>}
+                {request.status === 'needs_changes' && request.latest_admin_adjustment && <span role="alert" style={{display:'block',padding:'11px 13px',border:'1px solid #fecaca',borderRadius:11,background:'#fef2f2',color:'#b91c1c',fontSize:13,lineHeight:1.5}}><strong style={{display:'block',marginBottom:3}}>O que precisa ser ajustado</strong>{request.latest_admin_adjustment}</span>}
                 <span style={{display:"inline-flex",alignItems:"center",justifyContent:"center",justifySelf:"start",marginTop:4,minHeight:36,padding:"0 15px",borderRadius:9,background:"#f97316",color:"#fff",fontSize:13,fontWeight:750,boxShadow:"0 3px 8px rgba(249,115,22,.22)"}}>{expandedRequestId === request.id ? "Recolher detalhes  ⌃" : "Ver detalhes  ⌄"}</span>
               </summary><div style={{padding:"0 18px 18px"}}>
               {editingRequestId !== request.id && ['pending_review','needs_changes','open'].includes(request.status) && <div style={{display:'flex',justifyContent:'flex-end',margin:'0 0 8px'}}><button type="button" className="request-edit-button" onClick={() => startEditingRequest(request)}>Editar</button></div>}
@@ -4814,11 +4815,13 @@ function App() {
       }))
       setAdminPhotoSubmissions(pendingPhotosWithUrls)
       const requestsWithPhotos = await Promise.all((data || []).map(async request => {
-        const signedPhotos = await Promise.all((request.photo_paths || []).map(async path => {
-          const { data: signed, error: signedError } = await supabase.storage.from('service-request-photos').createSignedUrl(path, 3600)
-          return signedError ? null : signed?.signedUrl
+        const { data: photoRows, error: photoRowsError } = await supabase.rpc('admin_list_request_photos', { p_request_id: request.id })
+        if (photoRowsError) throw photoRowsError
+        const photoItems = await Promise.all((photoRows || []).map(async photo => {
+          const { data: signed, error: signedError } = await supabase.storage.from('service-request-photos').createSignedUrl(photo.photo_path, 3600)
+          return signedError || !signed?.signedUrl ? null : { path: photo.photo_path, url: signed.signedUrl, moderationStatus: photo.moderation_status }
         }))
-        return { ...request, photo_urls: signedPhotos.filter(Boolean) }
+        return { ...request, photo_items: photoItems.filter(Boolean), photo_urls: photoItems.filter(Boolean).map(photo => photo.url) }
       }))
       setAdminRequests(requestsWithPhotos)
     } catch (error) {
@@ -6078,7 +6081,7 @@ function App() {
                 </div>
               </div>
               {request.description && <p style={{margin:'10px 0 0',fontSize:13,color:'#526171',lineHeight:1.45,display:'-webkit-box',WebkitLineClamp:2,WebkitBoxOrient:'vertical',overflow:'hidden'}}>{request.description}</p>}
-              <div style={{display:'flex',alignItems:'center',gap:8,marginTop:10,flexWrap:'wrap'}}><span style={{fontSize:11,fontWeight:700,color:request.photo_urls?.length?'#166534':'#64748b',background:request.photo_urls?.length?'#ecfdf5':'#f1f5f9',borderRadius:999,padding:'5px 9px'}}>{request.photo_urls?.length ? `${request.photo_urls.length} foto(s) anexada(s)` : 'Sem fotos anexadas'}</span>{request.photo_urls?.length>0&&request.photo_urls.slice(0,3).map((url,index)=><a key={url} href={url} target="_blank" rel="noreferrer"><img className="admin-photo-preview" src={url} alt={`Prévia da foto ${index+1} do pedido ${request.id}`}/></a>)}</div>
+              <div style={{display:'flex',alignItems:'center',gap:8,marginTop:10,flexWrap:'wrap'}}><span style={{fontSize:11,fontWeight:700,color:request.photo_urls?.length?'#166534':'#64748b',background:request.photo_urls?.length?'#ecfdf5':'#f1f5f9',borderRadius:999,padding:'5px 9px'}}>{request.photo_urls?.length ? `${request.photo_urls.length} foto(s) anexada(s)` : 'Sem fotos anexadas'}</span>{request.photo_items?.length>0&&request.photo_items.slice(0,3).map((photo,index)=><a key={photo.path} href={photo.url} target="_blank" rel="noreferrer"><img className="admin-photo-preview" src={photo.url} alt={`Prévia da foto ${index+1} do pedido ${request.id}`}/></a>)}</div>
               {adminExpandedRequestIds.includes(request.id) && <>
               {request.status==='email_unverified' && <p style={{margin:'12px 0',padding:'10px 12px',borderRadius:10,background:'#fff7ed',color:'#9a3412',fontSize:13}}>Solicitação recebida para testes. O cliente ainda precisa confirmar o e-mail. Ela permanece privada e não será encaminhada aos profissionais até a confirmação e sua aprovação.</p>}
               <p style={{margin:'12px 0',whiteSpace:'pre-wrap'}}>{request.description}</p>
@@ -6087,7 +6090,7 @@ function App() {
                 <span>Telefone: {request.client_phone||'Não informado'} · E-mail: {request.client_email||'Não informado'}</span>
                 <span>Região: {request.neighborhood_name||'Não informada'} · Recebido: {new Date(request.created_at).toLocaleString('pt-BR')}</span>
               </div>
-              {request.photo_urls?.length > 0 && <div style={{display:'flex',gap:10,flexWrap:'wrap',marginTop:14}}>{request.photo_urls.map((url,index)=><a key={url} href={url} target="_blank" rel="noreferrer"><img src={url} alt={'Foto do pedido '+request.id+' '+(index+1)} style={{width:112,height:88,objectFit:'cover',borderRadius:10,border:'1px solid #e2e8f0'}}/></a>)}</div>}
+              {request.photo_items?.length > 0 && <div style={{display:'flex',gap:10,flexWrap:'wrap',marginTop:14}}>{request.photo_items.map((photo,index)=><a key={photo.path} href={photo.url} target="_blank" rel="noreferrer"><img src={photo.url} alt={'Foto do pedido '+request.id+' '+(index+1)} style={{width:112,height:88,objectFit:'cover',borderRadius:10,border:'1px solid #e2e8f0'}}/></a>)}</div>}
               {request.status==='archived' ? <div style={{display:'flex',gap:8,flexWrap:'wrap',marginTop:18}}><button className="access-primary" disabled={adminLoading} onClick={()=>moderateRequest(request.id,'restore')}>Reativar publicação</button></div> : request.status==='client_inactive' ? <p style={{margin:'12px 0 0',fontSize:13,color:'#64748b'}}>Desativada pelo cliente. Somente o próprio cliente pode reativá-la pelo portal dele.</p> : ['pending_review','needs_changes','open'].includes(request.status) ? <div style={{display:'flex',gap:8,flexWrap:'wrap',marginTop:18}}>
                 <button className="access-primary" onClick={()=>moderateRequest(request.id,'publish')}>✓ Aprovar e publicar</button>
                 <button className="nav-link" onClick={()=>moderateRequest(request.id,'reserve')}>Reservar</button>
