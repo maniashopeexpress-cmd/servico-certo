@@ -1914,3 +1914,14 @@ html,body,.app-shell{background:#fff;color:#252a2b;color-scheme:light}
 
 @keyframes photo-upload-progress{0%{transform:translateX(-120%)}100%{transform:translateX(290%)}}
 .photo-upload-progress-indicator{animation:photo-upload-progress 1.25s ease-in-out infinite}
+
+
+/* Padronização visual do painel administrativo */
+.admin-page .admin-stat{background:#fff!important;border-radius:14px}
+.admin-page article{background:#fff!important}
+.admin-page button:not(.admin-stat){border-radius:12px;min-height:40px;padding:9px 14px;font-weight:700;}
+.admin-page button.access-primary{min-height:42px;padding:10px 16px;margin-top:0;border-radius:12px;font-size:13px}
+.admin-page button.nav-link{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:9px 14px;border:1px solid #e2e8f0;background:#fff;color:#334155;border-radius:12px}
+.admin-page button.nav-link:hover{border-color:#f97316;color:#c65316;background:#fff7f2}
+.admin-page button.admin-action-warn,.admin-page button.admin-action-danger{min-height:40px;padding:9px 14px;border-radius:12px}
+.admin-page button:focus-visible{outline:3px solid #f9731640;outline-offset:2px}
