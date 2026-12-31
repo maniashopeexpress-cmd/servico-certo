@@ -4580,6 +4580,7 @@ function App() {
     catch (error) { console.warn('Não foi possível salvar os dados temporários da solicitação:', error) }
   }, [requestOpen, requestCategory, requestSelectedServices, requestSelectionConfirmed, requestDescription, requestEmail, requestName, requestPhone, requestCep, requestCepResult, requestStreet, requestAddress, requestAddressNumber, requestAddressComplement, requestNeighborhoodId, requestStep]) 
 
+  const requestPhotoPickerActiveRef = useRef(false)
   const skipAppHistoryRef = useRef(false)
   const lastAppHistoryRef = useRef(null)
   const appHistorySnapshot = () => ({
@@ -4596,6 +4597,7 @@ function App() {
     const initialState = { ...(window.history.state || {}), ...initialSnapshot }
     window.history.replaceState(initialState, '', window.location.href)
     const handleAppPop = event => {
+      if (requestPhotoPickerActiveRef.current) return
       const state = event.state
       if (!state?.__scApp) return
       const targetSnapshot = { __scApp: true, currentPage: state.currentPage || 'home', authMode: state.authMode ?? null, requestOpen: Boolean(state.requestOpen), requestStep: state.requestStep || 'details', selectedCategory: state.selectedCategory ?? null }
@@ -4619,6 +4621,7 @@ function App() {
       skipAppHistoryRef.current = false
       return
     }
+    if (requestPhotoPickerActiveRef.current) return
     const snapshot = appHistorySnapshot()
     const serialized = JSON.stringify(snapshot)
     if (lastAppHistoryRef.current === serialized) return
@@ -4655,7 +4658,14 @@ function App() {
     } catch (error) {
       setRequestNotice('A foto foi selecionada, mas não conseguimos guardá-la com segurança. Mantenha esta tela aberta e tente novamente.')
       console.error('Falha ao preservar a foto selecionada:', error)
-    } finally { input.value = '' }
+    } finally {
+      input.value = ''
+      requestPhotoPickerActiveRef.current = false
+    }
+  }
+
+  function cancelRequestPhotoPicker() {
+    requestPhotoPickerActiveRef.current = false
   }
 
   function removeRequestPhoto(index) {
@@ -6434,10 +6444,10 @@ function App() {
                   <b>Fotos do serviço <small>(opcional)</small></b>
                   <small>Você pode anexar até 5 imagens, com até 5 MB cada. JPG, PNG, WebP e HEIC/HEIF.</small>
                   <div style={{display:'flex',gap:10,flexWrap:'wrap',marginTop:10}}>
-                    <button type="button" onClick={() => document.getElementById('request-camera')?.click()}>Tirar foto</button>
-                    <button type="button" onClick={() => document.getElementById('request-photos')?.click()}>Escolher da galeria</button>
+                    <button type="button" onClick={() => { requestPhotoPickerActiveRef.current = true; document.getElementById('request-camera')?.click() }}>Tirar foto</button>
+                    <button type="button" onClick={() => { requestPhotoPickerActiveRef.current = true; document.getElementById('request-photos')?.click() }}>Escolher da galeria</button>
                   </div>
-                  <input id="request-camera" aria-label="Tirar foto do serviço" type="file" accept="image/*" capture="environment" style={{display:'none'}} onChange={handleRequestPhotoSelection}/>
+                  <input id="request-camera" aria-label="Tirar foto do serviço" type="file" accept="image/*" capture="environment" style={{display:'none'}} onChange={handleRequestPhotoSelection} onCancel={cancelRequestPhotoPicker}/>
                   <input id="request-photos" aria-label="Adicionar fotos do serviço (opcional)" type="file" accept="image/*" multiple style={{display:'none'}} onChange={handleRequestPhotoSelection}/>
                   {requestPhotos.length > 0 && <div style={{display:'flex',gap:12,flexWrap:'wrap',marginTop:12}}>
                     {requestPhotos.map((file,index) => <div key={file.name + file.lastModified + index} style={{position:'relative',width:104}}>
