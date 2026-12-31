@@ -2146,6 +2146,39 @@ function getRequestPhotoMimeType(file) {
   return ({ jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', heic: 'image/heic', heif: 'image/heif' })[extension] || ''
 }
 
+async function compressRequestPhotoForModeration(file) {
+  try {
+    if (/\\.moderated\\.jpg$/i.test(String(file?.name || ''))) return file
+    if (typeof createImageBitmap !== 'function') return file
+    const bitmap = await createImageBitmap(file)
+    const scale = Math.min(1, 768 / Math.max(bitmap.width, bitmap.height))
+    const width = Math.max(1, Math.round(bitmap.width * scale))
+    const height = Math.max(1, Math.round(bitmap.height * scale))
+    const canvas = document.createElement('canvas')
+    canvas.width = width
+    canvas.height = height
+    const context = canvas.getContext('2d', { alpha: false })
+    if (!context) { bitmap.close?.(); return file }
+    context.fillStyle = '#fff'
+    context.fillRect(0, 0, width, height)
+    context.drawImage(bitmap, 0, 0, width, height)
+    bitmap.close?.()
+    const toJpeg = quality => new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', quality))
+    let blob = await toJpeg(0.76)
+    if (!blob) return file
+    if (blob.size > 5 * 1024 * 1024) blob = await toJpeg(0.55)
+    if (!blob || blob.size > 5 * 1024 * 1024) return file
+    const baseName = String(file.name || 'foto-servico').replace(/\\.[^.]+$/, '') || 'foto-servico'
+    return new File([blob], baseName + '.moderated.jpg', {
+      type: 'image/jpeg',
+      lastModified: file.lastModified || Date.now(),
+    })
+  } catch (error) {
+    console.warn('Não foi possível reduzir a foto no navegador; ela ficará para revisão humana.', error)
+    return file
+  }
+}
+
 function openRequestPhotoDb() {
   return new Promise((resolve, reject) => {
     const request = window.indexedDB.open('servico-certo-local', 1)
@@ -2422,7 +2455,7 @@ function ClientRequestForm({ services, onBack, onEditDetails, onDone }) {
       });
       if (intakeError) throw intakeError;
       for (let index=0; index<photos.length; index+=1) {
-        const file = photos[index];
+        const file = await compressRequestPhotoForModeration(photos[index]);
         const mime = getRequestPhotoMimeType(file);
         const safeName = file.name.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-zA-Z0-9._-]/g,'-').slice(-80);
         const path = user.id + '/' + submissionKey + '/' + index + '-' + safeName;
@@ -2726,8 +2759,9 @@ function ClientRequestsPortal({ onNewRequest, onEditDetails, onSwitchAccount, on
       const { data: sessionData, error: sessionError } = await supabase.auth.getSession()
       if (sessionError || !sessionData.session?.user) throw sessionError || new Error('Sua sessão expirou. Entre novamente para adicionar fotos.')
       const user = sessionData.session.user
-      for (const file of selected) {
-        const safeName = file.name.normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').replace(/[^a-zA-Z0-9._-]/g, '-').slice(-70) || 'foto'
+      for (const originalFile of selected) {
+        const file = await compressRequestPhotoForModeration(originalFile)
+        const safeName = file.name.normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').replace(/[^a-zA-Z0-9._-]/g, '-').slice(-70) || 'foto.jpg'
         const unique = (typeof crypto !== 'undefined' && crypto.randomUUID) ? crypto.randomUUID() : Date.now() + '-' + Math.random().toString(36).slice(2)
         const path = user.id + '/pedido-' + request.id + '/' + unique + '-' + safeName
         const contentType = file.type || (file.name.toLowerCase().endsWith('.png') ? 'image/png' : file.name.toLowerCase().endsWith('.webp') ? 'image/webp' : 'image/jpeg')
