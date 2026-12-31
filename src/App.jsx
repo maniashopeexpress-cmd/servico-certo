@@ -2148,6 +2148,7 @@ function getRequestPhotoMimeType(file) {
 
 async function compressRequestPhotoForModeration(file) {
   try {
+    if (/\.moderated\.jpg$/i.test(String(file?.name || ''))) return file
     if (typeof createImageBitmap !== 'function') return file
     const bitmap = await createImageBitmap(file)
     const scale = Math.min(1, 768 / Math.max(bitmap.width, bitmap.height))
