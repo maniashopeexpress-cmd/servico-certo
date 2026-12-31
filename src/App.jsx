@@ -4659,6 +4659,7 @@ function App() {
   function removeRequestPhoto(index) {
     setRequestPhotos(current => {
       const next = current.filter((_, photoIndex) => photoIndex !== index)
+      savePendingRequestPhotos(REQUEST_MODAL_PHOTOS_KEY, next).catch(error => console.warn('Não foi possível atualizar as fotos temporárias:', error))
       setRequestWantsPhotos(next.length ? 'yes' : '')
       return next
     })
@@ -5394,6 +5395,8 @@ function App() {
     // Protege o formulário autenticado contra o redirecionamento tardio
     // da inicialização da sessão ao retornar da câmera/galeria no celular.
     if (isAuthenticated) requestFlowActiveRef.current = true
+    window.localStorage.removeItem(REQUEST_MODAL_DRAFT_KEY)
+    deletePendingRequestPhotos(REQUEST_MODAL_PHOTOS_KEY).catch(error => console.warn('Não foi possível limpar as fotos de uma solicitação anterior:', error))
     setRequestTermsAccepted(false)
     setRequestSelectionConfirmed(selectionConfirmed)
     setRequestCategory(category)
