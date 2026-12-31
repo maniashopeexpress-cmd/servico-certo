@@ -5304,6 +5304,9 @@ function App() {
   }
 
   function openServiceRequest(category = '', preserveSelections = false, selectionConfirmed = false) {
+    // Protege o formulário autenticado contra o redirecionamento tardio
+    // da inicialização da sessão ao retornar da câmera/galeria no celular.
+    if (isAuthenticated) requestFlowActiveRef.current = true
     setRequestTermsAccepted(false)
     setRequestSelectionConfirmed(selectionConfirmed)
     setRequestCategory(category)
@@ -5793,6 +5796,7 @@ function App() {
   }
 
   function closeRequestToSelectedCategory() {
+    requestFlowActiveRef.current = false
     setRequestOpen(false)
     const matchingService = services.find(service => normalizeServiceName(service.name) === normalizeServiceName(requestCategory))
     if (matchingService) {
