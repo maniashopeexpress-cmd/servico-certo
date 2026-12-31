@@ -202,7 +202,6 @@ Deno.serve(async (req: Request) => {
   });
 
   let requestId: number | null = null;
-  let photoPath: string | null = null;
   let photoPaths: string[] = [];
   let mode = "request";
   let photoSubmissionIds: number[] = [];
@@ -212,7 +211,6 @@ Deno.serve(async (req: Request) => {
     const body = await req.json();
     requestId = Number(body.request_id);
     mode = body.mode === "photo" ? "photo" : "request";
-    photoPath = typeof body.photo_path === "string" ? body.photo_path : null;
     photoPaths = Array.isArray(body.photo_paths)
       ? body.photo_paths.filter((path: unknown): path is string => typeof path === "string")
       : photoPath ? [photoPath] : [];
@@ -404,6 +402,10 @@ Deno.serve(async (req: Request) => {
       message: decision === "approve" ? "Análise concluída e conteúdo aprovado." : decision === "needs_changes" ? "Por favor, corrija sua foto e envie novamente." : "Conteúdo encaminhado para conferência humana.",
     });
   } catch (error) {
+    if (visionAttemptId !== null) {
+      await admin.from("service_request_ai_photo_attempts").update({ outcome: "error" })
+        .eq("id", visionAttemptId).eq("outcome", "processing");
+    }
     const reason = "A análise automática não foi concluída. O conteúdo permanece aguardando revisão humana.";
     if (mode === "photo" && photoPaths.length && requestId) {
       await admin.from("service_request_photo_submissions").update({
