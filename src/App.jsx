@@ -4355,71 +4355,7 @@ function App() {
   const currentPageRef = useRef(currentPage)
   currentPageRef.current = currentPage
 
-  useEffect(() => {
-    let active = true
-    const restoreRequestModalDraft = async () => {
-      try {
-        const raw = window.localStorage.getItem(REQUEST_MODAL_DRAFT_KEY)
-        if (!raw) { requestModalDraftHydrated.current = true; return }
-        const draft = JSON.parse(raw)
-        if (!draft || typeof draft !== 'object' || !draft.category) { requestModalDraftHydrated.current = true; return }
-        const photos = await loadPendingRequestPhotos(REQUEST_MODAL_PHOTOS_KEY).catch(() => [])
-        if (!active) return
-        setRequestCategory(draft.category || '')
-        setRequestSelectedServices(Array.isArray(draft.selectedServices) ? draft.selectedServices : [])
-        setRequestSelectionConfirmed(Boolean(draft.selectionConfirmed))
-        setRequestDescription(draft.description || '')
-        setRequestEmail(draft.email || '')
-        setRequestName(draft.name || '')
-        setRequestPhone(draft.phone || '')
-        setRequestCep(draft.cep || '')
-        setRequestCepResult(draft.cepResult || null)
-        setRequestStreet(draft.street || '')
-        setRequestAddress(draft.address || '')
-        setRequestAddressNumber(draft.addressNumber || '')
-        setRequestAddressComplement(draft.addressComplement || '')
-        setRequestNeighborhoodId(draft.neighborhoodId || null)
-        setRequestPhotos(Array.isArray(photos) ? photos : [])
-        setRequestWantsPhotos(photos?.length ? 'yes' : '')
-        setRequestTermsAccepted(false)
-        setRequestStep(isAuthenticated ? 'details' : (draft.step || 'details'))
-        setRequestOpen(true)
-        setExpandedCategory('')
-        requestFlowActiveRef.current = true
-        setCurrentPage('home')
-      } catch (error) {
-        console.warn('Não foi possível restaurar o formulário da solicitação:', error)
-      } finally {
-        if (active) requestModalDraftHydrated.current = true
-      }
-    }
-    restoreRequestModalDraft()
-    return () => { active = false }
-  }, [])
 
-  useEffect(() => {
-    if (!requestModalDraftHydrated.current || !requestOpen || !requestCategory) return
-    const draft = {
-      category: requestCategory,
-      selectedServices: requestSelectedServices,
-      selectionConfirmed: requestSelectionConfirmed,
-      description: requestDescription,
-      email: requestEmail,
-      name: requestName,
-      phone: requestPhone,
-      cep: requestCep,
-      cepResult: requestCepResult,
-      street: requestStreet,
-      address: requestAddress,
-      addressNumber: requestAddressNumber,
-      addressComplement: requestAddressComplement,
-      neighborhoodId: requestNeighborhoodId,
-      step: requestStep,
-      savedAt: Date.now(),
-    }
-    try { window.localStorage.setItem(REQUEST_MODAL_DRAFT_KEY, JSON.stringify(draft)) }
-    catch (error) { console.warn('Não foi possível salvar os dados temporários da solicitação:', error) }
-  }, [requestOpen, requestCategory, requestSelectedServices, requestSelectionConfirmed, requestDescription, requestEmail, requestName, requestPhone, requestCep, requestCepResult, requestStreet, requestAddress, requestAddressNumber, requestAddressComplement, requestNeighborhoodId, requestStep])
   const [professionalAreaNotice, setProfessionalAreaNotice] = useState('')
   const [showClientAreaPrompt, setShowClientAreaPrompt] = useState(false)
   const [clientDetailsReturnPage, setClientDetailsReturnPage] = useState('client-portal')
@@ -4576,7 +4512,73 @@ function App() {
   const [requestCode, setRequestCode] = useState('')
   const [requestBusy, setRequestBusy] = useState(false)
   const [requestNotice, setRequestNotice] = useState('')
-  const [clientRequest, setClientRequest] = useState(null) 
+  const [clientRequest, setClientRequest] = useState(null)
+
+  useEffect(() => {
+    let active = true
+    const restoreRequestModalDraft = async () => {
+      try {
+        const raw = window.localStorage.getItem(REQUEST_MODAL_DRAFT_KEY)
+        if (!raw) { requestModalDraftHydrated.current = true; return }
+        const draft = JSON.parse(raw)
+        if (!draft || typeof draft !== 'object' || !draft.category) { requestModalDraftHydrated.current = true; return }
+        const photos = await loadPendingRequestPhotos(REQUEST_MODAL_PHOTOS_KEY).catch(() => [])
+        if (!active) return
+        setRequestCategory(draft.category || '')
+        setRequestSelectedServices(Array.isArray(draft.selectedServices) ? draft.selectedServices : [])
+        setRequestSelectionConfirmed(Boolean(draft.selectionConfirmed))
+        setRequestDescription(draft.description || '')
+        setRequestEmail(draft.email || '')
+        setRequestName(draft.name || '')
+        setRequestPhone(draft.phone || '')
+        setRequestCep(draft.cep || '')
+        setRequestCepResult(draft.cepResult || null)
+        setRequestStreet(draft.street || '')
+        setRequestAddress(draft.address || '')
+        setRequestAddressNumber(draft.addressNumber || '')
+        setRequestAddressComplement(draft.addressComplement || '')
+        setRequestNeighborhoodId(draft.neighborhoodId || null)
+        setRequestPhotos(Array.isArray(photos) ? photos : [])
+        setRequestWantsPhotos(photos?.length ? 'yes' : '')
+        setRequestTermsAccepted(false)
+        setRequestStep(isAuthenticated ? 'details' : (draft.step || 'details'))
+        setRequestOpen(true)
+        setExpandedCategory('')
+        requestFlowActiveRef.current = true
+        setCurrentPage('home')
+      } catch (error) {
+        console.warn('Não foi possível restaurar o formulário da solicitação:', error)
+      } finally {
+        if (active) requestModalDraftHydrated.current = true
+      }
+    }
+    restoreRequestModalDraft()
+    return () => { active = false }
+  }, [])
+
+  useEffect(() => {
+    if (!requestModalDraftHydrated.current || !requestOpen || !requestCategory) return
+    const draft = {
+      category: requestCategory,
+      selectedServices: requestSelectedServices,
+      selectionConfirmed: requestSelectionConfirmed,
+      description: requestDescription,
+      email: requestEmail,
+      name: requestName,
+      phone: requestPhone,
+      cep: requestCep,
+      cepResult: requestCepResult,
+      street: requestStreet,
+      address: requestAddress,
+      addressNumber: requestAddressNumber,
+      addressComplement: requestAddressComplement,
+      neighborhoodId: requestNeighborhoodId,
+      step: requestStep,
+      savedAt: Date.now(),
+    }
+    try { window.localStorage.setItem(REQUEST_MODAL_DRAFT_KEY, JSON.stringify(draft)) }
+    catch (error) { console.warn('Não foi possível salvar os dados temporários da solicitação:', error) }
+  }, [requestOpen, requestCategory, requestSelectedServices, requestSelectionConfirmed, requestDescription, requestEmail, requestName, requestPhone, requestCep, requestCepResult, requestStreet, requestAddress, requestAddressNumber, requestAddressComplement, requestNeighborhoodId, requestStep]) 
 
   const skipAppHistoryRef = useRef(false)
   const lastAppHistoryRef = useRef(null)
