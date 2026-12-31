@@ -4200,6 +4200,9 @@ function App() {
   const [adminError, setAdminError] = useState('')
   const [adminSuccess, setAdminSuccess] = useState('')
   const [pendingModeration, setPendingModeration] = useState(null)
+  const [adminDialog, setAdminDialog] = useState(null)
+  const adminDialogResolver = useRef(null)
+  const [adminDialogValue, setAdminDialogValue] = useState('')
   const [account, setAccount] = useState('client')
   const [authMode, setAuthMode] = useState(null)
   const [fullName, setFullName] = useState('')
@@ -4825,6 +4828,24 @@ function App() {
     }
   }
 
+  function openAdminDialog(options) {
+    return new Promise(resolve => {
+      adminDialogResolver.current = resolve
+      setAdminDialogValue(options.defaultValue || '')
+      setAdminDialog(options)
+    })
+  }
+
+  function closeAdminDialog(result) {
+    setAdminDialog(null)
+    const resolve = adminDialogResolver.current
+    adminDialogResolver.current = null
+    if (resolve) resolve(result)
+  }
+
+  const adminConfirm = message => openAdminDialog({ type: 'confirm', title: 'Confirmar ação', message, confirmLabel: 'Confirmar' })
+  const adminPrompt = (message, required = false) => openAdminDialog({ type: 'prompt', title: 'Informação necessária', message, required, confirmLabel: 'Continuar' })
+
   async function bulkModerateRequests(action) {
     const eligible = adminRequests.filter(request =>
       selectedAdminRequestIds.includes(request.id) &&
@@ -4837,7 +4858,7 @@ function App() {
     }
     const labels = { publish: 'aprovar e publicar', archive: 'arquivar', request_changes: 'pedir ajustes' }
     const reason = action === 'request_changes'
-      ? window.prompt('Orientação comum para os pedidos selecionados (obrigatória):')
+      ? await adminPrompt('Orientação comum para os pedidos selecionados (obrigatória):', true)
       : null
     if (action === 'request_changes' && !reason?.trim()) return
     const label = labels[action] || action
@@ -4845,7 +4866,7 @@ function App() {
       setPendingModeration({ action, requestIds: eligible.map(request => request.id), message: `Deseja realmente aprovar e publicar ${eligible.length} pedido(s) selecionado(s)?` })
       return
     }
-    if (!window.confirm(`Confirma ${label} em ${eligible.length} pedido(s) selecionado(s)?`)) return
+    if (!await adminConfirm(`Confirma ${label} em ${eligible.length} pedido(s) selecionado(s)?`)) return
     setAdminLoading(true)
     setAdminError('')
     const failures = []
@@ -4870,7 +4891,7 @@ function App() {
       setAdminError('Selecione ao menos um pedido confirmado para excluir.')
       return
     }
-    if (!window.confirm(`Excluir permanentemente ${eligible.length} pedido(s) selecionado(s)? Esta ação não pode ser desfeita.`)) return
+    if (!await adminConfirm(`Excluir permanentemente ${eligible.length} pedido(s) selecionado(s)? Esta ação não pode ser desfeita.`)) return
     setAdminLoading(true)
     setAdminError('')
     const failures = []
@@ -4895,13 +4916,13 @@ function App() {
   async function moderateRequest(requestId, action) {
     const labels = { publish: 'aprovar e publicar', reject: 'recusar', archive: 'arquivar', restore: 'restaurar para a fila de análise', reserve: 'reservar para atendimento próprio', request_changes: 'solicitar ajustes' }
     const needsReason = ['reject', 'request_changes'].includes(action)
-    const reason = needsReason ? window.prompt(`Motivo para ${labels[action]} (obrigatório):`) : null
+    const reason = needsReason ? await adminPrompt(`Motivo para ${labels[action]} (obrigatório):`, true) : null
     if (needsReason && !reason?.trim()) return
     if (action === 'publish') {
       setPendingModeration({ action, requestIds: [requestId], message: `Deseja realmente aprovar e publicar o pedido nº ${requestId}?` })
       return
     }
-    if (!window.confirm(`Confirma ${labels[action]} o pedido #${requestId}?`)) return
+    if (!await adminConfirm(`Confirma ${labels[action]} o pedido #${requestId}?`)) return
     const { error } = await supabase.rpc('admin_moderate_service_request', {
       p_request_id: requestId, p_action: action, p_reason: reason || null,
     })
@@ -4947,7 +4968,7 @@ function App() {
 
   async function deleteAdminRequest(request) {
     if (!request?.id || request.id < 1) return
-    const confirmed = window.confirm(`Excluir permanentemente o pedido #${request.id}? Esta ação não pode ser desfeita.`)
+    const confirmed = await adminConfirm(`Excluir permanentemente o pedido #${request.id}? Esta ação não pode ser desfeita.`)
     if (!confirmed) return
     setAdminLoading(true)
     setAdminError('')
@@ -6013,7 +6034,7 @@ function App() {
               {photo.photo_url ? <a href={photo.photo_url} target="_blank" rel="noreferrer" style={{display:'block',width:'fit-content'}}><img src={photo.photo_url} alt={'Foto adicional do pedido '+photo.request_id} style={{width:'100%',maxWidth:360,maxHeight:300,objectFit:'contain',borderRadius:14,border:'1px solid #e2e8f0',background:'#f8fafc'}}/></a> : <div style={{padding:12,borderRadius:12,background:'#fff1f2',color:'#9f1239',fontSize:13}}>Não foi possível carregar a prévia desta foto. Atualize o painel ou confira o arquivo no armazenamento.</div>}
               <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>
                 <button className="access-primary" disabled={adminLoading} onClick={async()=>{setAdminLoading(true);const {error}=await supabase.rpc('admin_moderate_request_photo',{p_photo_id:photo.id,p_action:'approve',p_reason:null});if(error)setAdminError('Não foi possível aprovar a foto: '+error.message);await loadAdminRequests();setAdminLoading(false)}}>Aprovar foto</button>
-                <button className="admin-action-danger" disabled={adminLoading} onClick={async()=>{const reason=window.prompt('Motivo da recusa (opcional):');if(reason===null)return;setAdminLoading(true);const {error}=await supabase.rpc('admin_moderate_request_photo',{p_photo_id:photo.id,p_action:'reject',p_reason:reason||null});if(error)setAdminError('Não foi possível recusar a foto: '+error.message);await loadAdminRequests();setAdminLoading(false)}}>Recusar foto</button>
+                <button className="admin-action-danger" disabled={adminLoading} onClick={async()=>{const reason=await adminPrompt('Motivo da recusa (opcional):');if(reason===null)return;setAdminLoading(true);const {error}=await supabase.rpc('admin_moderate_request_photo',{p_photo_id:photo.id,p_action:'reject',p_reason:reason||null});if(error)setAdminError('Não foi possível recusar a foto: '+error.message);await loadAdminRequests();setAdminLoading(false)}}>Recusar foto</button>
               </div>
             </article>)}
           </div>}
@@ -6028,7 +6049,7 @@ function App() {
               {adminExpandedPhotoIds.includes(photo.id) && <>
                 <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>
                   <button className="access-primary" disabled={adminLoading} onClick={async()=>{setAdminLoading(true);const {error}=await supabase.rpc('admin_moderate_request_photo',{p_photo_id:photo.id,p_action:'approve',p_reason:null});if(error)setAdminError('Não foi possível aprovar a foto: '+error.message);await loadAdminRequests();setAdminLoading(false)}}>Aprovar foto</button>
-                  <button className="nav-link" disabled={adminLoading} onClick={async()=>{const reason=window.prompt('Motivo da recusa (opcional):');if(reason===null)return;setAdminLoading(true);const {error}=await supabase.rpc('admin_moderate_request_photo',{p_photo_id:photo.id,p_action:'reject',p_reason:reason||null});if(error)setAdminError('Não foi possível recusar a foto: '+error.message);await loadAdminRequests();setAdminLoading(false)}}>Recusar foto</button>
+                  <button className="nav-link" disabled={adminLoading} onClick={async()=>{const reason=await adminPrompt('Motivo da recusa (opcional):');if(reason===null)return;setAdminLoading(true);const {error}=await supabase.rpc('admin_moderate_request_photo',{p_photo_id:photo.id,p_action:'reject',p_reason:reason||null});if(error)setAdminError('Não foi possível recusar a foto: '+error.message);await loadAdminRequests();setAdminLoading(false)}}>Recusar foto</button>
                 </div>
               </>}
             </article>)}
@@ -6323,6 +6344,17 @@ function App() {
         </section>}
       </main>
 
+      {adminDialog && <div role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) closeAdminDialog(null) }} style={{position:'fixed',inset:0,zIndex:11000,background:'rgba(15,23,42,.42)',display:'grid',placeItems:'center',padding:18}}>
+        <section role="dialog" aria-modal="true" aria-labelledby="admin-dialog-title" style={{width:'min(100%,440px)',background:'#fff',color:'#243247',borderRadius:18,padding:22,boxShadow:'0 20px 60px rgba(15,23,42,.2)',border:'1px solid #e8edf3'}}>
+          <h2 id="admin-dialog-title" style={{fontSize:19,margin:'0 0 10px',fontWeight:750,color:'#172b45'}}>{adminDialog.title || 'Confirmar ação'}</h2>
+          <p style={{fontSize:14,lineHeight:1.55,color:'#526171',margin:'0 0 16px',whiteSpace:'pre-wrap'}}>{adminDialog.message}</p>
+          {adminDialog.type==='prompt' && <textarea autoFocus value={adminDialogValue} onChange={event=>setAdminDialogValue(event.target.value)} placeholder="Digite aqui..." rows={4} style={{width:'100%',boxSizing:'border-box',resize:'vertical',border:'1px solid #d8e0e9',borderRadius:12,padding:12,font:'inherit',color:'#243247',background:'#fff',outlineColor:'#f97316',marginBottom:16}}/>}
+          <div style={{display:'flex',justifyContent:'flex-end',gap:10,flexWrap:'wrap'}}>
+            <button type="button" onClick={()=>closeAdminDialog(null)} style={{minHeight:42,padding:'10px 16px',borderRadius:12,border:'1px solid #dce3eb',background:'#fff',color:'#475569',fontWeight:700}}>Cancelar</button>
+            <button type="button" disabled={adminDialog.type==='prompt'&&adminDialog.required&&!adminDialogValue.trim()} onClick={()=>closeAdminDialog(adminDialog.type==='prompt'?adminDialogValue: true)} style={{minHeight:42,padding:'10px 16px',borderRadius:12,border:0,background:'#f97316',color:'#fff',fontWeight:750,opacity:adminDialog.type==='prompt'&&adminDialog.required&&!adminDialogValue.trim()?.55:1}}>{adminDialog.confirmLabel || 'Confirmar'}</button>
+          </div>
+        </section>
+      </div>}
       {pendingModeration && <div role="presentation" onMouseDown={event => { if (event.target === event.currentTarget && !adminLoading) setPendingModeration(null) }} style={{position:'fixed',inset:0,zIndex:10000,background:'rgba(15,23,42,.48)',display:'grid',placeItems:'center',padding:20}}>
         <section role="dialog" aria-modal="true" aria-labelledby="publish-confirm-title" style={{width:'min(100%,420px)',background:'#fff',borderRadius:18,padding:'24px 22px',boxShadow:'0 24px 70px rgba(15,23,42,.24)'}}>
           <div style={{width:42,height:42,borderRadius:12,background:'#eaf6ef',color:'#18794e',display:'grid',placeItems:'center',fontSize:22,marginBottom:14}}>✓</div>
