@@ -2146,6 +2146,43 @@ function getRequestPhotoMimeType(file) {
   return ({ jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', heic: 'image/heic', heif: 'image/heif' })[extension] || ''
 }
 
+async function compressRequestPhotoForModeration(file) {
+  try {
+    if (typeof createImageBitmap !== 'function') return file
+    const bitmap = await createImageBitmap(file)
+    const scale = Math.min(1, 768 / Math.max(bitmap.width, bitmap.height))
+    const width = Math.max(1, Math.round(bitmap.width * scale))
+    const height = Math.max(1, Math.round(bitmap.height * scale))
+    const canvas = document.createElement('canvas')
+    canvas.width = width
+    canvas.height = height
+    const context = canvas.getContext('2d', { alpha: false })
+    if (!context) {
+      bitmap.close?.()
+      return file
+    }
+    context.fillStyle = '#fff'
+    context.fillRect(0, 0, width, height)
+    context.drawImage(bitmap, 0, 0, width, height)
+    bitmap.close?.()
+    const toJpeg = quality => new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', quality))
+    let blob = await toJpeg(0.76)
+    if (!blob) return file
+    if (blob.size > 5 * 1024 * 1024) blob = await toJpeg(0.55)
+    if (!blob || blob.size > 5 * 1024 * 1024) return file
+    const baseName = String(file.name || 'foto-servico').replace(/\.[^.]+$/, '') || 'foto-servico'
+    return new File([blob], baseName + '.jpg', {
+      type: 'image/jpeg',
+      lastModified: file.lastModified || Date.now(),
+    })
+  } catch (error) {
+    // Formatos que o navegador não consegue decodificar permanecem privados:
+    // a Edge Function os encaminha para revisão humana sem chamar a OpenAI.
+    console.warn('Não foi possível reduzir a foto no navegador; ela ficará para moderação humana.', error)
+    return file
+  }
+}
+
 function openRequestPhotoDb() {
   return new Promise((resolve, reject) => {
     const request = window.indexedDB.open('servico-certo-local', 1)
@@ -2369,14 +2406,16 @@ function ClientRequestForm({ services, onBack, onEditDetails, onDone }) {
     setPhotos(current => current.filter((_, photoIndex) => photoIndex !== index));
   }
 
-  function selectPhotos(event) {
-    const chosen = Array.from(event.target.files || []);
-    if (chosen.length + photos.length > 5) { setNotice('Você pode anexar no máximo 5 fotos.'); event.target.value=''; return; }
-    const invalid = chosen.find(file => !getRequestPhotoMimeType(file) || file.size > 5*1024*1024);
-    if (invalid) { setNotice('Cada foto deve ser JPG, PNG, WebP ou HEIC/HEIF de até 5 MB.'); event.target.value=''; return; }
-    setPhotos(current => [...current, ...chosen]);
-    setNotice('');
-    event.target.value='';
+  async function selectPhotos(event) {
+    const input = event.target
+    const chosen = Array.from(input.files || [])
+    if (chosen.length + photos.length > 5) { setNotice('Você pode anexar no máximo 5 fotos.'); input.value=''; return }
+    const invalid = chosen.find(file => !getRequestPhotoMimeType(file) || file.size > 5*1024*1024)
+    if (invalid) { setNotice('Cada foto deve ser JPG, PNG, WebP ou HEIC/HEIF de até 5 MB.'); input.value=''; return }
+    const prepared = await Promise.all(chosen.map(compressRequestPhotoForModeration))
+    setPhotos(current => [...current, ...prepared])
+    setNotice('')
+    input.value=''
   }
 
   async function submit(event) {
@@ -2422,7 +2461,7 @@ function ClientRequestForm({ services, onBack, onEditDetails, onDone }) {
       });
       if (intakeError) throw intakeError;
       for (let index=0; index<photos.length; index+=1) {
-        const file = photos[index];
+        const file = await compressRequestPhotoForModeration(photos[index]);
         const mime = getRequestPhotoMimeType(file);
         const safeName = file.name.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-zA-Z0-9._-]/g,'-').slice(-80);
         const path = user.id + '/' + submissionKey + '/' + index + '-' + safeName;
@@ -2720,11 +2759,12 @@ function ClientRequestsPortal({ onNewRequest, onEditDetails, onSwitchAccount, on
       const { data: sessionData, error: sessionError } = await supabase.auth.getSession()
       if (sessionError || !sessionData.session?.user) throw sessionError || new Error('Sua sessão expirou. Entre novamente para adicionar fotos.')
       const user = sessionData.session.user
-      for (const file of selected) {
-        const safeName = file.name.normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').replace(/[^a-zA-Z0-9._-]/g, '-').slice(-70) || 'foto'
+      for (const originalFile of selected) {
+        const file = await compressRequestPhotoForModeration(originalFile)
+        const safeName = file.name.normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').replace(/[^a-zA-Z0-9._-]/g, '-').slice(-70) || 'foto.jpg'
         const unique = (typeof crypto !== 'undefined' && crypto.randomUUID) ? crypto.randomUUID() : Date.now() + '-' + Math.random().toString(36).slice(2)
         const path = user.id + '/pedido-' + request.id + '/' + unique + '-' + safeName
-        const contentType = file.type || (file.name.toLowerCase().endsWith('.png') ? 'image/png' : file.name.toLowerCase().endsWith('.webp') ? 'image/webp' : 'image/jpeg')
+        const contentType = file.type || 'image/jpeg'
         const { error: uploadError } = await supabase.storage.from('service-request-photos').upload(path, file, { upsert: false, contentType })
         if (uploadError) throw uploadError
         uploaded.push(path)
@@ -4397,16 +4437,18 @@ function App() {
     )
   }, [currentPage, authMode, requestOpen, requestStep, selectedCategory])
 
-  function handleRequestPhotoSelection(event) {
-    const files = Array.from(event.target.files || [])
+  async function handleRequestPhotoSelection(event) {
+    const input = event.target
+    const files = Array.from(input.files || [])
     if (!files.length) return
-    if (requestPhotos.length + files.length > 5) { setRequestNotice('Você pode anexar no máximo 5 fotos.'); event.target.value = ''; return }
+    if (requestPhotos.length + files.length > 5) { setRequestNotice('Você pode anexar no máximo 5 fotos.'); input.value = ''; return }
     const invalid = files.find(file => !getRequestPhotoMimeType(file) || file.size > 5 * 1024 * 1024)
-    if (invalid) { setRequestNotice('Cada foto deve ser JPG, PNG, WebP ou HEIC/HEIF de até 5 MB.'); event.target.value = ''; return }
-    setRequestPhotos(current => [...current, ...files])
+    if (invalid) { setRequestNotice('Cada foto deve ser JPG, PNG, WebP ou HEIC/HEIF de até 5 MB.'); input.value = ''; return }
+    const prepared = await Promise.all(files.map(compressRequestPhotoForModeration))
+    setRequestPhotos(current => [...current, ...prepared])
     setRequestWantsPhotos('yes')
     setRequestNotice('')
-    event.target.value = ''
+    input.value = ''
   }
 
   function removeRequestPhoto(index) {
@@ -4450,7 +4492,7 @@ function App() {
     if (pendingPhotos.length > 5) throw new Error('O limite é de 5 fotos por solicitação.')
     const photoPaths = []
     for (let index = 0; index < pendingPhotos.length; index += 1) {
-      const file = pendingPhotos[index]
+      const file = await compressRequestPhotoForModeration(pendingPhotos[index])
       const photoMime = getRequestPhotoMimeType(file)
       if (!photoMime || file.size > 5 * 1024 * 1024) throw new Error('Cada foto deve ser JPG, PNG, WebP ou HEIC/HEIF de até 5 MB.')
       const safeName = file.name.normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').replace(/[^a-zA-Z0-9._-]/g, '-').slice(-80)
