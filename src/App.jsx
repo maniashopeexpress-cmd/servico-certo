@@ -2369,6 +2369,8 @@ function ClientAccountSettings({ onBack, onContinue, activateClientRole = false 
 
 
 const CLIENT_AUTH_REQUEST_DRAFT_KEY = 'servico-certo-client-auth-request-draft';
+const REQUEST_MODAL_DRAFT_KEY = 'servico-certo-request-modal-draft';
+const REQUEST_MODAL_PHOTOS_KEY = 'servico-certo-request-modal-photos';
 const CLIENT_AUTH_REQUEST_PHOTO_DB = 'servico-certo-client-request-drafts';
 
 function openClientRequestPhotoDb() {
@@ -4349,9 +4351,75 @@ function App() {
   const [currentUserAccountLabel, setCurrentUserAccountLabel] = useState('')
   const [homeAccountMenuOpen, setHomeAccountMenuOpen] = useState(false)
   const initialAuthenticatedRouteHandled = useRef(false)
-  const requestFlowActiveRef = useRef(Boolean(window.localStorage.getItem('servico-certo-client-auth-request-draft')))
+  const requestFlowActiveRef = useRef(Boolean(window.localStorage.getItem('servico-certo-client-auth-request-draft') || window.localStorage.getItem(REQUEST_MODAL_DRAFT_KEY)))
   const currentPageRef = useRef(currentPage)
   currentPageRef.current = currentPage
+
+  useEffect(() => {
+    let active = true
+    const restoreRequestModalDraft = async () => {
+      try {
+        const raw = window.localStorage.getItem(REQUEST_MODAL_DRAFT_KEY)
+        if (!raw) { requestModalDraftHydrated.current = true; return }
+        const draft = JSON.parse(raw)
+        if (!draft || typeof draft !== 'object' || !draft.category) { requestModalDraftHydrated.current = true; return }
+        const photos = await loadPendingRequestPhotos(REQUEST_MODAL_PHOTOS_KEY).catch(() => [])
+        if (!active) return
+        setRequestCategory(draft.category || '')
+        setRequestSelectedServices(Array.isArray(draft.selectedServices) ? draft.selectedServices : [])
+        setRequestSelectionConfirmed(Boolean(draft.selectionConfirmed))
+        setRequestDescription(draft.description || '')
+        setRequestEmail(draft.email || '')
+        setRequestName(draft.name || '')
+        setRequestPhone(draft.phone || '')
+        setRequestCep(draft.cep || '')
+        setRequestCepResult(draft.cepResult || null)
+        setRequestStreet(draft.street || '')
+        setRequestAddress(draft.address || '')
+        setRequestAddressNumber(draft.addressNumber || '')
+        setRequestAddressComplement(draft.addressComplement || '')
+        setRequestNeighborhoodId(draft.neighborhoodId || null)
+        setRequestPhotos(Array.isArray(photos) ? photos : [])
+        setRequestWantsPhotos(photos?.length ? 'yes' : '')
+        setRequestTermsAccepted(false)
+        setRequestStep(isAuthenticated ? 'details' : (draft.step || 'details'))
+        setRequestOpen(true)
+        setExpandedCategory('')
+        requestFlowActiveRef.current = true
+        setCurrentPage('home')
+      } catch (error) {
+        console.warn('Não foi possível restaurar o formulário da solicitação:', error)
+      } finally {
+        if (active) requestModalDraftHydrated.current = true
+      }
+    }
+    restoreRequestModalDraft()
+    return () => { active = false }
+  }, [])
+
+  useEffect(() => {
+    if (!requestModalDraftHydrated.current || !requestOpen || !requestCategory) return
+    const draft = {
+      category: requestCategory,
+      selectedServices: requestSelectedServices,
+      selectionConfirmed: requestSelectionConfirmed,
+      description: requestDescription,
+      email: requestEmail,
+      name: requestName,
+      phone: requestPhone,
+      cep: requestCep,
+      cepResult: requestCepResult,
+      street: requestStreet,
+      address: requestAddress,
+      addressNumber: requestAddressNumber,
+      addressComplement: requestAddressComplement,
+      neighborhoodId: requestNeighborhoodId,
+      step: requestStep,
+      savedAt: Date.now(),
+    }
+    try { window.localStorage.setItem(REQUEST_MODAL_DRAFT_KEY, JSON.stringify(draft)) }
+    catch (error) { console.warn('Não foi possível salvar os dados temporários da solicitação:', error) }
+  }, [requestOpen, requestCategory, requestSelectedServices, requestSelectionConfirmed, requestDescription, requestEmail, requestName, requestPhone, requestCep, requestCepResult, requestStreet, requestAddress, requestAddressNumber, requestAddressComplement, requestNeighborhoodId, requestStep])
   const [professionalAreaNotice, setProfessionalAreaNotice] = useState('')
   const [showClientAreaPrompt, setShowClientAreaPrompt] = useState(false)
   const [clientDetailsReturnPage, setClientDetailsReturnPage] = useState('client-portal')
@@ -4504,6 +4572,7 @@ function App() {
   const [requestLocationSuggestions, setRequestLocationSuggestions] = useState([])
   const [requestPhotos, setRequestPhotos] = useState([])
   const [requestWantsPhotos, setRequestWantsPhotos] = useState('')
+  const requestModalDraftHydrated = useRef(false)
   const [requestCode, setRequestCode] = useState('')
   const [requestBusy, setRequestBusy] = useState(false)
   const [requestNotice, setRequestNotice] = useState('')
@@ -4559,16 +4628,32 @@ function App() {
     )
   }, [currentPage, authMode, requestOpen, requestStep, selectedCategory])
 
-  function handleRequestPhotoSelection(event) {
-    const files = Array.from(event.target.files || [])
+  async function handleRequestPhotoSelection(event) {
+    const input = event.target
+    const files = Array.from(input.files || [])
     if (!files.length) return
-    if (requestPhotos.length + files.length > 5) { setRequestNotice('Você pode anexar no máximo 5 fotos.'); event.target.value = ''; return }
+    if (requestPhotos.length + files.length > 5) { setRequestNotice('Você pode anexar no máximo 5 fotos.'); input.value = ''; return }
     const invalid = files.find(file => !getRequestPhotoMimeType(file) || file.size > 5 * 1024 * 1024)
-    if (invalid) { setRequestNotice('Cada foto deve ser JPG, PNG, WebP ou HEIC/HEIF de até 5 MB.'); event.target.value = ''; return }
-    setRequestPhotos(current => [...current, ...files])
-    setRequestWantsPhotos('yes')
-    setRequestNotice('')
-    event.target.value = ''
+    if (invalid) { setRequestNotice('Cada foto deve ser JPG, PNG, WebP ou HEIC/HEIF de até 5 MB.'); input.value = ''; return }
+    const nextPhotos = [...requestPhotos, ...files]
+    try {
+      await savePendingRequestPhotos(REQUEST_MODAL_PHOTOS_KEY, nextPhotos)
+      const snapshot = {
+        category: requestCategory, selectedServices: requestSelectedServices,
+        selectionConfirmed: requestSelectionConfirmed, description: requestDescription,
+        email: requestEmail, name: requestName, phone: requestPhone, cep: requestCep,
+        cepResult: requestCepResult, street: requestStreet, address: requestAddress,
+        addressNumber: requestAddressNumber, addressComplement: requestAddressComplement,
+        neighborhoodId: requestNeighborhoodId, step: requestStep, savedAt: Date.now(),
+      }
+      window.localStorage.setItem(REQUEST_MODAL_DRAFT_KEY, JSON.stringify(snapshot))
+      setRequestPhotos(nextPhotos)
+      setRequestWantsPhotos('yes')
+      setRequestNotice('')
+    } catch (error) {
+      setRequestNotice('A foto foi selecionada, mas não conseguimos guardá-la com segurança. Mantenha esta tela aberta e tente novamente.')
+      console.error('Falha ao preservar a foto selecionada:', error)
+    } finally { input.value = '' }
   }
 
   function removeRequestPhoto(index) {
@@ -4637,6 +4722,8 @@ function App() {
     const completedDraft = { ...draft, requestId, status: (!draft.description?.trim() && photoPaths.length === 0) ? 'open' : 'pending_review' }
     setClientRequest(completedDraft)
     localStorage.removeItem('servico-certo-pending-request')
+    localStorage.removeItem(REQUEST_MODAL_DRAFT_KEY)
+    await deletePendingRequestPhotos(REQUEST_MODAL_PHOTOS_KEY)
     await deletePendingRequestPhotos(draft.submissionKey)
     setRequestPhotos([])
     setRequestStep('complete')
@@ -5797,6 +5884,8 @@ function App() {
 
   function closeRequestToSelectedCategory() {
     requestFlowActiveRef.current = false
+    window.localStorage.removeItem(REQUEST_MODAL_DRAFT_KEY)
+    deletePendingRequestPhotos(REQUEST_MODAL_PHOTOS_KEY).catch(error => console.warn('Não foi possível limpar as fotos temporárias:', error))
     setRequestOpen(false)
     const matchingService = services.find(service => normalizeServiceName(service.name) === normalizeServiceName(requestCategory))
     if (matchingService) {
@@ -6298,7 +6387,7 @@ function App() {
           </div>
         </section>
 
-        {requestOpen && !expandedCategory && <div className="request-modal-backdrop" onClick={() => setRequestOpen(false)}>
+        {requestOpen && !expandedCategory && <div className="request-modal-backdrop" onClick={closeRequestToSelectedCategory}>
           <section className="request-modal-client" id="solicitar-servico" aria-label="Solicitar um serviço" role="dialog" aria-modal="true" onClick={e => e.stopPropagation()}>
             <button type="button" className="request-close" onClick={closeRequestToSelectedCategory} aria-label="Voltar à seleção de serviços">×</button>
             {requestStep === 'email' && <div className="request-confirm">
