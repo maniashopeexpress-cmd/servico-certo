@@ -168,6 +168,13 @@ async function runOpenAIVisionCompatibility(contextText: string, imageUrls: stri
   };
 }
 
+async function sha256StorageObject(admin: ReturnType<typeof createClient>, path: string) {
+  const { data, error } = await admin.storage.from("service-request-photos").download(path);
+  if (error || !data) throw error || new Error("Não foi possível ler a foto para verificar repetição.");
+  const digest = await crypto.subtle.digest("SHA-256", await data.arrayBuffer());
+  return Array.from(new Uint8Array(digest)).map((value) => value.toString(16).padStart(2, "0")).join("");
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return jsonResponse({ error: "Método não permitido." }, 405);
@@ -196,15 +203,19 @@ Deno.serve(async (req: Request) => {
 
   let requestId: number | null = null;
   let photoPath: string | null = null;
+  let photoPaths: string[] = [];
   let mode = "request";
-  let photoSubmissionId: number | null = null;
-  let visionTestClaimed = false;
+  let photoSubmissionIds: number[] = [];
+  let visionAttemptId: number | null = null;
 
   try {
     const body = await req.json();
     requestId = Number(body.request_id);
     mode = body.mode === "photo" ? "photo" : "request";
     photoPath = typeof body.photo_path === "string" ? body.photo_path : null;
+    photoPaths = Array.isArray(body.photo_paths)
+      ? body.photo_paths.filter((path: unknown): path is string => typeof path === "string")
+      : photoPath ? [photoPath] : [];
     if (!Number.isSafeInteger(requestId) || requestId <= 0) {
       return jsonResponse({ error: "Solicitação inválida." }, 400);
     }
@@ -217,27 +228,27 @@ Deno.serve(async (req: Request) => {
       .maybeSingle();
     if (requestError) throw requestError;
     if (!request) return jsonResponse({ error: "Solicitação não encontrada." }, 404);
-    if (request.status !== "pending_review" && mode === "request") {
+    if (mode === "request" && request.status !== "pending_review") {
       return jsonResponse({ ok: true, skipped: true, reason: "A solicitação já saiu da fila inicial." });
     }
-
+    if (mode === "photo" && !["needs_changes", "pending_review"].includes(request.status)) {
+      return jsonResponse({ ok: true, skipped: true, reason: "A solicitação não está aguardando correção de foto." });
+    }
     let selectedPhotoPaths: string[] = Array.isArray(request.photo_paths) ? request.photo_paths : [];
     if (mode === "photo") {
-      if (!photoPath || !photoPath.startsWith(authData.user.id + "/pedido-" + requestId + "/")) {
+      if (!photoPaths.length || photoPaths.some((path) => !path.startsWith(authData.user.id + "/pedido-" + requestId + "/"))) {
         return jsonResponse({ error: "Foto inválida." }, 400);
       }
-      const { data: submission, error: submissionError } = await admin
-        .from("service_request_photo_submissions")
-        .select("id,photo_path,status")
-        .eq("request_id", requestId)
-        .eq("client_id", authData.user.id)
-        .eq("photo_path", photoPath)
-        .eq("status", "pending_review")
-        .maybeSingle();
+      const { data: submissions, error: submissionError } = await admin
+        .from("service_request_photo_submissions").select("id,photo_path,status")
+        .eq("request_id", requestId).eq("client_id", authData.user.id)
+        .in("photo_path", photoPaths).eq("status", "pending_review");
       if (submissionError) throw submissionError;
-      if (!submission) return jsonResponse({ ok: true, skipped: true, reason: "Foto já processada ou não encontrada." });
-      photoSubmissionId = Number(submission.id);
-      selectedPhotoPaths = [photoPath];
+      if (!submissions || submissions.length !== photoPaths.length) {
+        return jsonResponse({ ok: true, skipped: true, reason: "Uma ou mais fotos já foram processadas ou não foram encontradas." });
+      }
+      photoSubmissionIds = submissions.map((submission: any) => Number(submission.id));
+      selectedPhotoPaths = photoPaths;
     }
 
     // Regra 1: sem foto e sem descrição, aprovar sem chamar a IA.
@@ -318,7 +329,7 @@ Deno.serve(async (req: Request) => {
     // não consumimos análise visual paga.
     const moderation = await runOpenAIModeration(moderationInput, openAiKey);
     const categories = moderation.categories || {};
-    let decision: "approve" | "review" = "review";
+    let decision: "approve" | "review" | "needs_changes" = "review";
     let confidence = 0;
     let reason = "Conteúdo encaminhado para conferência humana.";
     let model = "omni-moderation-latest";
@@ -331,76 +342,58 @@ Deno.serve(async (req: Request) => {
       confidence = 1;
       reason = "Análise gratuita de segurança concluída; não havia foto para verificar compatibilidade.";
     } else {
-      // A tabela possui uma única vaga (id=1): no máximo uma chamada visual paga neste teste.
-      const { data: claim, error: claimError } = await admin
-        .from("ai_vision_test_gate")
-        .insert({ id: 1, request_id: requestId, mode, model: "gpt-5.4-mini", status: "claimed" })
-        .select("id")
-        .maybeSingle();
-      if (claimError && claimError.code !== "23505") throw claimError;
-      if (!claim) {
-        reason = "A análise visual paga deste teste já foi utilizada. Foto encaminhada para conferência humana.";
+      const photoHashes = await Promise.all(selectedPhotoPaths.map((path) => sha256StorageObject(admin, path)));
+      const { data: attemptRows, error: attemptError } = await admin.rpc("register_service_request_photo_attempt", { p_request_id: requestId, p_photo_hashes: photoHashes });
+      if (attemptError) throw attemptError;
+      const attempt = Array.isArray(attemptRows) ? attemptRows[0] : attemptRows;
+      if (!attempt || !Number.isSafeInteger(Number(attempt.attempt_id))) throw new Error("Não foi possível registrar a tentativa de análise da foto.");
+      visionAttemptId = Number(attempt.attempt_id);
+      const incompatibleCountBefore = Number(attempt.incompatible_count_before || 0);
+      if (attempt.repeated_photo === true) {
+        decision = "review";
+        reason = "A mesma foto já foi enviada anteriormente nesta solicitação. O pedido foi encaminhado para conferência humana.";
+        model = "omni-moderation-latest + hash SHA-256";
+        const { error: repeatError } = await admin.from("service_request_ai_photo_attempts").update({ outcome: "repeated" }).eq("id", visionAttemptId);
+        if (repeatError) throw repeatError;
       } else {
-        visionTestClaimed = true;
         visionResult = await runOpenAIVisionCompatibility(contextText, signedUrls, openAiKey);
         const compatible = visionResult.compatibility === "compatible";
-        decision = compatible ? "approve" : "review";
+        decision = compatible ? "approve" : visionResult.compatibility === "incompatible" ? (incompatibleCountBefore >= 2 ? "review" : "needs_changes") : "review";
         confidence = compatible ? 1 : 0;
         reason = compatible
           ? "A análise gratuita de segurança passou e a análise visual considerou a foto compatível com o serviço."
           : visionResult.compatibility === "incompatible"
-            ? "Verifique a foto enviada. A imagem parece não corresponder ao serviço solicitado."
+            ? (incompatibleCountBefore >= 2 ? "Terceira tentativa incompatível nesta solicitação. Encaminhada para conferência humana." : "Por favor, corrija sua foto. A imagem parece não corresponder ao serviço solicitado. A solicitação não foi publicada.")
             : "Não foi possível confirmar se a foto corresponde ao serviço. O pedido ficará para conferência humana.";
         model = "omni-moderation-latest + gpt-5.4-mini";
-        const { error: usageError } = await admin.from("ai_vision_test_gate").update({
-          status: "completed",
-          prompt_tokens: visionResult.promptTokens,
-          completion_tokens: visionResult.completionTokens,
-          total_tokens: visionResult.totalTokens,
-          estimated_cost_usd: visionResult.estimatedCostUsd,
-          result: { compatibility: visionResult.compatibility, reason: visionResult.reason, image_count: signedUrls.length },
-        }).eq("id", 1);
-        if (usageError) throw usageError;
+        const { error: attemptUpdateError } = await admin.from("service_request_ai_photo_attempts").update({ outcome: visionResult.compatibility }).eq("id", visionAttemptId);
+        if (attemptUpdateError) throw attemptUpdateError;
       }
     }
     const now = new Date().toISOString();
-    const aiStatus = decision === "approve" ? "approved" : "review_required";
-    if (mode === "photo" && photoSubmissionId) {
-      const { error: updateError } = await admin
-        .from("service_request_photo_submissions")
-        .update({
-          status: decision === "approve" ? "approved" : "pending_review",
-          ai_status: aiStatus,
-          ai_decision: decision,
-          ai_confidence: confidence,
-          ai_reason: reason,
-          ai_model: model,
-          ai_checked_at: now,
-          ai_moderation_categories: categories,
-          reviewed_at: decision === "approve" ? now : null,
-          reviewed_by: null,
-        })
-        .eq("id", photoSubmissionId)
-        .eq("status", "pending_review");
-      if (updateError) throw updateError;
-    } else {
-      const { error: updateError } = await admin
-        .from("service_requests")
-        .update({
-          status: decision === "approve" ? "open" : "pending_review",
-          ai_status: aiStatus,
-          ai_decision: decision,
-          ai_confidence: confidence,
-          ai_reason: reason,
-          ai_model: model,
-          ai_checked_at: now,
-          ai_moderation_categories: categories,
-        })
-        .eq("id", requestId)
-        .eq("client_id", authData.user.id)
-        .eq("status", "pending_review");
-      if (updateError) throw updateError;
+    const aiStatus = decision === "approve" ? "approved" : decision === "needs_changes" ? "needs_changes" : "review_required";
+    const requestStatus = decision === "approve" ? "open" : decision === "needs_changes" ? "needs_changes" : "pending_review";
+    if (mode === "photo") {
+      const { error: submissionUpdateError } = await admin.from("service_request_photo_submissions").update({
+        status: decision === "approve" ? "approved" : decision === "needs_changes" ? "rejected" : "pending_review",
+        ai_status: aiStatus, ai_decision: decision === "needs_changes" ? "reject" : decision,
+        ai_confidence: confidence, ai_reason: reason, ai_model: model, ai_checked_at: now,
+        ai_moderation_categories: categories,
+        reviewed_at: decision === "approve" || decision === "needs_changes" ? now : null,
+        reviewed_by: null, rejection_reason: decision === "needs_changes" ? reason : null,
+      }).in("id", photoSubmissionIds).eq("status", "pending_review");
+      if (submissionUpdateError) throw submissionUpdateError;
     }
+    const updateFields: Record<string, unknown> = {
+      status: requestStatus, ai_status: aiStatus, ai_decision: decision === "needs_changes" ? "reject" : decision,
+      ai_confidence: confidence, ai_reason: reason, ai_model: model, ai_checked_at: now,
+      ai_moderation_categories: categories,
+    };
+    if (mode === "photo" && decision === "approve" && request.status === "needs_changes") updateFields.photo_paths = [];
+    const { error: requestUpdateError } = await admin.from("service_requests").update(updateFields)
+      .eq("id", requestId).eq("client_id", authData.user.id)
+      .in("status", mode === "photo" ? ["needs_changes", "pending_review"] : ["pending_review"]);
+    if (requestUpdateError) throw requestUpdateError;
 
     return jsonResponse({
       ok: true,
@@ -408,32 +401,21 @@ Deno.serve(async (req: Request) => {
       decision,
       confidence,
       status: aiStatus,
-      message: decision === "approve" ? "Análise concluída e conteúdo aprovado." : "Conteúdo encaminhado para conferência humana.",
+      message: decision === "approve" ? "Análise concluída e conteúdo aprovado." : decision === "needs_changes" ? "Por favor, corrija sua foto e envie novamente." : "Conteúdo encaminhado para conferência humana.",
     });
   } catch (error) {
-    if (visionTestClaimed) {
-      await admin.from("ai_vision_test_gate").update({
-        status: "error",
-        error_message: String(error instanceof Error ? error.message : error).slice(0, 500),
-      }).eq("id", 1);
-    }
     const reason = "A análise automática não foi concluída. O conteúdo permanece aguardando revisão humana.";
-    if (mode === "photo" && photoPath && requestId) {
+    if (mode === "photo" && photoPaths.length && requestId) {
       await admin.from("service_request_photo_submissions").update({
-        ai_status: "error",
-        ai_decision: "review",
-        ai_reason: reason,
-        ai_model: "omni-moderation-latest",
-        ai_checked_at: new Date().toISOString(),
-      }).eq("request_id", requestId).eq("photo_path", photoPath).eq("status", "pending_review");
-    } else if (requestId) {
+        ai_status: "error", ai_decision: "review", ai_reason: reason,
+        ai_model: "omni-moderation-latest", ai_checked_at: new Date().toISOString(),
+      }).eq("request_id", requestId).in("photo_path", photoPaths).eq("status", "pending_review");
+    }
+    if (requestId) {
       await admin.from("service_requests").update({
-        ai_status: "error",
-        ai_decision: "review",
-        ai_reason: reason,
-        ai_model: "omni-moderation-latest",
-        ai_checked_at: new Date().toISOString(),
-      }).eq("id", requestId).eq("status", "pending_review");
+        status: "pending_review", ai_status: "error", ai_decision: "review",
+        ai_reason: reason, ai_model: "omni-moderation-latest", ai_checked_at: new Date().toISOString(),
+      }).eq("id", requestId).in("status", ["pending_review", "needs_changes"]);
     }
     console.error("AI moderation failed", error);
     return jsonResponse({ error: reason }, 502);
