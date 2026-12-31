@@ -5591,15 +5591,15 @@ function App() {
       setRequestNotice(requestCategory === 'Ar-condicionado' ? 'Selecione ao menos um serviço (instalação, remoção, manutenção ou higienização). Para instalação, remoção e manutenção, selecione também o tipo de equipamento.' : 'Selecione ao menos um serviço específico da categoria.')
       return
     }
-    if (!requestName.trim()) {
+    if (!isAuthenticated && !requestName.trim()) {
       setRequestNotice('Preencha o campo Nome.')
       return
     }
-    if (!requestEmail.trim()) {
+    if (!isAuthenticated && !requestEmail.trim()) {
       setRequestNotice('Preencha o campo E-mail para receber o link de acesso.')
       return
     }
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(requestEmail.trim())) {
+    if (!isAuthenticated && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(requestEmail.trim())) {
       setRequestNotice('Informe um endereço de e-mail válido.')
       return
     }
@@ -5615,16 +5615,16 @@ function App() {
       setRequestNotice('Confira o endereço localizado pelo CEP e preencha o número do imóvel.')
       return
     }
-    const phoneDigits = getPhoneDigits(requestPhone)
-    if (!phoneDigits) {
+    const phoneDigits = isAuthenticated ? '' : getPhoneDigits(requestPhone)
+    if (!isAuthenticated && !phoneDigits) {
       setRequestNotice('Informe seu telefone para que o profissional possa entrar em contato.')
       return
     }
-    if (validAreaCodes.length === 0 || phoneNumberRules.length === 0) {
+    if (!isAuthenticated && (validAreaCodes.length === 0 || phoneNumberRules.length === 0)) {
       setRequestNotice('Não foi possível carregar as regras de validação do telefone. Aguarde um instante e tente novamente.')
       return
     }
-    const phoneValidationError = getBrazilianPhoneError(requestPhone, validAreaCodes, phoneNumberRules, true)
+    const phoneValidationError = isAuthenticated ? '' : getBrazilianPhoneError(requestPhone, validAreaCodes, phoneNumberRules, true)
     if (phoneValidationError) {
       setRequestPhoneError(phoneValidationError)
       setRequestNotice(phoneValidationError)
@@ -5668,6 +5668,17 @@ function App() {
       const { data: sessionData, error: sessionError } = await supabase.auth.getSession()
       if (sessionError) throw sessionError
       const activeUser = sessionData.session?.user
+      if (activeUser) {
+        const { data: ownDetailsData, error: ownDetailsError } = await supabase.rpc('client_get_own_details')
+        if (ownDetailsError) throw ownDetailsError
+        const ownDetails = Array.isArray(ownDetailsData) ? ownDetailsData[0] : ownDetailsData
+        if (!ownDetails?.full_name || !ownDetails?.phone) {
+          throw new Error('Não foi possível localizar seu nome e telefone no cadastro. Atualize seus dados em “Meus dados” e tente novamente.')
+        }
+        draft.name = ownDetails.full_name
+        draft.phone = ownDetails.phone
+        draft.email = activeUser.email || ''
+      }
       if (activeUser?.email && activeUser.email.toLowerCase() !== draft.email.toLowerCase()) {
         throw new Error('Você já está conectado com outro e-mail. Saia da conta ou use o e-mail cadastrado nela.')
       }
@@ -6339,10 +6350,11 @@ function App() {
                     </div>)}
                   </div>}
                 </div>
-                <div className="request-two-cols">
+                {!isAuthenticated && <div className="request-two-cols">
                   <label>Nome<input type="text" name="request-person-label" value={requestName} onChange={e => setRequestName(e.target.value)} placeholder="Digite seu nome" autoComplete="off" required/></label>
                   <label>Telefone<input type="tel" inputMode="tel" name="request-phone-local" value={requestPhone} onChange={e => handleRequestPhoneChange(e.target.value)} placeholder="(11) 99999-9999" maxLength="20" autoComplete="tel" autoCapitalize="off" spellCheck={false} aria-invalid={Boolean(requestPhoneError)} aria-describedby="request-phone-help" required/></label>{requestPhoneError && <small id="request-phone-help" role="alert" style={{color:'var(--danger, #c62828)'}}>{requestPhoneError}</small>}
-                </div>
+                </div>}
+                {isAuthenticated && <p className="form-help">Seus dados de contato serão utilizados diretamente do seu cadastro.</p>}
                 <div className="request-location-field request-cep-field">
                   <label htmlFor="request-cep">CEP do local do serviço</label>
                   <input id="request-cep" type="text" name="service-cep" inputMode="numeric" value={requestCep} onChange={e => { const digits = e.target.value.replace(/\D/g, '').slice(0, 8); const value = digits.length > 5 ? digits.slice(0, 5) + '-' + digits.slice(5) : digits; setRequestCep(value); setRequestCepResult(null); setRequestCepError(''); setRequestStreet(''); setRequestAddress(''); setRequestAddressNumber(''); setRequestAddressComplement(''); setRequestNotice(''); if (digits.length === 8) lookupRequestCep(value) }} onBlur={() => { if (requestCep.replace(/\D/g, '').length === 8 && !requestCepResult && !requestCepLoading) lookupRequestCep() }} onKeyDown={e => { if (e.key === "Enter") { e.preventDefault(); if (!requestCepResult && !requestCepLoading) lookupRequestCep() } }} placeholder="00000-000" autoComplete="postal-code" maxLength={9} aria-describedby="request-cep-help" required/>
