@@ -4509,6 +4509,7 @@ function App() {
   const [requestPhotos, setRequestPhotos] = useState([])
   const [requestWantsPhotos, setRequestWantsPhotos] = useState('')
   const [requestCameraOpen, setRequestCameraOpen] = useState(false)
+  const [requestCameraReady, setRequestCameraReady] = useState(false)
   const [requestCameraError, setRequestCameraError] = useState('')
   const requestCameraVideoRef = useRef(null)
   const requestCameraStreamRef = useRef(null)
@@ -4540,6 +4541,7 @@ function App() {
           return
         }
         requestCameraStreamRef.current = stream
+        setRequestCameraReady(true)
         if (requestCameraVideoRef.current) {
           requestCameraVideoRef.current.srcObject = stream
           await requestCameraVideoRef.current.play().catch(() => {})
@@ -4554,6 +4556,7 @@ function App() {
     return () => {
       cancelled = true
       const activeStream = stream || requestCameraStreamRef.current
+      setRequestCameraReady(false)
       activeStream?.getTracks().forEach(track => track.stop())
       if (requestCameraStreamRef.current === activeStream) requestCameraStreamRef.current = null
       if (requestCameraVideoRef.current) requestCameraVideoRef.current.srcObject = null
@@ -6606,7 +6609,7 @@ function App() {
                   {requestCameraError && <p role="alert" style={{width:'100%',maxWidth:560,color:'#fff',background:'#7f1d1d',padding:12,borderRadius:10,lineHeight:1.45}}>{requestCameraError}</p>}
                   <div style={{width:'100%',maxWidth:560,display:'flex',justifyContent:'center',gap:12,marginTop:16}}>
                     <button type="button" onClick={() => setRequestCameraOpen(false)} style={{padding:'13px 18px',borderRadius:999,border:'1px solid rgba(255,255,255,.35)',background:'transparent',color:'#fff',fontWeight:650}}>Cancelar</button>
-                    <button type="button" onClick={captureRequestCameraPhoto} disabled={!requestCameraStreamRef.current || Boolean(requestCameraError)} style={{padding:'13px 24px',border:0,borderRadius:999,background:'#25845a',color:'#fff',fontWeight:750,opacity:requestCameraError ? .5 : 1}}>Capturar foto</button>
+                    <button type="button" onClick={captureRequestCameraPhoto} disabled={!requestCameraReady || Boolean(requestCameraError)} style={{padding:'13px 24px',border:0,borderRadius:999,background:'#25845a',color:'#fff',fontWeight:750,opacity:requestCameraError ? .5 : 1}}>Capturar foto</button>
                   </div>
                 </div>}
                 {!isAuthenticated && <div className="request-two-cols">
