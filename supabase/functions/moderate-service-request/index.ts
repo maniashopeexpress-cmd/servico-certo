@@ -66,6 +66,48 @@ function hasBlockedDescriptionTerm(value: string) {
   });
 }
 
+
+// Compatibilidade textual gratuita: compara o relato com a categoria escolhida.
+ // Termos ambíguos ou sem correspondência conhecida nunca são aprovados automaticamente.
+const CATEGORY_COMPATIBILITY_TERMS: Record<string, string[]> = {
+  "ar condicionado": ["ar condicionado", "split", "condensadora", "evaporadora", "compressor", "gas refrigerante", "fluido refrigerante", "higienizacao do ar", "climatizador", "aparelho de ar"],
+  "eletricista": ["eletrica", "eletrico", "tomada", "interruptor", "disjuntor", "quadro eletrico", "fiacao", "fio", "cabos", "curto circuito", "curto", "iluminacao", "lampada", "dps", "aterramento", "circuito", "voltagem", "painel solar", "carregador de carro eletrico"],
+  "encanador": ["torneira", "pia", "vazamento", "encanamento", "cano", "tubulacao", "sifao", "descarga", "vaso sanitario", "registro", "caixa dagua", "ralo", "esgoto", "hidraulica", "pressao da agua"],
+  "marido de aluguel": ["prateleira", "suporte", "cortina", "fechadura", "porta", "pequenos reparos", "reparo geral", "instalar quadro", "instalar acessorio"],
+  "marceneiro e montador de moveis": ["movel", "moveis", "mdf", "madeira", "marcenaria", "armario", "gaveta", "dobradica", "montagem de movel", "montar guarda roupa"],
+  "mudancas e carretos": ["mudanca", "carreto", "frete", "transporte de moveis", "transportar", "retirada de entulho", "carga e descarga"],
+  "pedreiro": ["alvenaria", "reboco", "concreto", "contrapiso", "assentamento", "azulejo", "revestimento", "piso", "tijolo", "cimento", "argamassa", "parede", "construcao"],
+  "pintor": ["pintura", "pintar", "tinta", "verniz", "textura", "massa corrida", "lixar parede", "pintura de parede"]
+};
+
+function termMatches(normalizedText: string, term: string) {
+  const normalizedTerm = normalizeModerationText(term);
+  const escaped = normalizedTerm.replace(/[.*+?^${}()|[\]\\]/g, "\\function hasBlockedDescriptionTerm(value: string) {
+  const normalized = normalizeModerationText(value);
+  return BLOCKED_DESCRIPTION_TERMS.some((term) => {
+    const pattern = term.split(/\s+/).join('[\\s-]+');
+    return new RegExp('(^|[^a-z0-9])' + pattern + '(?=$|[^a-z0-9])', 'i').test(normalized);
+  });
+}
+").replace(/\\s+/g, "\\s+");
+  return new RegExp("(^|[^a-z0-9])" + escaped + "(?=$|[^a-z0-9])", "i").test(normalizedText);
+}
+
+function classifyDescriptionCompatibility(categoryName: string, description: string) {
+  const category = normalizeModerationText(categoryName).replace(/[^a-z0-9]+/g, " ").trim();
+  const text = normalizeModerationText(description);
+  const selectedKey = Object.keys(CATEGORY_COMPATIBILITY_TERMS).find((key) =>
+    normalizeModerationText(key).replace(/[^a-z0-9]+/g, " ").trim() === category
+  );
+  if (!selectedKey || !text.trim()) return "uncertain" as const;
+  const matches = Object.entries(CATEGORY_COMPATIBILITY_TERMS)
+    .filter(([, terms]) => terms.some((term) => termMatches(text, term)))
+    .map(([key]) => key);
+  if (matches.includes(selectedKey) && matches.length === 1) return "compatible" as const;
+  if (!matches.includes(selectedKey) && matches.length > 0) return "incompatible" as const;
+  return "uncertain" as const;
+}
+
 function wait(ms: number) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
@@ -286,6 +328,38 @@ Deno.serve(async (req: Request) => {
       "Descrição do cliente: " + String(request.description || ""),
       mode === "photo" ? "Esta análise é de uma foto adicional enviada após a publicação." : "Esta é a análise inicial da solicitação.",
     ].join("\n");
+
+    // A compatibilidade do relato é verificada mesmo quando não há foto.
+    // Incompatibilidade clara pede correção; dúvida vai para revisão humana.
+    if (mode === "request" && String(request.description || "").trim()) {
+      const compatibility = classifyDescriptionCompatibility(category?.name || "", String(request.description));
+      if (compatibility !== "compatible") {
+        const needsChanges = compatibility === "incompatible";
+        const reason = needsChanges
+          ? "O relato não corresponde ao serviço selecionado. Revise a categoria ou a descrição."
+          : "Não foi possível confirmar a relação entre o relato e o serviço selecionado. Encaminhada para conferência humana.";
+        const now = new Date().toISOString();
+        const { error: compatibilityUpdateError } = await admin.from("service_requests").update({
+          status: needsChanges ? "needs_changes" : "pending_review",
+          ai_status: needsChanges ? "needs_changes" : "review_required",
+          ai_decision: needsChanges ? "reject" : "review",
+          ai_confidence: needsChanges ? 1 : 0,
+          ai_reason: reason,
+          ai_model: "free-category-compatibility-rules",
+          ai_checked_at: now,
+          ai_moderation_categories: { description_compatibility: compatibility },
+        }).eq("id", requestId).eq("client_id", authData.user.id)
+          .eq("status", "pending_review");
+        if (compatibilityUpdateError) throw compatibilityUpdateError;
+        return jsonResponse({
+          ok: true, mode, decision: needsChanges ? "needs_changes" : "review",
+          status: needsChanges ? "needs_changes" : "review_required",
+          message: needsChanges
+            ? "O relato não corresponde ao serviço selecionado. Revise a categoria ou a descrição."
+            : "Solicitação encaminhada para conferência humana.",
+        });
+      }
+    }
 
     const signedUrls: string[] = [];
     for (const path of selectedPhotoPaths) {
