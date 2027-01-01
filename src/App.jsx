@@ -4351,7 +4351,7 @@ function App() {
   const [currentUserAccountLabel, setCurrentUserAccountLabel] = useState('')
   const [homeAccountMenuOpen, setHomeAccountMenuOpen] = useState(false)
   const initialAuthenticatedRouteHandled = useRef(false)
-  const requestFlowActiveRef = useRef(Boolean(window.localStorage.getItem('servico-certo-client-auth-request-draft-draft') || window.localStorage.getItem(REQUEST_MODAL_DRAFT_KEY) || (() => { const q = new URLSearchParams(window.location.search); return q.has('sc_resume_category') && q.has('sc_resume_services') })()))
+  const requestFlowActiveRef = useRef(Boolean(window.localStorage.getItem('servico-certo-client-auth-request-draft') || window.localStorage.getItem(REQUEST_MODAL_DRAFT_KEY) || (() => { const q = new URLSearchParams(window.location.search); return q.has('sc_resume_category') && q.has('sc_resume_services') })()))
   const currentPageRef = useRef(currentPage)
   currentPageRef.current = currentPage
 
