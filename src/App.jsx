@@ -5429,9 +5429,9 @@ function App() {
   }
 
   function openServiceRequest(category = '', preserveSelections = false, selectionConfirmed = false) {
-    // Protege o formulário autenticado contra o redirecionamento tardio
-    // da inicialização da sessão ao retornar da câmera/galeria no celular.
-    if (isAuthenticated) requestFlowActiveRef.current = true
+    // Mantém o fluxo de solicitação ativo para clientes autenticados e novos;
+    // o seletor de fotos do Android não deve restaurar a página anterior.
+    requestFlowActiveRef.current = true
     window.localStorage.removeItem(REQUEST_MODAL_DRAFT_KEY)
     deletePendingRequestPhotos(REQUEST_MODAL_PHOTOS_KEY).catch(error => console.warn('Não foi possível limpar as fotos de uma solicitação anterior:', error))
     setRequestTermsAccepted(false)
