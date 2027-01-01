@@ -2047,7 +2047,7 @@ function ServiceOptionsPicker({ category, value = [], onChange, idPrefix = 'serv
       {showAirConditionerQuestion && <fieldset className="service-option-group">
         <legend>Você já tem o aparelho de ar-condicionado?</legend>
         <div className="service-option-grid" style={{display:'grid',gridTemplateColumns:'repeat(2,minmax(0,1fr))',gap:10,width:'100%'}}>
-          {['Sim', 'Não'].map(answer => <label className="service-option-check" key={answer} style={{width:'100%',minWidth:0,justifyContent:'center',padding:'9px 18px',borderRadius:10}}><input type="checkbox" required checked={hasAirConditioner === answer} onChange={() => setAirConditioner(answer)}/><span>{answer}</span></label>)}
+          {['Sim', 'Não'].map(answer => <label className="service-option-check" key={answer} style={{width:'100%',minWidth:0,justifyContent:'center',padding:'9px 18px',borderRadius:10}}><input type="radio" name={idPrefix+'-has-air-conditioner'} value={answer} required checked={hasAirConditioner === answer} onChange={() => setAirConditioner(answer)}/><span>{answer}</span></label>)}
         </div>
       </fieldset>}
       <fieldset className="service-option-group">
@@ -2635,7 +2635,7 @@ function ClientRequestForm({ services, onBack, onEditDetails, onDone }) {
     {loadingDetails ? <p role="status">Carregando seu cadastro...</p> : <form className="request-form" onSubmit={submit}>
       <label>Profissão / especialidade<select value={categoryId} onChange={e=>selectCategory(e.target.value)} required><option value="">Selecione uma categoria</option>{availableServices.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
       {category && <div className="category-service-catalog"><h4>Tipo de serviço</h4><p>Selecione o que você precisa.</p><ServiceOptionsPicker category={category} value={selectedServices} onChange={setSelectedServices} idPrefix="client-auth-service" showUnknownEquipment/></div>}
-      <label>Breve relato do serviço (opcional)<textarea value={description} onChange={e=>setDescription(e.target.value)} placeholder="Se quiser, conte um pouco mais sobre o que precisa ser feito" rows="4" maxLength="1200"/></label>
+      <label>Breve relato do serviço<textarea value={description} onChange={e=>setDescription(e.target.value)} placeholder="Conte brevemente o que precisa ser feito" rows="4" maxLength="1200" required minLength={3}/></label>
       <div className="request-upload">
         <b>Fotos do serviço <small>(opcional)</small></b>
         <small>Até 5 imagens, com no máximo 5 MB cada. JPG, PNG, WebP e HEIC/HEIF.</small>
