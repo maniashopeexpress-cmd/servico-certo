@@ -4782,7 +4782,8 @@ function App() {
         requestFlowActiveRef.current = true
         setRequestCategory(resume.category)
         setRequestSelectedServices(resume.selectedServices.filter(item => typeof item === 'string'))
-        setRequestSelectionConfirmed(true)
+        // Retorna exatamente à etapa de seleção de categoria e serviços, antes do e-mail.
+        setRequestSelectionConfirmed(false)
         setRequestEmail(user?.email || '')
         setRequestStep('details')
         setRequestNotice('')
