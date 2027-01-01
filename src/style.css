@@ -1914,3 +1914,39 @@ html,body,.app-shell{background:#fff;color:#252a2b;color-scheme:light}
 
 @keyframes photo-upload-progress{0%{transform:translateX(-120%)}100%{transform:translateX(290%)}}
 .photo-upload-progress-indicator{animation:photo-upload-progress 1.25s ease-in-out infinite}
+
+
+/* Respostas Sim/Não do aparelho seguem o mesmo padrão visual do catálogo de serviços. */
+#root .request-modal-client .request-form .air-conditioner-answer-grid{
+  width:100%;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:9px;
+}
+#root .request-modal-client .request-form .air-conditioner-answer{
+  width:100%!important;
+  min-width:0!important;
+  min-height:0!important;
+  justify-content:flex-start!important;
+  padding:10px 11px!important;
+  border-radius:9px!important;
+}
+#root .request-modal-client .request-form .air-conditioner-answer>input[type="radio"]{
+  appearance:auto!important;
+  -webkit-appearance:radio!important;
+  display:block!important;
+  flex:0 0 18px!important;
+  width:18px!important;
+  min-width:18px!important;
+  max-width:18px!important;
+  height:18px!important;
+  min-height:18px!important;
+  max-height:18px!important;
+  margin:1px 0 0!important;
+  padding:0!important;
+  border:initial!important;
+  box-shadow:none!important;
+  accent-color:#28734f;
+}
+@media(max-width:600px){
+  #root .request-modal-client .request-form .air-conditioner-answer-grid{grid-template-columns:1fr}
+}
