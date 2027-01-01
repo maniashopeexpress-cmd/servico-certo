@@ -370,11 +370,50 @@ Deno.serve(async (req: Request) => {
     // Incompatibilidade ou falta de contexto suficiente sempre volta ao cliente;
     // esta etapa não encaminha dúvidas de categoria para revisão humana.
     if (String(request.description || "").trim()) {
-      const semanticResult = await runFreeSemanticDescriptionCompatibility(
-        category?.name || "",
-        serviceNames,
-        String(request.description),
-      );
+      let semanticResult: Awaited<ReturnType<typeof runFreeSemanticDescriptionCompatibility>>;
+      try {
+        semanticResult = await runFreeSemanticDescriptionCompatibility(
+          category?.name || "",
+          serviceNames,
+          String(request.description),
+        );
+      } catch (semanticError) {
+        const now = new Date().toISOString();
+        const retryMessage = "Não foi possível concluir a verificação automática da descrição agora. Confira o relato e tente enviar novamente.";
+        const { error: semanticFailureUpdateError } = await admin.from("service_requests").update({
+          status: "needs_changes",
+          ai_status: "needs_changes",
+          ai_decision: "reject",
+          ai_confidence: 0,
+          ai_reason: retryMessage,
+          ai_model: "@cf/zai-org/glm-4.7-flash",
+          ai_checked_at: now,
+          ai_moderation_categories: { description_compatibility: "analysis_unavailable" },
+        }).eq("id", requestId).eq("client_id", authData.user.id)
+          .in("status", mode === "photo" ? ["needs_changes", "pending_review"] : ["pending_review"]);
+        if (semanticFailureUpdateError) throw semanticFailureUpdateError;
+        if (mode === "photo") {
+          const { error: semanticPhotoUpdateError } = await admin.from("service_request_photo_submissions").update({
+            status: "rejected",
+            ai_status: "needs_changes",
+            ai_decision: "reject",
+            ai_confidence: 0,
+            ai_reason: retryMessage,
+            ai_model: "@cf/zai-org/glm-4.7-flash",
+            ai_checked_at: now,
+            rejection_reason: retryMessage,
+          }).in("id", photoSubmissionIds).eq("status", "pending_review");
+          if (semanticPhotoUpdateError) throw semanticPhotoUpdateError;
+        }
+        console.error("Free semantic description check unavailable", semanticError);
+        return jsonResponse({
+          ok: true,
+          mode,
+          decision: "needs_changes",
+          status: "needs_changes",
+          message: retryMessage,
+        });
+      }
       const compatibility = semanticResult.compatibility;
       if (compatibility !== "compatible") {
         const needsChanges = true;
