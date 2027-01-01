@@ -4644,6 +4644,26 @@ function App() {
     )
   }, [currentPage, authMode, requestOpen, requestStep, selectedCategory])
 
+  function openRequestCameraCapture() {
+    // Salva o formulário antes de abrir a câmera externa do Android.
+    // Alguns aparelhos recriam a aba ao retornar da captura; o rascunho
+    // precisa estar gravado antes de o navegador perder o foco.
+    const snapshot = {
+      category: requestCategory, selectedServices: requestSelectedServices,
+      selectionConfirmed: requestSelectionConfirmed, description: requestDescription,
+      email: requestEmail, name: requestName, phone: requestPhone, cep: requestCep,
+      cepResult: requestCepResult, street: requestStreet, address: requestAddress,
+      addressNumber: requestAddressNumber, addressComplement: requestAddressComplement,
+      neighborhoodId: requestNeighborhoodId, step: requestStep, savedAt: Date.now(),
+    }
+    try { window.localStorage.setItem(REQUEST_MODAL_DRAFT_KEY, JSON.stringify(snapshot)) }
+    catch (error) { console.warn('Não foi possível salvar o rascunho antes de abrir a câmera:', error) }
+    requestPhotoPickerReturnGuardRef.current = false
+    if (requestPhotoPickerGuardTimerRef.current) window.clearTimeout(requestPhotoPickerGuardTimerRef.current)
+    requestPhotoPickerActiveRef.current = true
+    document.getElementById('request-camera')?.click()
+  }
+
   function handleRequestPhotoSelection(event) {
     const input = event.target
     armRequestPhotoPickerReturnGuard()
@@ -6500,10 +6520,10 @@ function App() {
                   <b>Fotos do serviço <small>(opcional)</small></b>
                   <small>Você pode anexar até 5 imagens, com até 5 MB cada. JPG, PNG, WebP e HEIC/HEIF.</small>
                   <div style={{display:'flex',gap:10,flexWrap:'wrap',marginTop:10}}>
-                    <button type="button" onClick={() => { requestPhotoPickerReturnGuardRef.current = false; if (requestPhotoPickerGuardTimerRef.current) window.clearTimeout(requestPhotoPickerGuardTimerRef.current); requestPhotoPickerActiveRef.current = true; document.getElementById('request-camera')?.click() }}>Tirar foto</button>
+                    <button type="button" onClick={openRequestCameraCapture}>Tirar foto</button>
                     <button type="button" onClick={() => { requestPhotoPickerReturnGuardRef.current = false; if (requestPhotoPickerGuardTimerRef.current) window.clearTimeout(requestPhotoPickerGuardTimerRef.current); requestPhotoPickerActiveRef.current = true; document.getElementById('request-photos')?.click() }}>Escolher da galeria</button>
                   </div>
-                  <input id="request-camera" aria-label="Tirar foto do serviço" type="file" accept="image/*" style={{display:'none'}} onChange={handleRequestPhotoSelection} onCancel={cancelRequestPhotoPicker}/>
+                  <input id="request-camera" aria-label="Tirar foto do serviço" type="file" accept="image/*" capture="environment" style={{display:'none'}} onChange={handleRequestPhotoSelection} onCancel={cancelRequestPhotoPicker}/>
                   <input id="request-photos" aria-label="Adicionar fotos do serviço (opcional)" type="file" accept="image/*" multiple style={{display:'none'}} onChange={handleRequestPhotoSelection} onCancel={cancelRequestPhotoPicker}/>
                   {requestPhotos.length > 0 && <div style={{display:'flex',gap:12,flexWrap:'wrap',marginTop:12}}>
                     {requestPhotos.map((file,index) => <div key={file.name + file.lastModified + index} style={{position:'relative',width:104}}>
