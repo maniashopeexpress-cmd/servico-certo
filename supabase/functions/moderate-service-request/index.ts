@@ -76,7 +76,7 @@ const CATEGORY_COMPATIBILITY_TERMS: Record<string, string[]> = {
   "marido de aluguel": ["prateleira", "suporte", "cortina", "fechadura", "porta", "pequenos reparos", "reparo geral", "instalar quadro", "instalar acessorio"],
   "marceneiro e montador de moveis": ["movel", "moveis", "mdf", "madeira", "marcenaria", "armario", "gaveta", "dobradica", "montagem de movel", "montar guarda roupa"],
   "mudancas e carretos": ["mudanca", "carreto", "frete", "transporte de moveis", "transportar", "retirada de entulho", "carga e descarga"],
-  "pedreiro": ["alvenaria", "reboco", "concreto", "contrapiso", "assentamento", "azulejo", "revestimento", "piso", "tijolo", "cimento", "argamassa", "parede", "construcao"],
+  "pedreiro": ["alvenaria", "reboco", "concreto", "contrapiso", "assentamento", "azulejo", "revestimento", "piso", "tijolo", "cimento", "argamassa", "construcao"],
   "pintor": ["pintura", "pintar", "tinta", "verniz", "textura", "massa corrida", "lixar parede", "pintura de parede"]
 };
 
