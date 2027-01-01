@@ -4754,7 +4754,15 @@ function App() {
     const isAuthCallback = currentPage === 'auth-return'
     function restoreRequestAfterMagicLink(user) {
       try {
-        const rawResume = window.localStorage.getItem('servico-certo-resume-request')
+        // O contexto que abriu o magic link pode ser outro navegador/aba.
+        // Por isso, a seleção também viaja no redirect do link (sem dados pessoais).
+        const callbackUrl = new URL(window.location.href)
+        const urlCategory = callbackUrl.searchParams.get('sc_resume_category')
+        const urlServices = callbackUrl.searchParams.get('sc_resume_services')
+        let rawResume = window.localStorage.getItem('servico-certo-resume-request')
+        if (!rawResume && urlCategory && urlServices) {
+          rawResume = JSON.stringify({ category: urlCategory, selectedServices: JSON.parse(urlServices), selectionConfirmed: true })
+        }
         if (!rawResume) return false
         const resume = JSON.parse(rawResume)
         if (!resume?.category || !Array.isArray(resume.selectedServices)) return false
@@ -4771,6 +4779,9 @@ function App() {
         setAuthMode(null)
         setCurrentPage('home')
         window.localStorage.removeItem('servico-certo-resume-request')
+        callbackUrl.searchParams.delete('sc_resume_category')
+        callbackUrl.searchParams.delete('sc_resume_services')
+        window.history.replaceState({}, document.title, callbackUrl.pathname + callbackUrl.search + callbackUrl.hash)
         window.scrollTo(0, 0)
         return true
       } catch (error) {
@@ -6216,9 +6227,26 @@ function App() {
         showMessage('Esta conta está bloqueada. Acredita que houve algum engano? Envie um e-mail para suporte@servicocerto.tec.br.')
         return
       }
+      // Se o login foi iniciado a partir de uma solicitação, incorpora a seleção
+      // ao link de acesso para que sobreviva mesmo quando abrir em outro navegador.
+      let loginRedirectUrl = AUTH_REDIRECT_URL
+      try {
+        const rawResume = window.localStorage.getItem('servico-certo-resume-request')
+        if (rawResume) {
+          const resume = JSON.parse(rawResume)
+          if (resume?.category && Array.isArray(resume.selectedServices)) {
+            const redirect = new URL(AUTH_REDIRECT_URL)
+            redirect.searchParams.set('sc_resume_category', resume.category)
+            redirect.searchParams.set('sc_resume_services', JSON.stringify(resume.selectedServices))
+            loginRedirectUrl = redirect.toString()
+          }
+        }
+      } catch (resumeError) {
+        console.warn('Não foi possível anexar a seleção da solicitação ao link de acesso.', resumeError)
+      }
       const { error } = await supabase.auth.signInWithOtp({
         email: email.trim(),
-        options: { shouldCreateUser: false, emailRedirectTo: AUTH_REDIRECT_URL },
+        options: { shouldCreateUser: false, emailRedirectTo: loginRedirectUrl },
       })
       if (error) throw error
       setPendingVerification(true)
