@@ -1,4 +1,4 @@
-import { createClient } from "npm:@supabase/supabase-js@2.49.1";
+import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2.49.1";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -283,7 +283,7 @@ async function runOpenAIVisionCompatibility(contextText: string, imageUrls: stri
   };
 }
 
-async function sha256StorageObject(admin: ReturnType<typeof createClient>, path: string) {
+async function sha256StorageObject(admin: SupabaseClient<any, "public", any>, path: string) {
   const { data, error } = await admin.storage.from("service-request-photos").download(path);
   if (error || !data) throw error || new Error("Não foi possível ler a foto para verificar repetição.");
   const digest = await crypto.subtle.digest("SHA-256", await data.arrayBuffer());
