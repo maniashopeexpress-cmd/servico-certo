@@ -2046,8 +2046,8 @@ function ServiceOptionsPicker({ category, value = [], onChange, idPrefix = 'serv
     return <div className="service-options-picker air-conditioning-picker">
       {showAirConditionerQuestion && <fieldset className="service-option-group">
         <legend>Você já tem o aparelho de ar-condicionado?</legend>
-        <div className="service-option-grid" style={{display:'grid',gridTemplateColumns:'repeat(2,minmax(0,1fr))',gap:10,width:'100%'}}>
-          {['Sim', 'Não'].map(answer => <label className="service-option-check" key={answer} style={{width:'100%',minWidth:0,justifyContent:'center',padding:'9px 18px',borderRadius:10}}><input type="radio" name={idPrefix+'-has-air-conditioner'} value={answer} required checked={hasAirConditioner === answer} onChange={() => setAirConditioner(answer)}/><span>{answer}</span></label>)}
+        <div className="service-option-grid air-conditioner-answer-grid">
+          {['Sim', 'Não'].map(answer => <label className="service-option-check air-conditioner-answer" key={answer}><input type="radio" name={idPrefix+'-has-air-conditioner'} value={answer} required checked={hasAirConditioner === answer} onChange={() => setAirConditioner(answer)}/><span>{answer}</span></label>)}
         </div>
       </fieldset>}
       <fieldset className="service-option-group">
