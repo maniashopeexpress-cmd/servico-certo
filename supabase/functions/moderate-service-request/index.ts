@@ -326,7 +326,7 @@ Deno.serve(async (req: Request) => {
 
     // A compatibilidade do relato é verificada mesmo quando não há foto.
     // Incompatibilidade clara pede correção; dúvida vai para revisão humana.
-    if (mode === "request" && String(request.description || "").trim()) {
+    if (String(request.description || "").trim()) {
       const compatibility = classifyDescriptionCompatibility(category?.name || "", String(request.description));
       if (compatibility !== "compatible") {
         const needsChanges = compatibility === "incompatible";
@@ -344,8 +344,21 @@ Deno.serve(async (req: Request) => {
           ai_checked_at: now,
           ai_moderation_categories: { description_compatibility: compatibility },
         }).eq("id", requestId).eq("client_id", authData.user.id)
-          .eq("status", "pending_review");
+          .in("status", mode === "photo" ? ["needs_changes", "pending_review"] : ["pending_review"]);
         if (compatibilityUpdateError) throw compatibilityUpdateError;
+        if (mode === "photo") {
+          const { error: photoCompatibilityError } = await admin.from("service_request_photo_submissions").update({
+            status: needsChanges ? "rejected" : "pending_review",
+            ai_status: needsChanges ? "needs_changes" : "review_required",
+            ai_decision: needsChanges ? "reject" : "review",
+            ai_confidence: needsChanges ? 1 : 0,
+            ai_reason: reason,
+            ai_model: "free-category-compatibility-rules",
+            ai_checked_at: now,
+            rejection_reason: needsChanges ? reason : null,
+          }).in("id", photoSubmissionIds).eq("status", "pending_review");
+          if (photoCompatibilityError) throw photoCompatibilityError;
+        }
         return jsonResponse({
           ok: true, mode, decision: needsChanges ? "needs_changes" : "review",
           status: needsChanges ? "needs_changes" : "review_required",
