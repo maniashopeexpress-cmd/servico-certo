@@ -2830,11 +2830,9 @@ function ClientRequestsPortal({ onNewRequest, onEditDetails, onSwitchAccount, on
       const optionIds = getRequestServiceOptionIds(request.category_name, editSelectedServices)
       if (!optionIds.length) throw new Error('Selecione ao menos um tipo de serviço.')
       const editedDescription = editDescription.trim()
-      const descriptionChanged = editedDescription !== String(request.description || '').trim()
       const hasAirConditioner = request.category_name === 'Ar-condicionado'
         ? (editSelectedServices.includes('Aparelho: Sim') ? true : editSelectedServices.includes('Aparelho: Não') ? false : null)
         : null
-      const airConditionerChanged = hasAirConditioner !== (request.has_air_conditioner ?? null)
       const { data, error: updateError } = await supabase.rpc('client_update_own_service_request', {
         p_request_id: request.id, p_description: editedDescription || 'Sem descrição adicional.', p_service_option_ids: optionIds, p_has_air_conditioner: hasAirConditioner,
       })
@@ -2946,8 +2944,11 @@ function ClientRequestsPortal({ onNewRequest, onEditDetails, onSwitchAccount, on
           ? { ...item, photoItems: [...(item.photoItems || []), { path, url: signed.signedUrl, moderationStatus: 'pending_review' }] }
           : item))
       }
-      // Foto nova altera o conjunto do pedido: reanalisa descrição, serviços e
-      // todas as imagens juntas. A função tira o pedido da distribuição primeiro.
+      // Foto nova altera o conjunto do pedido. Mostra imediatamente "Em análise"
+      // e reanalisa descrição, serviços e todas as imagens em uma única decisão.
+      setRequests(items => items.map(item => item.id === request.id
+        ? { ...item, status: 'pending_review', ai_status: 'review_required' }
+        : item))
       const { data: moderationData, error: aiModerationError } = await supabase.functions.invoke('moderate-service-request', {
         body: { request_id: request.id, mode: 'request' },
       })
