@@ -341,13 +341,35 @@ Deno.serve(async (req: Request) => {
       .maybeSingle();
     if (requestError) throw requestError;
     if (!request) return jsonResponse({ error: "Solicitação não encontrada." }, 404);
-    if (mode === "request" && !["pending_review", "needs_changes"].includes(request.status)) {
-      return jsonResponse({ ok: true, skipped: true, reason: "A solicitação já saiu da fila inicial." });
+    if (mode === "request" && !["open", "pending_review", "needs_changes"].includes(request.status)) {
+      return jsonResponse({ ok: true, skipped: true, reason: "A solicitação não está disponível para reanálise." });
     }
-    if (mode === "photo" && !["needs_changes", "pending_review"].includes(request.status)) {
-      return jsonResponse({ ok: true, skipped: true, reason: "A solicitação não está aguardando correção de foto." });
+    if (mode === "photo" && !["open", "needs_changes", "pending_review"].includes(request.status)) {
+      return jsonResponse({ ok: true, skipped: true, reason: "A solicitação não está disponível para reanálise da foto." });
     }
-    let selectedPhotoPaths: string[] = Array.isArray(request.photo_paths) ? request.photo_paths : [];
+    // Toda reanálise retira primeiro a oportunidade da distribuição. Assim,
+    // um pedido publicado não permanece visível enquanto texto e fotos são revistos.
+    if (request.status === "open") {
+      const { data: reviewRow, error: reviewError } = await admin.from("service_requests").update({
+        status: "pending_review", ai_status: "review_required", ai_decision: "review",
+        ai_reason: "Solicitação atualizada; aguardando reanálise conjunta do conteúdo.",
+      }).eq("id", requestId).eq("client_id", authData.user.id).eq("status", "open")
+        .select("id,status").maybeSingle();
+      if (reviewError) throw reviewError;
+      if (!reviewRow) throw new Error("Não foi possível retirar a solicitação da distribuição para reanálise.");
+    }
+    let selectedPhotoPaths: string[] = Array.isArray(request.photo_paths) ? [...request.photo_paths] : [];
+    // Reúne as fotos já aprovadas e as novas fotos pendentes para analisar o pedido
+    // como um único conjunto, sem deixar submissões antigas fora da decisão.
+    const { data: allPhotoSubmissions, error: allPhotoSubmissionsError } = await admin
+      .from("service_request_photo_submissions").select("id,photo_path,status")
+      .eq("request_id", requestId).eq("client_id", authData.user.id)
+      .in("status", ["pending_review", "approved"]);
+    if (allPhotoSubmissionsError) throw allPhotoSubmissionsError;
+    if (allPhotoSubmissions?.length) {
+      photoSubmissionIds = allPhotoSubmissions.map((submission: any) => Number(submission.id));
+      selectedPhotoPaths = [...new Set([...selectedPhotoPaths, ...allPhotoSubmissions.map((submission: any) => submission.photo_path)])];
+    }
     if (mode === "photo") {
       if (!photoPaths.length || photoPaths.some((path) => !path.startsWith(authData.user.id + "/pedido-" + requestId + "/"))) {
         return jsonResponse({ error: "Foto inválida." }, 400);
@@ -361,7 +383,7 @@ Deno.serve(async (req: Request) => {
         return jsonResponse({ ok: true, skipped: true, reason: "Uma ou mais fotos já foram processadas ou não foram encontradas." });
       }
       photoSubmissionIds = submissions.map((submission: any) => Number(submission.id));
-      selectedPhotoPaths = photoPaths;
+      selectedPhotoPaths = [...new Set([...selectedPhotoPaths, ...photoPaths])];
     }
 
     // Regra 1: sem foto e sem descrição, aprovar sem chamar a IA.
@@ -433,7 +455,7 @@ Deno.serve(async (req: Request) => {
           .select("id,status,ai_status").maybeSingle();
         if (semanticFailureUpdateError) throw semanticFailureUpdateError;
         if (!semanticFailureRow) throw new Error("O retorno de correção por falha semântica não foi gravado.");
-        if (mode === "photo") {
+        if (photoSubmissionIds.length) {
           const { error: semanticPhotoUpdateError } = await admin.from("service_request_photo_submissions").update({
             status: "rejected",
             ai_status: "needs_changes",
@@ -443,7 +465,7 @@ Deno.serve(async (req: Request) => {
             ai_model: "@cf/zai-org/glm-4.7-flash",
             ai_checked_at: now,
             rejection_reason: retryMessage,
-          }).in("id", photoSubmissionIds).eq("status", "pending_review");
+          }).in("id", photoSubmissionIds).in("status", ["pending_review", "approved"]);
           if (semanticPhotoUpdateError) throw semanticPhotoUpdateError;
         }
         console.error("Free semantic description check unavailable", semanticError);
@@ -476,7 +498,7 @@ Deno.serve(async (req: Request) => {
           .select("id,status,ai_status").maybeSingle();
         if (compatibilityUpdateError) throw compatibilityUpdateError;
         if (!compatibilityRow) throw new Error("A decisão de compatibilidade não foi gravada.");
-        if (mode === "photo") {
+        if (photoSubmissionIds.length) {
           const { error: photoCompatibilityError } = await admin.from("service_request_photo_submissions").update({
             status: needsChanges ? "rejected" : "pending_review",
             ai_status: needsChanges ? "needs_changes" : "review_required",
@@ -486,7 +508,7 @@ Deno.serve(async (req: Request) => {
             ai_model: "@cf/zai-org/glm-4.7-flash",
             ai_checked_at: now,
             rejection_reason: needsChanges ? reason : null,
-          }).in("id", photoSubmissionIds).eq("status", "pending_review");
+          }).in("id", photoSubmissionIds).in("status", ["pending_review", "approved"]);
           if (photoCompatibilityError) throw photoCompatibilityError;
         }
         return jsonResponse({
@@ -583,7 +605,7 @@ Deno.serve(async (req: Request) => {
     const now = new Date().toISOString();
     const aiStatus = decision === "approve" ? "approved" : decision === "needs_changes" ? "needs_changes" : "review_required";
     const requestStatus = decision === "approve" ? "open" : decision === "needs_changes" ? "needs_changes" : "pending_review";
-    if (mode === "photo") {
+    if (photoSubmissionIds.length) {
       const { error: submissionUpdateError } = await admin.from("service_request_photo_submissions").update({
         status: decision === "approve" ? "approved" : decision === "needs_changes" ? "rejected" : "pending_review",
         ai_status: aiStatus, ai_decision: decision === "needs_changes" ? "reject" : decision,
@@ -591,7 +613,7 @@ Deno.serve(async (req: Request) => {
         ai_moderation_categories: categories,
         reviewed_at: decision === "approve" || decision === "needs_changes" ? now : null,
         reviewed_by: null, rejection_reason: decision === "needs_changes" ? reason : null,
-      }).in("id", photoSubmissionIds).eq("status", "pending_review");
+      }).in("id", photoSubmissionIds).in("status", ["pending_review", "approved"]);
       if (submissionUpdateError) throw submissionUpdateError;
     }
     const updateFields: Record<string, unknown> = {
@@ -599,10 +621,10 @@ Deno.serve(async (req: Request) => {
       ai_confidence: confidence, ai_reason: reason, ai_model: model, ai_checked_at: now,
       ai_moderation_categories: categories,
     };
-    if (mode === "photo" && decision === "approve" && request.status === "needs_changes") updateFields.photo_paths = [];
+    
     const { data: requestUpdateRow, error: requestUpdateError } = await admin.from("service_requests").update(updateFields)
       .eq("id", requestId).eq("client_id", authData.user.id)
-      .in("status", ["pending_review", "needs_changes"])
+      .in("status", ["open", "pending_review", "needs_changes"])
       .select("id,status,ai_status").maybeSingle();
     if (requestUpdateError) throw requestUpdateError;
     if (!requestUpdateRow) throw new Error("O resultado final da moderação não foi gravado.");
@@ -631,7 +653,7 @@ Deno.serve(async (req: Request) => {
       await admin.from("service_requests").update({
         status: "pending_review", ai_status: "error", ai_decision: "review",
         ai_reason: reason, ai_model: "omni-moderation-latest", ai_checked_at: new Date().toISOString(),
-      }).eq("id", requestId).in("status", ["pending_review", "needs_changes"]);
+      }).eq("id", requestId).in("status", ["open", "pending_review", "needs_changes"]);
     }
     console.error("AI moderation failed", error);
     return jsonResponse({ error: reason }, 502);
