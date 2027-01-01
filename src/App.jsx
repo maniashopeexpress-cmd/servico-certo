@@ -2032,8 +2032,8 @@ function ServiceOptionsPicker({ category, value = [], onChange, idPrefix = 'serv
     return <div className="service-options-picker air-conditioning-picker">
       {showAirConditionerQuestion && <fieldset className="service-option-group">
         <legend>Você já tem o aparelho de ar-condicionado?</legend>
-        <div className="service-option-grid" style={{display:'flex',flexWrap:'wrap',gap:10,gridTemplateColumns:'none'}}>
-          {['Sim', 'Não'].map(answer => <label className="service-option-check" key={answer} style={{flex:'0 0 auto',width:'auto',minWidth:88,maxWidth:120,justifyContent:'center',padding:'9px 18px',borderRadius:10}}><input type="checkbox" required checked={hasAirConditioner === answer} onChange={() => setAirConditioner(answer)}/><span>{answer}</span></label>)}
+        <div className="service-option-grid" style={{display:'grid',gridTemplateColumns:'repeat(2,minmax(0,1fr))',gap:10,width:'100%'}}>
+          {['Sim', 'Não'].map(answer => <label className="service-option-check" key={answer} style={{width:'100%',minWidth:0,justifyContent:'center',padding:'9px 18px',borderRadius:10}}><input type="checkbox" required checked={hasAirConditioner === answer} onChange={() => setAirConditioner(answer)}/><span>{answer}</span></label>)}
         </div>
       </fieldset>}
       <fieldset className="service-option-group">
@@ -6503,7 +6503,7 @@ function App() {
                     <button type="button" onClick={() => { requestPhotoPickerReturnGuardRef.current = false; if (requestPhotoPickerGuardTimerRef.current) window.clearTimeout(requestPhotoPickerGuardTimerRef.current); requestPhotoPickerActiveRef.current = true; document.getElementById('request-camera')?.click() }}>Tirar foto</button>
                     <button type="button" onClick={() => { requestPhotoPickerReturnGuardRef.current = false; if (requestPhotoPickerGuardTimerRef.current) window.clearTimeout(requestPhotoPickerGuardTimerRef.current); requestPhotoPickerActiveRef.current = true; document.getElementById('request-photos')?.click() }}>Escolher da galeria</button>
                   </div>
-                  <input id="request-camera" aria-label="Tirar foto do serviço" type="file" accept="image/*" capture="environment" style={{display:'none'}} onChange={handleRequestPhotoSelection} onCancel={cancelRequestPhotoPicker}/>
+                  <input id="request-camera" aria-label="Tirar foto do serviço" type="file" accept="image/*" style={{display:'none'}} onChange={handleRequestPhotoSelection} onCancel={cancelRequestPhotoPicker}/>
                   <input id="request-photos" aria-label="Adicionar fotos do serviço (opcional)" type="file" accept="image/*" multiple style={{display:'none'}} onChange={handleRequestPhotoSelection} onCancel={cancelRequestPhotoPicker}/>
                   {requestPhotos.length > 0 && <div style={{display:'flex',gap:12,flexWrap:'wrap',marginTop:12}}>
                     {requestPhotos.map((file,index) => <div key={file.name + file.lastModified + index} style={{position:'relative',width:104}}>
