@@ -5094,6 +5094,7 @@ function App() {
             setAuthMode(null)
             setPendingVerification(false)
             if (!restoreRequestAfterMagicLink(user)) {
+              setRequestResumePending(false)
               setCurrentPage('client-portal')
               window.scrollTo(0, 0)
             }
