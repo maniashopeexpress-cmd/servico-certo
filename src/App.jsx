@@ -2032,8 +2032,8 @@ function ServiceOptionsPicker({ category, value = [], onChange, idPrefix = 'serv
     return <div className="service-options-picker air-conditioning-picker">
       {showAirConditionerQuestion && <fieldset className="service-option-group">
         <legend>Você já tem o aparelho de ar-condicionado?</legend>
-        <div className="service-option-grid">
-          {['Sim', 'Não'].map(answer => <label className="service-option-check" key={answer}><input type="radio" name={idPrefix+'-has-air-conditioner'} required checked={hasAirConditioner === answer} onChange={() => setAirConditioner(answer)}/><span>{answer}</span></label>)}
+        <div className="service-option-grid" style={{display:'flex',flexWrap:'wrap',gap:10,gridTemplateColumns:'none'}}>
+          {['Sim', 'Não'].map(answer => <label className="service-option-check" key={answer} style={{flex:'0 0 auto',width:'auto',minWidth:88,maxWidth:120,justifyContent:'center',padding:'9px 18px',borderRadius:10}}><input type="radio" name={idPrefix+'-has-air-conditioner'} required checked={hasAirConditioner === answer} onChange={() => setAirConditioner(answer)}/><span>{answer}</span></label>)}
         </div>
       </fieldset>}
       <fieldset className="service-option-group">
@@ -4605,7 +4605,9 @@ function App() {
     const initialState = { ...(window.history.state || {}), ...initialSnapshot }
     window.history.replaceState(initialState, '', window.location.href)
     const handleAppPop = event => {
-      if (requestPhotoPickerActiveRef.current) return
+      // Enquanto o formulário de solicitação estiver ativo, o retorno do seletor nativo
+      // de arquivos no Android não pode restaurar uma tela anterior do histórico.
+      if (requestPhotoPickerActiveRef.current || requestFlowActiveRef.current) return
       if (requestPhotoPickerReturnGuardRef.current) { requestPhotoPickerReturnGuardRef.current = false; if (requestPhotoPickerGuardTimerRef.current) window.clearTimeout(requestPhotoPickerGuardTimerRef.current); requestPhotoPickerGuardTimerRef.current = null; return }
       const state = event.state
       if (!state?.__scApp) return
