@@ -359,8 +359,11 @@ Deno.serve(async (req: Request) => {
       if (!reviewRow) throw new Error("Não foi possível retirar a solicitação da distribuição para reanálise.");
     }
     let selectedPhotoPaths: string[] = Array.isArray(request.photo_paths) ? [...request.photo_paths] : [];
-    // Reúne as fotos já aprovadas e as novas fotos pendentes para analisar o pedido
-    // como um único conjunto, sem deixar submissões antigas fora da decisão.
+    let newPhotoPaths: string[] = [];
+    // Reúne fotos aprovadas e novas fotos pendentes para a análise conjunta.
+    // Apenas novas submissões entram no detector de reenvio idêntico; fotos já
+    // pertencentes ao pedido podem ser reavaliadas no novo contexto sem serem
+    // confundidas com um reenvio duplicado do cliente.
     const { data: allPhotoSubmissions, error: allPhotoSubmissionsError } = await admin
       .from("service_request_photo_submissions").select("id,photo_path,status")
       .eq("request_id", requestId).eq("client_id", authData.user.id)
@@ -368,6 +371,9 @@ Deno.serve(async (req: Request) => {
     if (allPhotoSubmissionsError) throw allPhotoSubmissionsError;
     if (allPhotoSubmissions?.length) {
       photoSubmissionIds = allPhotoSubmissions.map((submission: any) => Number(submission.id));
+      newPhotoPaths = allPhotoSubmissions
+        .filter((submission: any) => submission.status === "pending_review")
+        .map((submission: any) => submission.photo_path);
       selectedPhotoPaths = [...new Set([...selectedPhotoPaths, ...allPhotoSubmissions.map((submission: any) => submission.photo_path)])];
     }
     if (mode === "photo") {
@@ -574,20 +580,30 @@ Deno.serve(async (req: Request) => {
       confidence = 1;
       reason = "Análise gratuita de segurança concluída; não havia foto para verificar compatibilidade.";
     } else {
-      const photoHashes = await Promise.all(selectedPhotoPaths.map((path) => sha256StorageObject(admin, path)));
-      const { data: attemptRows, error: attemptError } = await admin.rpc("register_service_request_photo_attempt", { p_request_id: requestId, p_photo_hashes: photoHashes });
-      if (attemptError) throw attemptError;
-      const attempt = Array.isArray(attemptRows) ? attemptRows[0] : attemptRows;
-      if (!attempt || !Number.isSafeInteger(Number(attempt.attempt_id))) throw new Error("Não foi possível registrar a tentativa de análise da foto.");
-      visionAttemptId = Number(attempt.attempt_id);
-      const incompatibleCountBefore = Number(attempt.incompatible_count_before || 0);
-      if (attempt.repeated_photo === true) {
+      let incompatibleCountBefore = 0;
+      let repeatedPhoto = false;
+      // O detector de duplicidade se aplica às fotos recém-enviadas, não às
+      // imagens já anexadas que precisam ser reavaliadas com o novo contexto.
+      if (newPhotoPaths.length) {
+        const photoHashes = await Promise.all(newPhotoPaths.map((path) => sha256StorageObject(admin, path)));
+        const { data: attemptRows, error: attemptError } = await admin.rpc("register_service_request_photo_attempt", { p_request_id: requestId, p_photo_hashes: photoHashes });
+        if (attemptError) throw attemptError;
+        const attempt = Array.isArray(attemptRows) ? attemptRows[0] : attemptRows;
+        if (!attempt || !Number.isSafeInteger(Number(attempt.attempt_id))) throw new Error("Não foi possível registrar a tentativa de análise da foto.");
+        visionAttemptId = Number(attempt.attempt_id);
+        incompatibleCountBefore = Number(attempt.incompatible_count_before || 0);
+        repeatedPhoto = attempt.repeated_photo === true;
+      }
+      if (repeatedPhoto) {
         decision = "review";
         reason = "A mesma foto já foi enviada anteriormente nesta solicitação. O pedido foi encaminhado para conferência humana.";
         model = "omni-moderation-latest + hash SHA-256";
-        const { error: repeatError } = await admin.from("service_request_ai_photo_attempts").update({ outcome: "repeated" }).eq("id", visionAttemptId);
-        if (repeatError) throw repeatError;
+        if (visionAttemptId !== null) {
+          const { error: repeatError } = await admin.from("service_request_ai_photo_attempts").update({ outcome: "repeated" }).eq("id", visionAttemptId);
+          if (repeatError) throw repeatError;
+        }
       } else {
+        // Analisa todas as imagens juntas, inclusive as já aprovadas, no contexto atualizado.
         visionResult = await runOpenAIVisionCompatibility(contextText, signedUrls, openAiKey);
         const compatible = visionResult.compatibility === "compatible";
         decision = compatible ? "approve" : visionResult.compatibility === "incompatible" ? (incompatibleCountBefore >= 2 ? "review" : "needs_changes") : "review";
@@ -598,8 +614,10 @@ Deno.serve(async (req: Request) => {
             ? (incompatibleCountBefore >= 2 ? "Terceira tentativa incompatível nesta solicitação. Encaminhada para conferência humana." : "Por favor, corrija sua foto. A imagem parece não corresponder ao serviço solicitado. A solicitação não foi publicada.")
             : "Não foi possível confirmar se a foto corresponde ao serviço. O pedido ficará para conferência humana.";
         model = "omni-moderation-latest + gpt-5.4-mini";
-        const { error: attemptUpdateError } = await admin.from("service_request_ai_photo_attempts").update({ outcome: visionResult.compatibility }).eq("id", visionAttemptId);
-        if (attemptUpdateError) throw attemptUpdateError;
+        if (visionAttemptId !== null) {
+          const { error: attemptUpdateError } = await admin.from("service_request_ai_photo_attempts").update({ outcome: visionResult.compatibility }).eq("id", visionAttemptId);
+          if (attemptUpdateError) throw attemptUpdateError;
+        }
       }
     }
     const now = new Date().toISOString();
