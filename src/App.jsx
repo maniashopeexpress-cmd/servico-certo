@@ -10,6 +10,20 @@ function formatPortalDisplayName(value) {
   return parts[0] + ' ' + parts[parts.length - 1]
 }
 
+function formatSelectedServices(values) {
+  const items = (Array.isArray(values) ? values : [])
+    .map(value => String(value || '').replace(/^(?:Serviço|Equipamento):\\s*/i, '').trim())
+    .filter(Boolean)
+  return items.sort((a, b) => {
+    const original = (value) => String(value || '')
+    const source = (Array.isArray(values) ? values : [])
+    const aRaw = source.find(value => original(value).replace(/^(?:Serviço|Equipamento):\\s*/i, '').trim() === a) || ''
+    const bRaw = source.find(value => original(value).replace(/^(?:Serviço|Equipamento):\\s*/i, '').trim() === b) || ''
+    const rank = value => /^Equipamento:/i.test(String(value)) ? 0 : /^Serviço:/i.test(String(value)) ? 1 : 2
+    return rank(aRaw) - rank(bRaw)
+  }).join(' · ')
+}
+
 async function attachSignedPhotoItems(opportunities) {
   const paths = [...new Set((opportunities || []).flatMap(item => Array.isArray(item.photo_paths) ? item.photo_paths : []))]
   if (!paths.length) return (opportunities || []).map(item => ({ ...item, photoItems: [], photoError: '' }))
@@ -3601,7 +3615,7 @@ function ProfessionalOpportunitiesPortal({ onEditDetails, onSignOut, onSwitchToC
           </div>
           <div style={{ marginBottom: 12 }}>
             <div style={{ margin: 0, color: '#16324f', fontSize: 14, lineHeight: 1.5, fontWeight: 700 }}>{item.category_name}</div>
-            {!!(item.selected_services || []).length && <p style={{ margin: 0, color: '#475569', fontSize: 14, lineHeight: 1.5, fontWeight: 400 }}>{item.selected_services.join(', ')}</p>}
+            {!!(item.selected_services || []).length && <p style={{ margin: 0, color: '#475569', fontSize: 14, lineHeight: 1.5, fontWeight: 400 }}>{formatSelectedServices(item.selected_services)}</p>}
           </div>
           <div style={{ marginBottom: 12 }}>
             <strong style={{ display: 'block', color: '#16324f', marginBottom: 3 }}>Descrição</strong>
