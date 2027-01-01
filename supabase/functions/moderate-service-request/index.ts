@@ -82,14 +82,9 @@ const CATEGORY_COMPATIBILITY_TERMS: Record<string, string[]> = {
 
 function termMatches(normalizedText: string, term: string) {
   const normalizedTerm = normalizeModerationText(term);
-  const escaped = normalizedTerm.replace(/[.*+?^${}()|[\]\\]/g, "\\function hasBlockedDescriptionTerm(value: string) {
-  const normalized = normalizeModerationText(value);
-  return BLOCKED_DESCRIPTION_TERMS.some((term) => {
-    const pattern = term.split(/\s+/).join('[\\s-]+');
-    return new RegExp('(^|[^a-z0-9])' + pattern + '(?=$|[^a-z0-9])', 'i').test(normalized);
-  });
-}
-").replace(/\\s+/g, "\\s+");
+  const escaped = normalizedTerm.split(/\s+/)
+    .map((part) => part.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))
+    .join("\\s+");
   return new RegExp("(^|[^a-z0-9])" + escaped + "(?=$|[^a-z0-9])", "i").test(normalizedText);
 }
 
