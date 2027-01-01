@@ -3175,7 +3175,7 @@ function ClientRequestsPortal({ onNewRequest, onEditDetails, onSwitchAccount, on
                 <label style={{display:'grid',gap:5,fontSize:13,fontWeight:600,color:'#334155'}}>Descrição do serviço
                   <textarea value={editDescription} onChange={event => setEditDescription(event.target.value)} maxLength={2000} rows={4} style={{width:'100%',padding:12,border:'1px solid #cbd5e1',borderRadius:9,fontSize:15,resize:'vertical'}}/>
                 </label>
-                <small style={{color:'#64748b'}}>A troca dos serviços selecionados dentro desta categoria não exige nova análise. Alterações na descrição ou na resposta sobre o aparelho de ar-condicionado passam por moderação.</small>
+                <small style={{color:'#64748b'}}>Qualquer alteração na solicitação — serviços, descrição, aparelho ou fotos — passa por uma nova análise completa antes de voltar a aparecer para profissionais.</small>
                 <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>
                   <button type="button" className="access-primary" onClick={() => saveRequestEdits(request)} disabled={requestActionBusy}>{requestActionBusy ? 'Salvando...' : 'Salvar alterações'}</button>
                   <button type="button" className="auth-cancel" onClick={() => setEditingRequestId(null)} disabled={requestActionBusy}>Cancelar</button>
