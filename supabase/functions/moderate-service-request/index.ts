@@ -325,14 +325,15 @@ Deno.serve(async (req: Request) => {
     ].join("\n");
 
     // A compatibilidade do relato é verificada mesmo quando não há foto.
-    // Incompatibilidade clara pede correção; dúvida vai para revisão humana.
+    // Incompatibilidade ou falta de contexto suficiente sempre volta ao cliente;
+    // esta etapa não encaminha dúvidas de categoria para revisão humana.
     if (String(request.description || "").trim()) {
       const compatibility = classifyDescriptionCompatibility(category?.name || "", String(request.description));
       if (compatibility !== "compatible") {
-        const needsChanges = compatibility === "incompatible";
-        const reason = needsChanges
+        const needsChanges = true;
+        const reason = compatibility === "incompatible"
           ? "O relato não corresponde ao serviço selecionado. Revise a categoria ou a descrição."
-          : "Não foi possível confirmar a relação entre o relato e o serviço selecionado. Encaminhada para conferência humana.";
+          : "Não foi possível identificar com clareza o serviço descrito. Explique melhor o que precisa ser feito ou revise a categoria selecionada.";
         const now = new Date().toISOString();
         const { error: compatibilityUpdateError } = await admin.from("service_requests").update({
           status: needsChanges ? "needs_changes" : "pending_review",
@@ -340,7 +341,7 @@ Deno.serve(async (req: Request) => {
           ai_decision: needsChanges ? "reject" : "review",
           ai_confidence: needsChanges ? 1 : 0,
           ai_reason: reason,
-          ai_model: "free-category-compatibility-rules",
+          ai_model: "free-category-compatibility-rules-v2",
           ai_checked_at: now,
           ai_moderation_categories: { description_compatibility: compatibility },
         }).eq("id", requestId).eq("client_id", authData.user.id)
@@ -353,7 +354,7 @@ Deno.serve(async (req: Request) => {
             ai_decision: needsChanges ? "reject" : "review",
             ai_confidence: needsChanges ? 1 : 0,
             ai_reason: reason,
-            ai_model: "free-category-compatibility-rules",
+            ai_model: "free-category-compatibility-rules-v2",
             ai_checked_at: now,
             rejection_reason: needsChanges ? reason : null,
           }).in("id", photoSubmissionIds).eq("status", "pending_review");
@@ -362,9 +363,7 @@ Deno.serve(async (req: Request) => {
         return jsonResponse({
           ok: true, mode, decision: needsChanges ? "needs_changes" : "review",
           status: needsChanges ? "needs_changes" : "review_required",
-          message: needsChanges
-            ? "O relato não corresponde ao serviço selecionado. Revise a categoria ou a descrição."
-            : "Solicitação encaminhada para conferência humana.",
+          message: reason,
         });
       }
     }
