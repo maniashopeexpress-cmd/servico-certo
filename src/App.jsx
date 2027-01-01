@@ -2814,11 +2814,34 @@ function ClientRequestsPortal({ onNewRequest, onEditDetails, onSwitchAccount, on
     try {
       const optionIds = getRequestServiceOptionIds(request.category_name, editSelectedServices)
       if (!optionIds.length) throw new Error('Selecione ao menos um tipo de serviço.')
+      const editedDescription = editDescription.trim()
+      const descriptionChanged = editedDescription !== String(request.description || '').trim()
+      const hasAirConditioner = request.category_name === 'Ar-condicionado'
+        ? (editSelectedServices.includes('Aparelho: Sim') ? true : editSelectedServices.includes('Aparelho: Não') ? false : null)
+        : null
+      const airConditionerChanged = hasAirConditioner !== (request.has_air_conditioner ?? null)
       const { data, error: updateError } = await supabase.rpc('client_update_own_service_request', {
-        p_request_id: request.id, p_description: editDescription.trim() || 'Sem descrição adicional.', p_service_option_ids: optionIds, p_has_air_conditioner: request.category_name === 'Ar-condicionado' ? (editSelectedServices.includes('Aparelho: Sim') ? true : editSelectedServices.includes('Aparelho: Não') ? false : null) : null,
+        p_request_id: request.id, p_description: editedDescription || 'Sem descrição adicional.', p_service_option_ids: optionIds, p_has_air_conditioner: hasAirConditioner,
       })
       if (updateError) throw updateError
       if (data !== true) throw new Error('Não foi possível editar esta solicitação. Talvez ela já esteja em atendimento.')
+
+      // Correções de pedidos em análise ou com ajustes solicitados precisam
+      // passar novamente pela mesma moderação, sem pular a verificação semântica.
+      // Pedidos já publicados só reanalisam quando um campo revisável muda.
+      const shouldRemoderate = request.status !== 'open' || descriptionChanged || airConditionerChanged
+      if (shouldRemoderate) {
+        const { data: moderationData, error: moderationError } = await supabase.functions.invoke('moderate-service-request', {
+          body: { request_id: request.id, mode: 'request' },
+        })
+        if (moderationError || moderationData?.error) {
+          console.warn('As alterações foram salvas, mas a nova moderação não concluiu:', moderationError || moderationData.error)
+          await loadRequests()
+          setEditingRequestId(null)
+          window.alert('As alterações foram salvas, mas não foi possível concluir a nova análise automática agora. O pedido continua privado.')
+          return
+        }
+      }
       setEditingRequestId(null)
       await loadRequests()
     } catch (err) {
