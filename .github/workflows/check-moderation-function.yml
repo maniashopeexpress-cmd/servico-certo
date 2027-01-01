@@ -21,3 +21,5 @@ jobs:
           deno-version: v2.x
       - name: Verificar tipos da Edge Function
         run: deno check --no-lock --node-modules-dir=none supabase/functions/moderate-service-request/index.ts
+
+# CI: verifica a tipagem da função antes da publicação.
