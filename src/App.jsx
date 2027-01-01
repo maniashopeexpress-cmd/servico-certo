@@ -2801,9 +2801,24 @@ function ClientRequestsPortal({ onNewRequest, onEditDetails, onSwitchAccount, on
     setEditDescription(request.description || '')
     setEditSelectedServices([])
     try {
-      const { data, error: optionsError } = await supabase.rpc('client_get_own_request_service_option_ids', { p_request_id: request.id })
+      const [
+        { data: optionIds, error: optionsError },
+        { data: applianceStatus, error: applianceError },
+      ] = await Promise.all([
+        supabase.rpc('client_get_own_request_service_option_ids', { p_request_id: request.id }),
+        supabase.rpc('client_get_own_request_appliance_status', { p_request_id: request.id }),
+      ])
       if (optionsError) throw optionsError
-      setEditSelectedServices([...(request.has_air_conditioner === null || request.has_air_conditioner === undefined ? [] : ['Aparelho: ' + (request.has_air_conditioner ? 'Sim' : 'Não')]), ...getRequestServiceSelectionLabels(request.category_name, data || [])])
+      if (applianceError) throw applianceError
+      const savedApplianceStatus = applianceStatus === true ? 'Aparelho: Sim'
+        : applianceStatus === false ? 'Aparelho: Não' : null
+      setEditSelectedServices([
+        ...(savedApplianceStatus ? [savedApplianceStatus] : []),
+        ...getRequestServiceSelectionLabels(request.category_name, optionIds || []),
+      ])
+      setRequests(current => current.map(item => item.id === request.id
+        ? { ...item, has_air_conditioner: applianceStatus }
+        : item))
     } catch (err) {
       setRequestActionError(err.message || 'Não foi possível carregar os serviços deste pedido.')
     }
