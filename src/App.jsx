@@ -4508,11 +4508,57 @@ function App() {
   const [requestLocationSuggestions, setRequestLocationSuggestions] = useState([])
   const [requestPhotos, setRequestPhotos] = useState([])
   const [requestWantsPhotos, setRequestWantsPhotos] = useState('')
+  const [requestCameraOpen, setRequestCameraOpen] = useState(false)
+  const [requestCameraError, setRequestCameraError] = useState('')
+  const requestCameraVideoRef = useRef(null)
+  const requestCameraStreamRef = useRef(null)
   const requestModalDraftHydrated = useRef(false)
   const [requestCode, setRequestCode] = useState('')
   const [requestBusy, setRequestBusy] = useState(false)
   const [requestNotice, setRequestNotice] = useState('')
   const [clientRequest, setClientRequest] = useState(null)
+
+
+  // A câmera é aberta dentro da própria página. O input file com capture
+  // encaminhava o usuário ao aplicativo externo da câmera no Android; ao
+  // retornar, o navegador podia recriar a aba e desmontar o formulário.
+  useEffect(() => {
+    if (!requestCameraOpen) return
+    let cancelled = false
+    let stream = null
+    const startCamera = async () => {
+      try {
+        if (!navigator.mediaDevices?.getUserMedia) {
+          throw new Error('Este navegador não permite abrir a câmera dentro da página. Abra o Serviço Certo no Chrome atualizado e permita o acesso à câmera.')
+        }
+        stream = await navigator.mediaDevices.getUserMedia({
+          audio: false,
+          video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } },
+        })
+        if (cancelled) {
+          stream.getTracks().forEach(track => track.stop())
+          return
+        }
+        requestCameraStreamRef.current = stream
+        if (requestCameraVideoRef.current) {
+          requestCameraVideoRef.current.srcObject = stream
+          await requestCameraVideoRef.current.play().catch(() => {})
+        }
+      } catch (error) {
+        if (!cancelled) setRequestCameraError(error?.name === 'NotAllowedError'
+          ? 'Permita o acesso à câmera nas configurações do navegador e tente novamente.'
+          : error?.message || 'Não foi possível abrir a câmera. Verifique a permissão do navegador.')
+      }
+    }
+    startCamera()
+    return () => {
+      cancelled = true
+      const activeStream = stream || requestCameraStreamRef.current
+      activeStream?.getTracks().forEach(track => track.stop())
+      if (requestCameraStreamRef.current === activeStream) requestCameraStreamRef.current = null
+      if (requestCameraVideoRef.current) requestCameraVideoRef.current.srcObject = null
+    }
+  }, [requestCameraOpen])
 
   useEffect(() => {
     let active = true
@@ -4645,23 +4691,43 @@ function App() {
   }, [currentPage, authMode, requestOpen, requestStep, selectedCategory])
 
   function openRequestCameraCapture() {
-    // Salva o formulário antes de abrir a câmera externa do Android.
-    // Alguns aparelhos recriam a aba ao retornar da captura; o rascunho
-    // precisa estar gravado antes de o navegador perder o foco.
-    const snapshot = {
-      category: requestCategory, selectedServices: requestSelectedServices,
-      selectionConfirmed: requestSelectionConfirmed, description: requestDescription,
-      email: requestEmail, name: requestName, phone: requestPhone, cep: requestCep,
-      cepResult: requestCepResult, street: requestStreet, address: requestAddress,
-      addressNumber: requestAddressNumber, addressComplement: requestAddressComplement,
-      neighborhoodId: requestNeighborhoodId, step: requestStep, savedAt: Date.now(),
+    if (requestPhotos.length >= 5) {
+      setRequestNotice('Você já anexou o máximo de 5 fotos.')
+      return
     }
-    try { window.localStorage.setItem(REQUEST_MODAL_DRAFT_KEY, JSON.stringify(snapshot)) }
-    catch (error) { console.warn('Não foi possível salvar o rascunho antes de abrir a câmera:', error) }
-    requestPhotoPickerReturnGuardRef.current = false
-    if (requestPhotoPickerGuardTimerRef.current) window.clearTimeout(requestPhotoPickerGuardTimerRef.current)
-    requestPhotoPickerActiveRef.current = true
-    document.getElementById('request-camera')?.click()
+    setRequestCameraError('')
+    setRequestCameraOpen(true)
+  }
+
+  async function captureRequestCameraPhoto() {
+    const video = requestCameraVideoRef.current
+    if (!video || !video.videoWidth || !video.videoHeight) {
+      setRequestCameraError('A câmera ainda está iniciando. Aguarde um instante e tente novamente.')
+      return
+    }
+    const maxDimension = 1920
+    const scale = Math.min(1, maxDimension / Math.max(video.videoWidth, video.videoHeight))
+    const canvas = document.createElement('canvas')
+    canvas.width = Math.round(video.videoWidth * scale)
+    canvas.height = Math.round(video.videoHeight * scale)
+    const context = canvas.getContext('2d')
+    if (!context) {
+      setRequestCameraError('Não foi possível preparar a foto. Tente novamente.')
+      return
+    }
+    context.drawImage(video, 0, 0, canvas.width, canvas.height)
+    const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.88))
+    if (!blob) {
+      setRequestCameraError('Não foi possível gerar a foto. Tente novamente.')
+      return
+    }
+    if (blob.size > 5 * 1024 * 1024) {
+      setRequestCameraError('A foto ficou maior que 5 MB. Aproxime-se um pouco e tente novamente.')
+      return
+    }
+    const file = new File([blob], `servico-certo-${Date.now()}.jpg`, { type: 'image/jpeg', lastModified: Date.now() })
+    setRequestCameraOpen(false)
+    handleRequestPhotoSelection({ target: { files: [file], value: '' } })
   }
 
   function handleRequestPhotoSelection(event) {
@@ -6523,7 +6589,6 @@ function App() {
                     <button type="button" onClick={openRequestCameraCapture}>Tirar foto</button>
                     <button type="button" onClick={() => { requestPhotoPickerReturnGuardRef.current = false; if (requestPhotoPickerGuardTimerRef.current) window.clearTimeout(requestPhotoPickerGuardTimerRef.current); requestPhotoPickerActiveRef.current = true; document.getElementById('request-photos')?.click() }}>Escolher da galeria</button>
                   </div>
-                  <input id="request-camera" aria-label="Tirar foto do serviço" type="file" accept="image/*" capture="environment" style={{display:'none'}} onChange={handleRequestPhotoSelection} onCancel={cancelRequestPhotoPicker}/>
                   <input id="request-photos" aria-label="Adicionar fotos do serviço (opcional)" type="file" accept="image/*" multiple style={{display:'none'}} onChange={handleRequestPhotoSelection} onCancel={cancelRequestPhotoPicker}/>
                   {requestPhotos.length > 0 && <div style={{display:'flex',gap:12,flexWrap:'wrap',marginTop:12}}>
                     {requestPhotos.map((file,index) => <div key={file.name + file.lastModified + index} style={{position:'relative',width:104}}>
@@ -6532,6 +6597,18 @@ function App() {
                     </div>)}
                   </div>}
                 </div>
+                {requestCameraOpen && <div role="dialog" aria-modal="true" aria-label="Câmera do serviço" style={{position:'fixed',inset:0,zIndex:12000,background:'#0b1220',display:'flex',flexDirection:'column',justifyContent:'center',alignItems:'center',padding:'max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom))'}}>
+                  <div style={{width:'100%',maxWidth:560,display:'flex',justifyContent:'space-between',alignItems:'center',color:'#fff',marginBottom:12}}>
+                    <strong style={{fontSize:17}}>Tirar foto do serviço</strong>
+                    <button type="button" onClick={() => setRequestCameraOpen(false)} aria-label="Fechar câmera" style={{border:0,borderRadius:999,width:42,height:42,background:'rgba(255,255,255,.16)',color:'#fff',fontSize:27,lineHeight:1}}>×</button>
+                  </div>
+                  <video ref={requestCameraVideoRef} autoPlay muted playsInline style={{width:'100%',maxWidth:560,maxHeight:'68vh',objectFit:'contain',borderRadius:14,background:'#000'}}/>
+                  {requestCameraError && <p role="alert" style={{width:'100%',maxWidth:560,color:'#fff',background:'#7f1d1d',padding:12,borderRadius:10,lineHeight:1.45}}>{requestCameraError}</p>}
+                  <div style={{width:'100%',maxWidth:560,display:'flex',justifyContent:'center',gap:12,marginTop:16}}>
+                    <button type="button" onClick={() => setRequestCameraOpen(false)} style={{padding:'13px 18px',borderRadius:999,border:'1px solid rgba(255,255,255,.35)',background:'transparent',color:'#fff',fontWeight:650}}>Cancelar</button>
+                    <button type="button" onClick={captureRequestCameraPhoto} disabled={!requestCameraStreamRef.current || Boolean(requestCameraError)} style={{padding:'13px 24px',border:0,borderRadius:999,background:'#25845a',color:'#fff',fontWeight:750,opacity:requestCameraError ? .5 : 1}}>Capturar foto</button>
+                  </div>
+                </div>}
                 {!isAuthenticated && <div className="request-two-cols">
                   <label>Nome<input type="text" name="request-person-label" value={requestName} onChange={e => setRequestName(e.target.value)} placeholder="Digite seu nome" autoComplete="off" required/></label>
                   <label>Telefone<input type="tel" inputMode="tel" name="request-phone-local" value={requestPhone} onChange={e => handleRequestPhoneChange(e.target.value)} placeholder="(11) 99999-9999" maxLength="20" autoComplete="tel" autoCapitalize="off" spellCheck={false} aria-invalid={Boolean(requestPhoneError)} aria-describedby="request-phone-help" required/></label>{requestPhoneError && <small id="request-phone-help" role="alert" style={{color:'var(--danger, #c62828)'}}>{requestPhoneError}</small>}
