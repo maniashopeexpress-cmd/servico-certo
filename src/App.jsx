@@ -4351,7 +4351,7 @@ function App() {
   const [currentUserAccountLabel, setCurrentUserAccountLabel] = useState('')
   const [homeAccountMenuOpen, setHomeAccountMenuOpen] = useState(false)
   const initialAuthenticatedRouteHandled = useRef(false)
-  const requestFlowActiveRef = useRef(Boolean(window.localStorage.getItem('servico-certo-client-auth-request-draft') || window.localStorage.getItem(REQUEST_MODAL_DRAFT_KEY)))
+  const requestFlowActiveRef = useRef(Boolean(window.localStorage.getItem('servico-certo-client-auth-request-draft-draft') || window.localStorage.getItem(REQUEST_MODAL_DRAFT_KEY) || (() => { const q = new URLSearchParams(window.location.search); return q.has('sc_resume_category') && q.has('sc_resume_services') })()))
   const currentPageRef = useRef(currentPage)
   currentPageRef.current = currentPage
 
@@ -4581,6 +4581,14 @@ function App() {
   }, [requestOpen, requestCategory, requestSelectedServices, requestSelectionConfirmed, requestDescription, requestEmail, requestName, requestPhone, requestCep, requestCepResult, requestStreet, requestAddress, requestAddressNumber, requestAddressComplement, requestNeighborhoodId, requestStep]) 
 
   const requestPhotoPickerActiveRef = useRef(false)
+  const requestPhotoPickerReturnGuardRef = useRef(false)
+  const requestPhotoPickerGuardTimerRef = useRef(null)
+  const armRequestPhotoPickerReturnGuard = () => {
+    requestPhotoPickerActiveRef.current = false
+    requestPhotoPickerReturnGuardRef.current = true
+    if (requestPhotoPickerGuardTimerRef.current) window.clearTimeout(requestPhotoPickerGuardTimerRef.current)
+    requestPhotoPickerGuardTimerRef.current = window.setTimeout(() => { requestPhotoPickerReturnGuardRef.current = false; requestPhotoPickerGuardTimerRef.current = null }, 2500)
+  }
   const skipAppHistoryRef = useRef(false)
   const lastAppHistoryRef = useRef(null)
   const appHistorySnapshot = () => ({
@@ -4598,6 +4606,7 @@ function App() {
     window.history.replaceState(initialState, '', window.location.href)
     const handleAppPop = event => {
       if (requestPhotoPickerActiveRef.current) return
+      if (requestPhotoPickerReturnGuardRef.current) { requestPhotoPickerReturnGuardRef.current = false; if (requestPhotoPickerGuardTimerRef.current) window.clearTimeout(requestPhotoPickerGuardTimerRef.current); requestPhotoPickerGuardTimerRef.current = null; return }
       const state = event.state
       if (!state?.__scApp) return
       const targetSnapshot = { __scApp: true, currentPage: state.currentPage || 'home', authMode: state.authMode ?? null, requestOpen: Boolean(state.requestOpen), requestStep: state.requestStep || 'details', selectedCategory: state.selectedCategory ?? null }
@@ -4621,7 +4630,7 @@ function App() {
       skipAppHistoryRef.current = false
       return
     }
-    if (requestPhotoPickerActiveRef.current) return
+    if (requestPhotoPickerActiveRef.current || requestPhotoPickerReturnGuardRef.current) return
     const snapshot = appHistorySnapshot()
     const serialized = JSON.stringify(snapshot)
     if (lastAppHistoryRef.current === serialized) return
@@ -4635,8 +4644,9 @@ function App() {
 
   async function handleRequestPhotoSelection(event) {
     const input = event.target
+    armRequestPhotoPickerReturnGuard()
     const files = Array.from(input.files || [])
-    if (!files.length) return
+    if (!files.length) { input.value = ''; return }
     if (requestPhotos.length + files.length > 5) { setRequestNotice('Você pode anexar no máximo 5 fotos.'); input.value = ''; return }
     const invalid = files.find(file => !getRequestPhotoMimeType(file) || file.size > 5 * 1024 * 1024)
     if (invalid) { setRequestNotice('Cada foto deve ser JPG, PNG, WebP ou HEIC/HEIF de até 5 MB.'); input.value = ''; return }
@@ -4665,7 +4675,7 @@ function App() {
   }
 
   function cancelRequestPhotoPicker() {
-    requestPhotoPickerActiveRef.current = false
+    armRequestPhotoPickerReturnGuard()
   }
 
   function removeRequestPhoto(index) {
@@ -4752,6 +4762,9 @@ function App() {
     // Uma sessão já existente não significa que o usuário pediu para abrir o portal.
     // Só navegamos automaticamente após um retorno de autenticação ou SIGNED_IN.
     const isAuthCallback = currentPage === 'auth-return'
+    const callbackQuery = new URLSearchParams(window.location.search)
+    const callbackHasRequestResume = callbackQuery.has('sc_resume_category') && callbackQuery.has('sc_resume_services')
+    if (callbackHasRequestResume) requestFlowActiveRef.current = true
     function restoreRequestAfterMagicLink(user) {
       try {
         // O contexto que abriu o magic link pode ser outro navegador/aba.
@@ -5036,7 +5049,7 @@ function App() {
           setCurrentUserAccountLabel('cliente')
           // Não deixe a inicialização tardia da sessão interromper uma solicitação
           // que o cliente já retomou ou abriu enquanto as consultas terminavam.
-          if (requestFlowActiveRef.current || !['home', 'auth-return'].includes(currentPageRef.current)) return
+          if (requestFlowActiveRef.current || (query.has('sc_resume_category') && query.has('sc_resume_services')) || !['home', 'auth-return'].includes(currentPageRef.current)) return
           setCurrentPage('client-portal')
           setAuthMode(null)
           window.scrollTo(0, 0)
@@ -6472,8 +6485,8 @@ function App() {
                   <b>Fotos do serviço <small>(opcional)</small></b>
                   <small>Você pode anexar até 5 imagens, com até 5 MB cada. JPG, PNG, WebP e HEIC/HEIF.</small>
                   <div style={{display:'flex',gap:10,flexWrap:'wrap',marginTop:10}}>
-                    <button type="button" onClick={() => { requestPhotoPickerActiveRef.current = true; document.getElementById('request-camera')?.click() }}>Tirar foto</button>
-                    <button type="button" onClick={() => { requestPhotoPickerActiveRef.current = true; document.getElementById('request-photos')?.click() }}>Escolher da galeria</button>
+                    <button type="button" onClick={() => { requestPhotoPickerReturnGuardRef.current = false; if (requestPhotoPickerGuardTimerRef.current) window.clearTimeout(requestPhotoPickerGuardTimerRef.current); requestPhotoPickerActiveRef.current = true; document.getElementById('request-camera')?.click() }}>Tirar foto</button>
+                    <button type="button" onClick={() => { requestPhotoPickerReturnGuardRef.current = false; if (requestPhotoPickerGuardTimerRef.current) window.clearTimeout(requestPhotoPickerGuardTimerRef.current); requestPhotoPickerActiveRef.current = true; document.getElementById('request-photos')?.click() }}>Escolher da galeria</button>
                   </div>
                   <input id="request-camera" aria-label="Tirar foto do serviço" type="file" accept="image/*" capture="environment" style={{display:'none'}} onChange={handleRequestPhotoSelection} onCancel={cancelRequestPhotoPicker}/>
                   <input id="request-photos" aria-label="Adicionar fotos do serviço (opcional)" type="file" accept="image/*" multiple style={{display:'none'}} onChange={handleRequestPhotoSelection} onCancel={cancelRequestPhotoPicker}/>
