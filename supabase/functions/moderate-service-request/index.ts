@@ -367,7 +367,7 @@ Deno.serve(async (req: Request) => {
     // Regra 1: sem foto e sem descrição, aprovar sem chamar a IA.
     if (mode === "request" && !String(request.description || "").trim() && selectedPhotoPaths.length === 0) {
       const now = new Date().toISOString();
-      const { error: fastApprovalError } = await admin
+      const { data: fastApprovalRow, error: fastApprovalError } = await admin
         .from("service_requests")
         .update({
           status: "open",
@@ -381,8 +381,10 @@ Deno.serve(async (req: Request) => {
         })
         .eq("id", requestId)
         .eq("client_id", authData.user.id)
-        .eq("status", "pending_review");
+        .eq("status", "pending_review")
+        .select("id,status,ai_status").maybeSingle();
       if (fastApprovalError) throw fastApprovalError;
+      if (!fastApprovalRow) throw new Error("A aprovação automática não foi gravada.");
       return jsonResponse({ ok: true, mode, decision: "approve", status: "approved", skipped_ai: true, message: "Solicitação aprovada automaticamente." });
     }
 
@@ -417,7 +419,7 @@ Deno.serve(async (req: Request) => {
       } catch (semanticError) {
         const now = new Date().toISOString();
         const retryMessage = "Não foi possível concluir a verificação automática da descrição agora. Confira o relato e tente enviar novamente.";
-        const { error: semanticFailureUpdateError } = await admin.from("service_requests").update({
+        const { data: semanticFailureRow, error: semanticFailureUpdateError } = await admin.from("service_requests").update({
           status: "needs_changes",
           ai_status: "needs_changes",
           ai_decision: "reject",
@@ -427,8 +429,10 @@ Deno.serve(async (req: Request) => {
           ai_checked_at: now,
           ai_moderation_categories: { description_compatibility: "analysis_unavailable" },
         }).eq("id", requestId).eq("client_id", authData.user.id)
-          .in("status", ["pending_review", "needs_changes"]);
+          .in("status", ["pending_review", "needs_changes"])
+          .select("id,status,ai_status").maybeSingle();
         if (semanticFailureUpdateError) throw semanticFailureUpdateError;
+        if (!semanticFailureRow) throw new Error("O retorno de correção por falha semântica não foi gravado.");
         if (mode === "photo") {
           const { error: semanticPhotoUpdateError } = await admin.from("service_request_photo_submissions").update({
             status: "rejected",
@@ -458,7 +462,7 @@ Deno.serve(async (req: Request) => {
           ? "O relato não corresponde ao serviço selecionado. Revise a categoria ou a descrição."
           : "Não foi possível identificar com clareza o serviço descrito. Explique melhor o que precisa ser feito ou revise a categoria selecionada.";
         const now = new Date().toISOString();
-        const { error: compatibilityUpdateError } = await admin.from("service_requests").update({
+        const { data: compatibilityRow, error: compatibilityUpdateError } = await admin.from("service_requests").update({
           status: needsChanges ? "needs_changes" : "pending_review",
           ai_status: needsChanges ? "needs_changes" : "review_required",
           ai_decision: needsChanges ? "reject" : "review",
@@ -468,8 +472,10 @@ Deno.serve(async (req: Request) => {
           ai_checked_at: now,
           ai_moderation_categories: { description_compatibility: compatibility },
         }).eq("id", requestId).eq("client_id", authData.user.id)
-          .in("status", mode === "photo" ? ["needs_changes", "pending_review"] : ["pending_review"]);
+          .in("status", ["pending_review", "needs_changes"])
+          .select("id,status,ai_status").maybeSingle();
         if (compatibilityUpdateError) throw compatibilityUpdateError;
+        if (!compatibilityRow) throw new Error("A decisão de compatibilidade não foi gravada.");
         if (mode === "photo") {
           const { error: photoCompatibilityError } = await admin.from("service_request_photo_submissions").update({
             status: needsChanges ? "rejected" : "pending_review",
@@ -506,7 +512,7 @@ Deno.serve(async (req: Request) => {
     // Filtro explícito de palavrões, ofensas e termos sexuais na descrição.
     if (mode === "request" && hasBlockedDescriptionTerm(String(request.description || ""))) {
       const now = new Date().toISOString();
-      const { error: filterUpdateError } = await admin
+      const { data: filterUpdateRow, error: filterUpdateError } = await admin
         .from("service_requests")
         .update({
           status: "pending_review",
@@ -520,8 +526,10 @@ Deno.serve(async (req: Request) => {
         })
         .eq("id", requestId)
         .eq("client_id", authData.user.id)
-        .eq("status", "pending_review");
+        .in("status", ["pending_review", "needs_changes"])
+        .select("id,status,ai_status").maybeSingle();
       if (filterUpdateError) throw filterUpdateError;
+      if (!filterUpdateRow) throw new Error("A decisão do filtro de segurança não foi gravada.");
       return jsonResponse({ ok: true, mode, decision: "review", status: "review_required", message: "Solicitação encaminhada para moderação humana." });
     }
 
@@ -592,10 +600,12 @@ Deno.serve(async (req: Request) => {
       ai_moderation_categories: categories,
     };
     if (mode === "photo" && decision === "approve" && request.status === "needs_changes") updateFields.photo_paths = [];
-    const { error: requestUpdateError } = await admin.from("service_requests").update(updateFields)
+    const { data: requestUpdateRow, error: requestUpdateError } = await admin.from("service_requests").update(updateFields)
       .eq("id", requestId).eq("client_id", authData.user.id)
-      .in("status", mode === "photo" ? ["needs_changes", "pending_review"] : ["pending_review"]);
+      .in("status", ["pending_review", "needs_changes"])
+      .select("id,status,ai_status").maybeSingle();
     if (requestUpdateError) throw requestUpdateError;
+    if (!requestUpdateRow) throw new Error("O resultado final da moderação não foi gravado.");
 
     return jsonResponse({
       ok: true,
