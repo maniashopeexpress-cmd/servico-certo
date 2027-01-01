@@ -6715,7 +6715,7 @@ function App() {
               {!authMode && <button className="access-primary" onClick={() => {if(account === 'client'){setAuthMode(null);setCurrentPage('home');window.setTimeout(() => document.getElementById('categorias')?.scrollIntoView({behavior:'smooth'}), 80)}else{openAuth('signup')}}}>Criar minha conta <Icon name="arrow" size={18}/></button>}
               {!authMode && <button className="access-login" onClick={() => openAuth('login')}>Já tenho uma conta. <b>Entrar</b></button>}
             </div>
-            {authMode && <div className="auth-modal-backdrop" onClick={() => {sessionStorage.removeItem('servico-certo-professional-signup-draft');setAuthMode(null);setMessage('');setMessageType('')}}>
+            {authMode && currentPage !== 'auth-return' && !(new URLSearchParams(window.location.search).has('sc_resume_category') && new URLSearchParams(window.location.search).has('sc_resume_services')) && <div className="auth-modal-backdrop" onClick={() => {sessionStorage.removeItem('servico-certo-professional-signup-draft');setAuthMode(null);setMessage('');setMessageType('')}}>
             <div className="auth-modal" role="dialog" aria-modal="true" aria-label={authMode === 'signup' ? 'Cadastro no Serviço Certo' : 'Entrar no Serviço Certo'} onClick={e => e.stopPropagation()}>
               <button className="auth-modal-close" aria-label="Fechar" onClick={() => {sessionStorage.removeItem('servico-certo-professional-signup-draft');setAuthMode(null);setMessage('');setMessageType('')}}>×</button>
               <div className="auth-panel">
