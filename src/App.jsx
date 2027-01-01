@@ -3001,8 +3001,8 @@ function ClientRequestsPortal({ onNewRequest, onEditDetails, onSwitchAccount, on
       ) : (
         <div style={{display:'grid',gap:14}}>
                     {visibleRequests.length>0 && <div style={{display:"grid",gap:12}}>{visibleRequests.map(request => (
-            <details key={request.id} className="client-request-card" style={{border:"1px solid #dfe3e6",borderRadius:16,background:"#fff",overflow:"hidden"}} onToggle={event => {if(event.currentTarget.open)setExpandedRequestId(request.id);else if(expandedRequestId===request.id)setExpandedRequestId(null)}}>
-              <summary className="client-request-summary" style={{listStyle:"none",cursor:"pointer",padding:"16px 18px",display:"grid",gap:8}}>
+            <details key={request.id} className="client-request-card" open={expandedRequestId === request.id} style={{border:"1px solid #dfe3e6",borderRadius:16,background:"#fff",overflow:"hidden"}}>
+              <summary className="client-request-summary" onClick={event => {event.preventDefault();setExpandedRequestId(current => current === request.id ? null : request.id)}} style={{listStyle:"none",cursor:"pointer",padding:"16px 18px",display:"grid",gap:8}}>
                 <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:10}}><strong style={{fontSize:18,color:"#16324f"}}>{request.category_name || "Solicitação"}</strong><span className="request-status-pill" style={{flexShrink:0,background:getRequestStatusPresentation(request).background,color:getRequestStatusPresentation(request).color}}>{getRequestStatusPresentation(request).label}</span></div>
                 <span style={{fontSize:13,color:"#64748b"}}>Pedido #{request.id}{request.created_at ? " · Enviada em "+new Date(request.created_at).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" }) : ""}</span>
                 {request.serviceOptionNames?.length>0 && <strong style={{fontSize:14,color:"#16324f"}}>{request.serviceOptionNames.join(" · ")}</strong>}
@@ -3010,7 +3010,7 @@ function ClientRequestsPortal({ onNewRequest, onEditDetails, onSwitchAccount, on
                 <span style={{display:"inline-flex",alignItems:"center",justifyContent:"center",justifySelf:"start",marginTop:4,minHeight:36,padding:"0 15px",borderRadius:9,background:"#f97316",color:"#fff",fontSize:13,fontWeight:750,boxShadow:"0 3px 8px rgba(249,115,22,.22)"}}>{expandedRequestId === request.id ? "Recolher detalhes  ⌃" : "Ver detalhes  ⌄"}</span>
               </summary>
               {request.status === 'needs_changes' && <div role="alert" style={{margin:'0 18px 12px',padding:'12px 14px',border:'1px solid #f3b4a0',borderRadius:10,background:'#fff4ef',color:'#9a3412',fontSize:14,lineHeight:1.45}}>
-                <strong>Por favor, corrija sua foto.</strong> A imagem não correspondeu claramente ao serviço solicitado. Envie uma foto diferente. A mesma imagem novamente ou uma terceira tentativa incompatível será encaminhada para conferência humana.
+                <strong>Por favor, envie outra foto.</strong> A imagem não parece corresponder ao serviço solicitado.
               </div>}
               <div style={{padding:"0 18px 18px"}}>
               {editingRequestId !== request.id && ['pending_review','needs_changes','open'].includes(request.status) && <div style={{display:'flex',justifyContent:'flex-end',margin:'0 0 8px'}}><button type="button" className="request-edit-button" onClick={() => startEditingRequest(request)}>Editar</button></div>}
