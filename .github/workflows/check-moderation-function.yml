@@ -1,0 +1,23 @@
+name: Verificar Edge Function de moderação
+
+on:
+  push:
+    branches:
+      - correcao-moderacao-ia-31-12
+    paths:
+      - "supabase/functions/moderate-service-request/**"
+      - ".github/workflows/check-moderation-function.yml"
+  workflow_dispatch:
+
+jobs:
+  deno-check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Baixar código
+        uses: actions/checkout@v4
+      - name: Configurar Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Verificar tipos da Edge Function
+        run: deno check --no-lock supabase/functions/moderate-service-request/index.ts
