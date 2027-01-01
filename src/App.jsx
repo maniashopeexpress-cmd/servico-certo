@@ -4842,7 +4842,9 @@ function App() {
     if (pendingPhotos.length > 5) throw new Error('O limite é de 5 fotos por solicitação.')
     const photoPaths = []
     for (let index = 0; index < pendingPhotos.length; index += 1) {
-      const file = pendingPhotos[index]
+      // O fluxo iniciado antes da confirmação do e-mail também precisa entregar
+      // à moderação a mesma imagem JPEG reduzida usada no envio autenticado.
+      const file = await compressRequestPhotoForModeration(pendingPhotos[index])
       const photoMime = getRequestPhotoMimeType(file)
       if (!photoMime || file.size > 5 * 1024 * 1024) throw new Error('Cada foto deve ser JPG, PNG, WebP ou HEIC/HEIF de até 5 MB.')
       const safeName = file.name.normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').replace(/[^a-zA-Z0-9._-]/g, '-').slice(-80)
@@ -4864,6 +4866,21 @@ function App() {
     })
     if (error) throw error
     if (!requestId) throw new Error('O banco não confirmou a gravação do pedido.')
+
+    // O pedido só é concluído no portal depois que a mesma Edge Function
+    // usada pelo fluxo autenticado terminar a análise inicial.
+    // Em caso de falha, a própria função mantém o pedido privado para revisão humana.
+    try {
+      const { data: moderationData, error: moderationError } = await supabase.functions.invoke('moderate-service-request', {
+        body: { request_id: requestId, mode: 'request' },
+      })
+      if (moderationError || moderationData?.error) {
+        console.warn('[Serviço Certo] A moderação inicial não concluiu; o pedido permanece privado para revisão humana:', moderationError || moderationData.error)
+      }
+    } catch (moderationError) {
+      console.warn('[Serviço Certo] Falha ao chamar a moderação inicial; o pedido permanece privado para revisão humana:', moderationError)
+    }
+
     const completedDraft = { ...draft, requestId, status: (!draft.description?.trim() && photoPaths.length === 0) ? 'open' : 'pending_review' }
     setClientRequest(completedDraft)
     localStorage.removeItem('servico-certo-pending-request')
