@@ -3010,7 +3010,7 @@ function ClientRequestsPortal({ onNewRequest, onEditDetails, onSwitchAccount, on
                 <span style={{display:"inline-flex",alignItems:"center",justifyContent:"center",justifySelf:"start",marginTop:4,minHeight:36,padding:"0 15px",borderRadius:9,background:"#f97316",color:"#fff",fontSize:13,fontWeight:750,boxShadow:"0 3px 8px rgba(249,115,22,.22)"}}>{expandedRequestId === request.id ? "Recolher detalhes  ⌃" : "Ver detalhes  ⌄"}</span>
               </summary>
               {request.status === 'needs_changes' && <div role="alert" style={{margin:'0 18px 12px',padding:'12px 14px',border:'1px solid #f3b4a0',borderRadius:10,background:'#fff4ef',color:'#9a3412',fontSize:14,lineHeight:1.45}}>
-                <strong>Por favor, envie outra foto.</strong> A imagem não parece corresponder ao serviço solicitado.
+                <strong>Revise sua solicitação.</strong> O relato não corresponde ao serviço selecionado. Confira a categoria ou a descrição.
               </div>}
               <div style={{padding:"0 18px 18px"}}>
               {editingRequestId !== request.id && ['pending_review','needs_changes','open'].includes(request.status) && <div style={{display:'flex',justifyContent:'flex-end',margin:'0 0 8px'}}><button type="button" className="request-edit-button" onClick={() => startEditingRequest(request)}>Editar</button></div>}
