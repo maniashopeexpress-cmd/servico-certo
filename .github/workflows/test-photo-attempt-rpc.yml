@@ -1,0 +1,95 @@
+name: Teste gratuito da RPC de tentativas de foto
+
+on:
+  push:
+    branches:
+      - correcao-moderacao-ia-31-12
+    paths:
+      - 'supabase/migrations/20270101190000_fix_photo_attempt_service_role_claim.sql'
+      - '.github/workflows/test-photo-attempt-rpc.yml'
+  workflow_dispatch:
+
+jobs:
+  postgres-test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: servicocerto_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d servicocerto_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: correcao-moderacao-ia-31-12
+
+      - name: Preparar estrutura mínima isolada
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d servicocerto_test -v ON_ERROR_STOP=1 <<'SQL'
+          create role anon nologin;
+          create role authenticated nologin;
+          create role service_role nologin;
+          create schema auth;
+          create or replace function auth.jwt()
+          returns jsonb
+          language sql
+          stable
+          as $$
+            select coalesce(
+              nullif(current_setting('request.jwt.claims', true), ''),
+              '{}'
+            )::jsonb;
+          $$;
+          create table public.service_request_ai_photo_attempts (
+            id bigserial primary key,
+            request_id bigint not null,
+            attempt_number integer not null,
+            photo_hashes text[] not null,
+            outcome text not null
+          );
+          SQL
+
+      - name: Aplicar migration corrigida
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d servicocerto_test -v ON_ERROR_STOP=1 \
+            -f supabase/migrations/20270101190000_fix_photo_attempt_service_role_claim.sql
+
+      - name: Validar bloqueio de roles não autorizadas
+        env:
+          PGPASSWORD: postgres
+        run: |
+          if psql -h localhost -U postgres -d servicocerto_test -v ON_ERROR_STOP=1 \
+            -c "set role anon; select * from public.register_service_request_photo_attempt(7001, array['hash-a']);"; then
+            echo "ERRO: role anon conseguiu executar a RPC."
+            exit 1
+          else
+            echo "OK: role anon bloqueada."
+          fi
+
+      - name: Validar service_role, contagem e hash repetido
+        env:
+          PGPASSWORD: postgres
+        run: |
+          first=$(psql -h localhost -U postgres -d servicocerto_test -v ON_ERROR_STOP=1 -At \
+            -c "select set_config('request.jwt.claims', '{\"role\":\"service_role\"}', false); set role service_role; select attempt_id || '|' || incompatible_count_before || '|' || repeated_photo from public.register_service_request_photo_attempt(7001, array['hash-a']);")
+          echo "$first"
+          echo "$first" | grep -q '^[0-9]*|0|f$'
+
+          psql -h localhost -U postgres -d servicocerto_test -v ON_ERROR_STOP=1 \
+            -c "update public.service_request_ai_photo_attempts set outcome = 'incompatible' where request_id = 7001;"
+
+          second=$(psql -h localhost -U postgres -d servicocerto_test -v ON_ERROR_STOP=1 -At \
+            -c "select set_config('request.jwt.claims', '{\"role\":\"service_role\"}', false); set role service_role; select attempt_id || '|' || incompatible_count_before || '|' || repeated_photo from public.register_service_request_photo_attempt(7001, array['hash-a']);")
+          echo "$second"
+          echo "$second" | grep -q '^[0-9]*|1|t$'
