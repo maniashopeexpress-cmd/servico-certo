@@ -2841,21 +2841,17 @@ function ClientRequestsPortal({ onNewRequest, onEditDetails, onSwitchAccount, on
       if (updateError) throw updateError
       if (data !== true) throw new Error('Não foi possível editar esta solicitação. Talvez ela já esteja em atendimento.')
 
-      // Correções de pedidos em análise ou com ajustes solicitados precisam
-      // passar novamente pela mesma moderação, sem pular a verificação semântica.
-      // Pedidos já publicados só reanalisam quando um campo revisável muda.
-      const shouldRemoderate = request.status !== 'open' || descriptionChanged || airConditionerChanged
-      if (shouldRemoderate) {
-        const { data: moderationData, error: moderationError } = await supabase.functions.invoke('moderate-service-request', {
-          body: { request_id: request.id, mode: 'request' },
-        })
-        if (moderationError || moderationData?.error) {
-          console.warn('As alterações foram salvas, mas a nova moderação não concluiu:', moderationError || moderationData.error)
-          await loadRequests()
-          setEditingRequestId(null)
-          window.alert('As alterações foram salvas, mas não foi possível concluir a nova análise automática agora. O pedido continua privado.')
-          return
-        }
+      // Qualquer salvamento de edição exige reanálise integral, inclusive quando
+      // só os serviços/opções foram alterados ou nenhuma diferença textual ocorreu.
+      const { data: moderationData, error: moderationError } = await supabase.functions.invoke('moderate-service-request', {
+        body: { request_id: request.id, mode: 'request' },
+      })
+      if (moderationError || moderationData?.error) {
+        console.warn('As alterações foram salvas, mas a nova moderação não concluiu:', moderationError || moderationData.error)
+        await loadRequests()
+        setEditingRequestId(null)
+        window.alert('As alterações foram salvas, mas não foi possível concluir a nova análise automática agora. O pedido permanece fora da distribuição até a análise ser concluída.')
+        return
       }
       setEditingRequestId(null)
       await loadRequests()
@@ -2950,13 +2946,13 @@ function ClientRequestsPortal({ onNewRequest, onEditDetails, onSwitchAccount, on
           ? { ...item, photoItems: [...(item.photoItems || []), { path, url: signed.signedUrl, moderationStatus: 'pending_review' }] }
           : item))
       }
-      try {
-        const { data: moderationData, error: aiModerationError } = await supabase.functions.invoke('moderate-service-request', {
-          body: { request_id: request.id, mode: 'photo', photo_paths: registered },
-        })
-        if (aiModerationError || moderationData?.error) console.warn('A análise automática das fotos não concluiu; o pedido seguirá para revisão humana:', aiModerationError || moderationData.error)
-      } catch (aiModerationError) {
-        console.warn('Falha ao concluir a análise automática das fotos; o pedido seguirá para revisão humana:', aiModerationError)
+      // Foto nova altera o conjunto do pedido: reanalisa descrição, serviços e
+      // todas as imagens juntas. A função tira o pedido da distribuição primeiro.
+      const { data: moderationData, error: aiModerationError } = await supabase.functions.invoke('moderate-service-request', {
+        body: { request_id: request.id, mode: 'request' },
+      })
+      if (aiModerationError || moderationData?.error) {
+        console.warn('A reanálise conjunta não concluiu; o pedido permanece fora da distribuição:', aiModerationError || moderationData.error)
       }
       await loadRequests()
       setPhotoErrorDialog('success')
@@ -3094,7 +3090,7 @@ function ClientRequestsPortal({ onNewRequest, onEditDetails, onSwitchAccount, on
                     </div>}
                   </div>)}
                 </div>}
-                <small style={{color:'#64748b'}}>A troca dos serviços selecionados dentro desta categoria não exige nova análise. Alterações na descrição ou na resposta sobre o aparelho de ar-condicionado passam por moderação.</small>
+                <small style={{color:'#64748b'}}>Qualquer alteração na solicitação — serviços, descrição, aparelho ou fotos — passa por uma nova análise completa antes de voltar a aparecer para profissionais.</small>
                 <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>
                   <button type="button" className="access-primary" onClick={() => saveRequestEdits(request)} disabled={requestActionBusy}>{requestActionBusy ? 'Salvando...' : 'Salvar alterações'}</button>
                   <button type="button" className="auth-cancel" onClick={() => setEditingRequestId(null)} disabled={requestActionBusy}>Cancelar</button>
