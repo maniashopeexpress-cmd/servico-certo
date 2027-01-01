@@ -81,8 +81,10 @@ async function runFreeSemanticDescriptionCompatibility(
     throw new Error("A análise semântica gratuita ainda não está configurada.");
   }
 
+  // Use the documented OpenAI-compatible chat-completions endpoint so the
+  // response has a stable choices[0].message.content shape.
   const endpoint = "https://api.cloudflare.com/client/v4/accounts/" +
-    encodeURIComponent(accountId) + "/ai/run/@cf/zai-org/glm-4.7-flash";
+    encodeURIComponent(accountId) + "/ai/v1/chat/completions";
   const messages = [
     {
       role: "system",
@@ -106,7 +108,14 @@ async function runFreeSemanticDescriptionCompatibility(
           Authorization: "Bearer " + apiToken,
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({ messages, max_tokens: 180, temperature: 0 }),
+        body: JSON.stringify({
+          model: "@cf/zai-org/glm-4.7-flash",
+          messages,
+          max_completion_tokens: 260,
+          temperature: 0,
+          response_format: { type: "json_object" },
+          chat_template_kwargs: { enable_thinking: false },
+        }),
         signal: AbortSignal.timeout(30000),
       });
     } catch (error) {
@@ -120,18 +129,41 @@ async function runFreeSemanticDescriptionCompatibility(
 
     if (response.ok) {
       const payload = await response.json();
-      const raw = String(payload?.result?.response || payload?.result?.output || "");
-      const jsonText = raw.match(/\{[\s\S]*\}/)?.[0];
-      if (!jsonText) throw new Error("A IA semântica não retornou JSON válido.");
-      const parsed = JSON.parse(jsonText);
-      const compatibility = ["compatible", "incompatible", "uncertain"].includes(parsed.compatibility)
-        ? parsed.compatibility
-        : "uncertain";
-      return {
-        compatibility,
-        reason: String(parsed.reason || "").slice(0, 400),
-        model: "@cf/zai-org/glm-4.7-flash",
-      };
+      if (payload?.error || payload?.success === false) {
+        lastError = "Cloudflare Workers AI retornou erro: " +
+          String(payload?.error?.message || payload?.errors?.[0]?.message || "resposta inválida");
+      } else {
+        const messageContent = payload?.choices?.[0]?.message?.content ??
+          payload?.result?.response ?? payload?.result?.output ?? "";
+        const raw = typeof messageContent === "string"
+          ? messageContent
+          : JSON.stringify(messageContent);
+        const trimmed = raw.trim().replace(/^\x60{3}(?:json)?\s*/i, "").replace(/\s*\x60{3}$/i, "");
+        let parsed: any = null;
+        try {
+          parsed = JSON.parse(trimmed);
+        } catch {
+          const start = trimmed.indexOf("{");
+          const end = trimmed.lastIndexOf("}");
+          if (start >= 0 && end > start) {
+            try { parsed = JSON.parse(trimmed.slice(start, end + 1)); } catch { /* retry below */ }
+          }
+        }
+        if (parsed && typeof parsed === "object" &&
+            ["compatible", "incompatible", "uncertain"].includes(parsed.compatibility)) {
+          return {
+            compatibility: parsed.compatibility,
+            reason: String(parsed.reason || "").slice(0, 400),
+            model: "@cf/zai-org/glm-4.7-flash",
+          };
+        }
+        lastError = "A IA semântica não retornou JSON estruturado válido.";
+      }
+      if (attempt === 0) {
+        await wait(500);
+        continue;
+      }
+      throw new Error(lastError);
     }
 
     const detail = (await response.text()).slice(0, 300);
