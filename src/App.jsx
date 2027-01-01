@@ -2033,7 +2033,7 @@ function ServiceOptionsPicker({ category, value = [], onChange, idPrefix = 'serv
       {showAirConditionerQuestion && <fieldset className="service-option-group">
         <legend>Você já tem o aparelho de ar-condicionado?</legend>
         <div className="service-option-grid" style={{display:'flex',flexWrap:'wrap',gap:10,gridTemplateColumns:'none'}}>
-          {['Sim', 'Não'].map(answer => <label className="service-option-check" key={answer} style={{flex:'0 0 auto',width:'auto',minWidth:88,maxWidth:120,justifyContent:'center',padding:'9px 18px',borderRadius:10}}><input type="radio" name={idPrefix+'-has-air-conditioner'} required checked={hasAirConditioner === answer} onChange={() => setAirConditioner(answer)}/><span>{answer}</span></label>)}
+          {['Sim', 'Não'].map(answer => <label className="service-option-check" key={answer} style={{flex:'0 0 auto',width:'auto',minWidth:88,maxWidth:120,justifyContent:'center',padding:'9px 18px',borderRadius:10}}><input type="checkbox" required checked={hasAirConditioner === answer} onChange={() => setAirConditioner(answer)}/><span>{answer}</span></label>)}
         </div>
       </fieldset>}
       <fieldset className="service-option-group">
@@ -4644,36 +4644,48 @@ function App() {
     )
   }, [currentPage, authMode, requestOpen, requestStep, selectedCategory])
 
-  async function handleRequestPhotoSelection(event) {
+  function handleRequestPhotoSelection(event) {
     const input = event.target
     armRequestPhotoPickerReturnGuard()
     const files = Array.from(input.files || [])
     if (!files.length) { input.value = ''; return }
-    if (requestPhotos.length + files.length > 5) { setRequestNotice('Você pode anexar no máximo 5 fotos.'); input.value = ''; return }
+    if (requestPhotos.length + files.length > 5) {
+      setRequestNotice('Você pode anexar no máximo 5 fotos.')
+      input.value = ''
+      return
+    }
     const invalid = files.find(file => !getRequestPhotoMimeType(file) || file.size > 5 * 1024 * 1024)
-    if (invalid) { setRequestNotice('Cada foto deve ser JPG, PNG, WebP ou HEIC/HEIF de até 5 MB.'); input.value = ''; return }
+    if (invalid) {
+      setRequestNotice('Cada foto deve ser JPG, PNG, WebP ou HEIC/HEIF de até 5 MB.')
+      input.value = ''
+      return
+    }
+
+    // Atualiza a interface imediatamente ao retornar da câmera/galeria.
+    // A persistência local ocorre em segundo plano e nunca bloqueia o fluxo do formulário.
     const nextPhotos = [...requestPhotos, ...files]
-    try {
-      await savePendingRequestPhotos(REQUEST_MODAL_PHOTOS_KEY, nextPhotos)
-      const snapshot = {
-        category: requestCategory, selectedServices: requestSelectedServices,
-        selectionConfirmed: requestSelectionConfirmed, description: requestDescription,
-        email: requestEmail, name: requestName, phone: requestPhone, cep: requestCep,
-        cepResult: requestCepResult, street: requestStreet, address: requestAddress,
-        addressNumber: requestAddressNumber, addressComplement: requestAddressComplement,
-        neighborhoodId: requestNeighborhoodId, step: requestStep, savedAt: Date.now(),
-      }
-      window.localStorage.setItem(REQUEST_MODAL_DRAFT_KEY, JSON.stringify(snapshot))
-      setRequestPhotos(nextPhotos)
-      setRequestWantsPhotos('yes')
-      setRequestNotice('')
-    } catch (error) {
-      setRequestNotice('A foto foi selecionada, mas não conseguimos guardá-la com segurança. Mantenha esta tela aberta e tente novamente.')
-      console.error('Falha ao preservar a foto selecionada:', error)
-    } finally {
+    setRequestPhotos(nextPhotos)
+    setRequestWantsPhotos('yes')
+    setRequestNotice('')
+
+    const snapshot = {
+      category: requestCategory, selectedServices: requestSelectedServices,
+      selectionConfirmed: requestSelectionConfirmed, description: requestDescription,
+      email: requestEmail, name: requestName, phone: requestPhone, cep: requestCep,
+      cepResult: requestCepResult, street: requestStreet, address: requestAddress,
+      addressNumber: requestAddressNumber, addressComplement: requestAddressComplement,
+      neighborhoodId: requestNeighborhoodId, step: requestStep, savedAt: Date.now(),
+    }
+    Promise.all([
+      savePendingRequestPhotos(REQUEST_MODAL_PHOTOS_KEY, nextPhotos),
+      Promise.resolve().then(() => window.localStorage.setItem(REQUEST_MODAL_DRAFT_KEY, JSON.stringify(snapshot))),
+    ]).catch(error => {
+      console.error('Não foi possível persistir o rascunho da foto em segundo plano:', error)
+      setRequestNotice('A foto foi anexada. Evite fechar esta tela até enviar a solicitação.')
+    }).finally(() => {
       input.value = ''
       requestPhotoPickerActiveRef.current = false
-    }
+    })
   }
 
   function cancelRequestPhotoPicker() {
