@@ -5748,7 +5748,7 @@ function App() {
     }
     if (professionalSignupStep === 1 && !fullName.trim()) return showMessage('Informe seu nome.')
     if (professionalSignupStep === 2 && (!email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()))) return showMessage('Informe um e-mail válido.')
-    if (professionalSignupStep === 2 && signupEmailError) return showMessage(signupEmailError)
+    if (professionalSignupStep === 2) { const duplicateEmail = await checkProfessionalSignupEmail(); if (duplicateEmail) return }
     if (professionalSignupStep === 3 && !selectedCategory) return showMessage('Escolha sua profissão ou especialidade.')
     if (professionalSignupStep === 3 && selectedCategory && !getRequestServiceOptionIds(selectedCategory.name, professionalSelectedServices).length) return showMessage('Selecione ao menos um serviço para ' + selectedCategory.name + '.')
     const invalidAdditionalSelection = additionalProfessionalSelections.find(item => !item.yearsExperience || !getRequestServiceOptionIds(item.category.name, item.selectedServices).length)
@@ -5803,7 +5803,7 @@ function App() {
 
   async function checkProfessionalSignupEmail() {
     const normalizedEmail = email.trim().toLowerCase()
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) return
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) return false
     setSignupEmailError('')
     try {
       const { data, error } = await supabase.functions.invoke('check-client-email', {
@@ -5814,9 +5814,12 @@ function App() {
         const message = 'Este e-mail já está cadastrado. Entre na sua conta para acessar ou adicionar o perfil profissional, sem criar outra conta.'
         setSignupEmailError(message)
         showMessage(message)
+        return true
       }
+      return false
     } catch (error) {
       showMessage(error.message || 'Não foi possível verificar este e-mail agora. Tente novamente.')
+      return true
     }
   }
 
