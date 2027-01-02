@@ -2091,8 +2091,7 @@ function Icon({ name, size = 22, strokeWidth = 1.7 }) {
 
 function formatPhone(value) {
   let digits = value.replace(/\D/g, '')
-  // Remove o código do Brasil quando o autofill inclui +55.
-  if (digits.startsWith('55') && digits.length > 11) digits = digits.slice(2)
+  // O cadastro aceita exclusivamente DDD + número, sem código do país.
   digits = digits.slice(0, 11)
   if (digits.length <= 2) return digits ? `(${digits}` : ''
   const local = digits.slice(2)
@@ -2107,7 +2106,6 @@ function formatPhone(value) {
 
 function getPhoneDigits(value) {
   let digits = (value || '').replace(/\D/g, '')
-  if (digits.startsWith('55') && digits.length > 11) digits = digits.slice(2)
   return digits
 }
 
