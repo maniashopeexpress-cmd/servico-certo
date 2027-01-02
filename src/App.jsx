@@ -4426,6 +4426,7 @@ function App() {
   const [referralCode, setReferralCode] = useState(() => new URLSearchParams(window.location.search).get('indique')?.trim().toUpperCase() || '')
   const [phone, setPhone] = useState('')
   const [phoneError, setPhoneError] = useState('')
+  const [signupEmailError, setSignupEmailError] = useState('')
   const [professionalSignupStep, setProfessionalSignupStep] = useState(0)
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -5747,6 +5748,7 @@ function App() {
     }
     if (professionalSignupStep === 1 && !fullName.trim()) return showMessage('Informe seu nome.')
     if (professionalSignupStep === 2 && (!email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()))) return showMessage('Informe um e-mail válido.')
+    if (professionalSignupStep === 2 && signupEmailError) return showMessage(signupEmailError)
     if (professionalSignupStep === 3 && !selectedCategory) return showMessage('Escolha sua profissão ou especialidade.')
     if (professionalSignupStep === 3 && selectedCategory && !getRequestServiceOptionIds(selectedCategory.name, professionalSelectedServices).length) return showMessage('Selecione ao menos um serviço para ' + selectedCategory.name + '.')
     const invalidAdditionalSelection = additionalProfessionalSelections.find(item => !item.yearsExperience || !getRequestServiceOptionIds(item.category.name, item.selectedServices).length)
@@ -5776,6 +5778,46 @@ function App() {
     setPhoneError(validAreaCodes.length > 0 && phoneNumberRules.length > 0
       ? getBrazilianPhoneError(value, validAreaCodes, phoneNumberRules)
       : '')
+  }
+
+  async function checkProfessionalSignupPhone() {
+    const digits = getPhoneDigits(phone)
+    if (digits.length !== 11 || getBrazilianPhoneError(phone, validAreaCodes, phoneNumberRules, true)) return
+    try {
+      const { data, error } = await supabase.rpc('check_signup_phone', { p_phone: digits })
+      if (error) throw error
+      const existing = Array.isArray(data) ? data[0] : data
+      if (existing?.already_registered) {
+        const message = existing.masked_email
+          ? 'Este telefone já está cadastrado e vinculado ao e-mail ' + existing.masked_email + '. Entre nessa conta para continuar.'
+          : 'Este telefone já está cadastrado. Entre na sua conta para continuar.'
+        setPhoneError(message)
+        showMessage(message)
+      } else {
+        setPhoneError('')
+      }
+    } catch (error) {
+      showMessage(error.message || 'Não foi possível verificar este telefone agora.')
+    }
+  }
+
+  async function checkProfessionalSignupEmail() {
+    const normalizedEmail = email.trim().toLowerCase()
+    if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(normalizedEmail)) return
+    setSignupEmailError('')
+    try {
+      const { data, error } = await supabase.functions.invoke('check-client-email', {
+        body: { email: normalizedEmail },
+      })
+      if (error) throw error
+      if (data?.registered) {
+        const message = 'Este e-mail já está cadastrado. Entre na sua conta para acessar ou adicionar o perfil profissional, sem criar outra conta.'
+        setSignupEmailError(message)
+        showMessage(message)
+      }
+    } catch (error) {
+      showMessage(error.message || 'Não foi possível verificar este e-mail agora. Tente novamente.')
+    }
   }
 
   async function lookupRequestCep(value = requestCep, savedAddress = null) {
@@ -6793,7 +6835,7 @@ function App() {
                   <div aria-hidden="true" style={{height:5,background:'#e8edf0',borderRadius:99,overflow:'hidden',marginBottom:18}}><div style={{height:'100%',width:((professionalSignupStep + 1) / 7 * 100) + '%',background:'#25845a',transition:'width .2s'}}/></div>
                   {professionalSignupStep === 0 && <><label>Celular / WhatsApp<input type="text" name="phone" value={phone} onChange={e => handleSignupPhoneChange(e.target.value)} placeholder="(11) 99999-9999" autoComplete="tel" inputMode="tel" autoCapitalize="off" autoCorrect="off" spellCheck={false} maxLength={15} required aria-invalid={Boolean(phoneError)}/></label>{phoneError && <small role="alert" style={{color:"var(--danger, #c62828)"}}>{phoneError}</small>}<small>Informe seu número com DDD. As próximas informações serão solicitadas nas etapas seguintes.</small></>}
                   {professionalSignupStep === 1 && <label>Nome completo<input value={fullName} onChange={e => setFullName(e.target.value)} placeholder="Seu nome" autoComplete="name" autoCapitalize="words" required/></label>}
-                  {professionalSignupStep === 2 && <label>E-mail<input type="text" inputMode="text" name="account-contact-address" id="account-contact-address" value={email} onChange={e => setEmail(e.target.value)} placeholder="seuemail@exemplo.com" autoComplete="off" autoCapitalize="none" required/></label>}
+                  {professionalSignupStep === 2 && <label>E-mail<input type="text" inputMode="text" name="account-contact-address" id="account-contact-address" value={email} onChange={e => {setEmail(e.target.value);setSignupEmailError('')}} onBlur={checkProfessionalSignupEmail} placeholder="seuemail@exemplo.com" autoComplete="off" autoCapitalize="none" required/></label>}
                   {professionalSignupStep === 3 && <>
                     <div className="form-select-field" style={{display:'grid',gap:7,position:'relative',minWidth:0}}><span className="form-field-label">Profissão / especialidade</span><button type="button" className="form-select-trigger" style={{width:'100%',display:'flex',justifyContent:'space-between',alignItems:'center',padding:'12px 14px',border:'1px solid #d8dce2',borderRadius:10,background:'#fff',color:'#20242a',textAlign:'left',font:'inherit'}} aria-expanded={categoryMenuOpen} onClick={() => {setCategoryMenuOpen(v => !v);setExperienceMenuOpen(false)}}>{selectedCategory?.name || 'Selecione sua especialidade'} <span aria-hidden="true">⌄</span></button>{categoryMenuOpen && <div className="form-select-options" style={{display:'grid',gap:2,maxHeight:220,overflowY:'auto',padding:6,border:'1px solid #d8dce2',borderRadius:10,background:'#fff',boxShadow:'0 8px 24px rgba(0,0,0,.10)',zIndex:5}} role="listbox" aria-label="Especialidades">{services.filter(s => s.active && s.dbAvailable).map(s => <button type="button" style={{padding:'10px 12px',border:0,borderRadius:7,background:'#fff',color:'#20242a',textAlign:'left',font:'inherit'}} role="option" aria-selected={selectedCategory?.id === s.id} key={s.id} onClick={() => {setSelectedCategory(s);setCategoryMenuOpen(false)}}>{s.name}</button>)}</div>}</div>
                     <div className="form-select-field" style={{display:'grid',gap:7,position:'relative',minWidth:0}}><span className="form-field-label">Tempo de experiência</span><button type="button" className="form-select-trigger" style={{width:'100%',display:'flex',justifyContent:'space-between',alignItems:'center',padding:'12px 14px',border:'1px solid #d8dce2',borderRadius:10,background:'#fff',color:'#20242a',textAlign:'left',font:'inherit'}} aria-expanded={experienceMenuOpen} onClick={() => {setExperienceMenuOpen(v => !v);setCategoryMenuOpen(false)}}>{({'0':'Menos de 1 ano','1':'1 a 2 anos','3':'3 a 5 anos','6':'6 a 10 anos','11':'Mais de 10 anos'})[yearsExperience] || 'Selecione'} <span aria-hidden="true">⌄</span></button>{experienceMenuOpen && <div className="form-select-options" style={{display:'grid',gap:2,maxHeight:220,overflowY:'auto',padding:6,border:'1px solid #d8dce2',borderRadius:10,background:'#fff',boxShadow:'0 8px 24px rgba(0,0,0,.10)',zIndex:5}} role="listbox" aria-label="Tempo de experiência">{[['0','Menos de 1 ano'],['1','1 a 2 anos'],['3','3 a 5 anos'],['6','6 a 10 anos'],['11','Mais de 10 anos']].map(([value,label]) => <button type="button" style={{padding:'10px 12px',border:0,borderRadius:7,background:'#fff',color:'#20242a',textAlign:'left',font:'inherit'}} role="option" aria-selected={yearsExperience === value} key={value} onClick={() => {setYearsExperience(value);setExperienceMenuOpen(false)}}>{label}</button>)}</div>}</div>
