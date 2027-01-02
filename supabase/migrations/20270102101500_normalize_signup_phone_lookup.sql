@@ -73,4 +73,3 @@ revoke all on function public.check_signup_phone(text) from public;
 revoke all on function public.check_signup_phone(text) from anon;
 revoke all on function public.check_signup_phone(text) from authenticated;
 grant execute on function public.check_signup_phone(text) to anon;
-grant execute on function public.check_signup_phone(text) to authenticated;
